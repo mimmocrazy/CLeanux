@@ -90,16 +90,31 @@ fn call_helper(helper_path: &str, action: Action, cancelled: &str) -> Result<Act
     };
 
     let stdout = String::from_utf8_lossy(&output.stdout);
+    read_answer(&stdout, output.status.code(), write_error, cancelled)
+}
+
+/// What the helper's answer, or the lack of one, means.
+fn read_answer(
+    stdout: &str,
+    code: Option<i32>,
+    write_error: Option<String>,
+    cancelled: &str,
+) -> Result<ActionResult, String> {
     let response: Response = serde_json::from_str(stdout.trim()).map_err(|_| {
         // An empty stdout with a non-zero status is the normal shape of a cancelled polkit
         // prompt, which is not an error worth alarming the user about.
         // Cancellation is checked before the write error, because cancelling the prompt is
         // itself what breaks the pipe: reporting "broken pipe" for a user who pressed Cancel
         // would name the symptom instead of what happened.
-        if output.status.code() == Some(126) || stdout.trim().is_empty() {
+        // 126 and 127 are pkexec's own: the prompt was closed, or the answer was no.
+        if matches!(code, Some(126 | 127)) {
             format!("Authentication was cancelled; nothing was {cancelled}")
         } else if let Some(reason) = write_error {
             reason
+        } else if stdout.trim().is_empty() {
+            "The helper stopped before it could answer. Some of the work may have been done: \
+             refresh this list to see what changed"
+                .to_string()
         } else {
             format!("the helper replied with something unreadable: {stdout}")
         }
@@ -110,8 +125,63 @@ fn call_helper(helper_path: &str, action: Action, cancelled: &str) -> Result<Act
         Response::Rejected { reason } => {
             Err(helper_version::explain(&reason).map_or(reason, str::to_string))
         }
-        Response::Failed { reason } => Err(reason),
+        Response::Failed { reason } => Err(readable(&reason)),
     }
+}
+
+/// A failure short enough to read. The package managers answer with everything they printed:
+/// dnf without a network adds two progress lines for each package. The helper's own record in
+/// the journal keeps the whole text.
+fn readable(reason: &str) -> String {
+    const MOST_LINES: usize = 5;
+    const MOST_CHARACTERS: usize = 240;
+    const NO_NETWORK: [&str; 4] = [
+        "Could not resolve host",
+        "Temporary failure resolving",
+        "Could not connect to server",
+        "Network is unreachable",
+    ];
+    let mut lines: Vec<String> = Vec::new();
+    for line in reason.lines().map(str::trim_end) {
+        let progress = line.contains("% |") || line.starts_with(">>>") || line.starts_with("----");
+        let greeting = [
+            "Updating and loading repositories:",
+            "Repositories loaded.",
+            "Total size of inbound packages",
+            "After this operation,",
+        ];
+        // The first line starts with who failed: that part stays.
+        let (who, said) = match line.split_once(" failed: ") {
+            Some((who, said)) if lines.is_empty() => (format!("{who} failed: "), said),
+            _ => (String::new(), line),
+        };
+        let said = if progress || greeting.iter().any(|text| said.starts_with(text)) {
+            ""
+        } else {
+            said
+        };
+        let mut kept = format!("{who}{said}");
+        if kept.chars().count() > MOST_CHARACTERS {
+            kept = kept.chars().take(MOST_CHARACTERS).collect::<String>() + "…";
+        }
+        if !kept.trim().is_empty() && !lines.contains(&kept) {
+            lines.push(kept);
+        }
+    }
+    if lines.len() > MOST_LINES {
+        // What went wrong comes first with apt and last with dnf and pacman.
+        let last = lines.split_off(lines.len() - 2);
+        lines.truncate(MOST_LINES - 3);
+        lines.push("…".to_string());
+        lines.extend(last);
+    }
+    if NO_NETWORK.iter().any(|text| reason.contains(text)) {
+        lines.insert(
+            0,
+            "The package servers could not be reached. Check the network connection.".to_string(),
+        );
+    }
+    lines.join("\n")
 }
 
 /// Checks the helper is installed before a prompt is raised for nothing.
@@ -933,3 +1003,7 @@ mod helper_version_tests;
 #[cfg(test)]
 #[path = "../../tests/phase-67/helper_audit.rs"]
 mod helper_audit;
+
+#[cfg(test)]
+#[path = "../../tests/phase-67/helper_answers.rs"]
+mod helper_answers;
