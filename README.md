@@ -28,10 +28,7 @@ Most "system cleaners" on Linux ask for blind trust: a single button, full root 
 
 CLeanux is an open-source system manager and cleaner built on zero trust and complete transparency. It inspects what is actually consuming your storage and resources, shows verified byte-level metrics with instant previews, and asks for confirmation before touching anything. The user interface **never runs as root**.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/home-dark.webp">
-  <img src="assets/screenshots/home-light.webp" alt="Home: the disk drawn to scale, with the 6.3 GB that can be freed lifted out of it, and live CPU, memory, disk and network">
-</picture>
+<img src="assets/screenshots/home-light.webp" alt="Home: the disk drawn to scale, with the 6.3 GB that can be freed lifted out of it, and live CPU, memory, disk and network">
 
 <sub>The screenshots use sample data.</sub>
 
@@ -48,34 +45,16 @@ One window, seven sections. Every large coloured shape is something on your comp
 - **Docker**: containers by memory or CPU, live logs, stacks, and the space that images and volumes can give back.
 
 <p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/disk-dark.webp">
-  <img src="assets/screenshots/disk-light.webp" alt="Disk usage: a mosaic of folders, each tile as large as its size" width="49%">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/running-dark.webp">
-  <img src="assets/screenshots/running-light.webp" alt="Running applications: memory over the last two minutes, one band per application" width="49%">
-</picture>
+<img src="assets/screenshots/disk-light.webp" alt="Disk usage: a mosaic of folders, each tile as large as its size" width="49%">
+<img src="assets/screenshots/running-light.webp" alt="Running applications: memory over the last two minutes, one band per application" width="49%">
 </p>
 <p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/cleaner-dark.webp">
-  <img src="assets/screenshots/cleaner-light.webp" alt="Cleaner: every item with its path, its size and what happens after it is deleted" width="49%">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/ports-dark.webp">
-  <img src="assets/screenshots/ports-light.webp" alt="Ports: which program holds each port, and whether it can be reached from outside" width="49%">
-</picture>
+<img src="assets/screenshots/cleaner-light.webp" alt="Cleaner: every item with its path, its size and what happens after it is deleted" width="49%">
+<img src="assets/screenshots/ports-light.webp" alt="Ports: which program holds each port, and whether it can be reached from outside" width="49%">
 </p>
 <p>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/docker-dark.webp">
-  <img src="assets/screenshots/docker-light.webp" alt="Docker: containers sized by the memory they use" width="49%">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshots/updates-dark.webp">
-  <img src="assets/screenshots/updates-light.webp" alt="Updates: ready to install, being rolled out, and held back" width="49%">
-</picture>
+<img src="assets/screenshots/docker-light.webp" alt="Docker: containers sized by the memory they use" width="49%">
+<img src="assets/screenshots/updates-light.webp" alt="Updates: ready to install, being rolled out, and held back" width="49%">
 </p>
 
 ## Why CLeanux
