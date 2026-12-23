@@ -75,6 +75,8 @@ if (typeof Element !== 'undefined' && !Element.prototype.animate) {
 	Element.prototype.animate = function () {
 		return new FakeAnimation() as unknown as Animation;
 	};
+	// `animate:flip` asks for these when a list changes order.
+	Element.prototype.getAnimations = () => [];
 }
 
 // jsdom does not implement window.matchMedia at all — it is one of the standard gaps, not a

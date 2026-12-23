@@ -13,7 +13,11 @@ class ToastManager {
 
 	add(message: string, type: ToastType = 'info', durationMs: number = 4000) {
 		const id = crypto.randomUUID();
-		this.toasts.push({ id, message: readableOutcome(message), type });
+		const text = readableOutcome(message);
+		// The same thing said again takes the place of the first one. An error that stays would
+		// otherwise be stacked once for every retry.
+		this.toasts = this.toasts.filter((t) => t.type !== type || t.message !== text);
+		this.toasts.push({ id, message: text, type });
 
 		if (durationMs > 0) {
 			setTimeout(() => {
@@ -26,7 +30,8 @@ class ToastManager {
 		this.add(message, 'success', durationMs);
 	}
 
-	error(message: string, durationMs: number = 6000) {
+	/** Stays until it is closed: it is often the only place that says why nothing changed. */
+	error(message: string, durationMs: number = 0) {
 		this.add(message, 'error', durationMs);
 	}
 

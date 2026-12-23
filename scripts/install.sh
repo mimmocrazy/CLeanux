@@ -308,8 +308,9 @@ uninstall() {
 	fi
 	if [[ ${#system[@]} -gt 0 ]]; then
 		as_root rm -f -- "${system[@]}"
-		if [[ -d "${HELPER%/*}" ]]; then as_root rmdir --ignore-fail-on-non-empty "${HELPER%/*}"; fi
 	fi
+	# An RPM leaves its own folder behind, empty.
+	if [[ $((${#packages[@]} + ${#system[@]})) -gt 0 && -d "${HELPER%/*}" ]]; then as_root rmdir --ignore-fail-on-non-empty "${HELPER%/*}"; fi
 	[[ ${#user[@]} -eq 0 ]] || rm -f -- "${user[@]}"
 	step "CLeanux was removed."
 }

@@ -268,15 +268,20 @@
 		c.fillText(portsOf(end.of.ports), x, middle + 11);
 	}
 
+	/** Rows below the picture that stay empty. WebKitGTK does not repaint a canvas's last row when
+	 *  the page puts it at a fraction of a pixel, and what was there before would stay in sight. */
+	const EDGE = 2;
+
 	function draw() {
 		if (!ctx || size.w <= 0) return;
 		const ratio = window.devicePixelRatio || 1;
 		ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-		ctx.clearRect(0, 0, size.w, size.h);
+		ctx.clearRect(0, 0, size.w, size.h + EDGE);
 		plates.forEach(paintPlate);
 		[...ribbons.values()].sort((a, b) => Number(b.leaving) - Number(a.leaving) || a.hover.x - b.hover.x || a.order - b.order).forEach(paintRibbon);
 		names.forEach(paintName);
 		ctx.globalAlpha = 1;
+		ctx.clearRect(0, size.h, size.w, EDGE);
 	}
 
 	function frame() {
@@ -318,7 +323,7 @@
 		size = { w: host.clientWidth, h: host.clientHeight };
 		const ratio = window.devicePixelRatio || 1;
 		canvas.width = Math.round(size.w * ratio);
-		canvas.height = Math.round(size.h * ratio);
+		canvas.height = Math.round((size.h + EDGE) * ratio);
 		draw();
 	}
 
@@ -451,9 +456,7 @@
 	canvas {
 		display: block;
 		width: 100%;
-		height: 100%;
-		/* A layer of its own: when the picture gets shorter, WebKitGTK leaves the last row of the
-		   taller one on the page. */
-		will-change: transform;
+		/* 2px more than the picture: EDGE in the script. */
+		height: calc(100% + 2px);
 	}
 </style>

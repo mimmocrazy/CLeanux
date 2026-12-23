@@ -139,7 +139,7 @@ fedora)
 	leave_old_helper
 	check "installs it, over an old helper too" '! works && installer release apt --yes && no_missing_library /usr/bin/cleanux && works'
 	check "running it again is harmless" 'installer release apt --yes && works'
-	check "removes it" 'installer release apt --uninstall --yes && [[ ! -e /usr/bin/cleanux && ! -e "$helper" ]]'
+	check "removes it" 'installer release apt --uninstall --yes && [[ ! -e /usr/bin/cleanux && ! -e "${helper%/*}" ]]'
 	;;
 *)
 	if [[ $EUID -eq 0 ]]; then
