@@ -159,7 +159,7 @@ fedora)
 	speak() { add glibc-langpack-it util-linux; }
 	translated() { [[ "$(LC_ALL=C dnf --help)" != "$(env "${italian[@]}" dnf --help)" ]]; }
 	refresh='"action":"refresh_dnf_index"' refreshed='"repos_failed":[]'
-	pending() { LC_ALL=C dnf -q check-upgrade 2>/dev/null | awk 'NF == 3 { sub(/\.[^.]*$/, "", $1); print $1 }' | sort -u || true; }
+	pending() { LC_ALL=C dnf -qC check-upgrade 2>/dev/null | awk 'NF == 3 { sub(/\.[^.]*$/, "", $1); print $1 }' | sort -u || true; }
 	present() { rpm -q "$1"; }
 	version_of() { rpm -q --qf '%{VERSION}-%{RELEASE}' "$1"; }
 	manager=dnf library=oniguruma protected=rpm
@@ -252,6 +252,9 @@ if [[ -n "$one" ]]; then
 	refuse 'no network: upgrading says so' "$upgrade_all" ''
 	same 'the upgrade is still pending' "$one" "$(pending | grep -Fx -- "$one")"
 fi
+# The app reads the index of the system, the one it has just been asked to refresh.
+scan 'no network'
+same 'no network: the app lists the pending upgrades' "$(pending)" "$(listed upgrade)"
 cat /tmp/resolv.conf >/etc/resolv.conf
 if [[ "$manager" == apt ]]; then
 	own_upgrade >/tmp/own.log 2>&1 || cat /tmp/own.log

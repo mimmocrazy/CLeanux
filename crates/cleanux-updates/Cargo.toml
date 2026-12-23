@@ -71,6 +71,10 @@ path = "../../tests/phase-63/removal_plan.rs"
 name = "phase53_apt_policy_batch"
 path = "../../tests/phase-53/apt_policy_batch.rs"
 
+[[test]]
+name = "phase67_dnf_system_index"
+path = "../../tests/phase-67/dnf_system_index.rs"
+
 # Prints one uninstall preview, for tests/phase-63/smoke-test-containers.sh.
 [[example]]
 name = "plan_removal"

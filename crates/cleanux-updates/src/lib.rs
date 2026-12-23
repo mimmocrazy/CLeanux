@@ -40,6 +40,9 @@ const SNAP: &str = "/usr/bin/snap";
 const FLATPAK: &str = "/usr/bin/flatpak";
 /// Read-only: `dnf check-update` only lists what is available, never installs it.
 const DNF: &str = "/usr/bin/dnf";
+
+/// Where dnf5 keeps root's index: the one the system refreshes, and the helper too.
+const DNF_SYSTEM_INDEX: &str = "/var/cache/libdnf5";
 const PACMAN: &str = "/usr/bin/pacman";
 
 /// Why an available upgrade is not in the simulation.
@@ -948,6 +951,27 @@ pub fn update_user_flatpak() -> Result<String, String> {
     )
 }
 
+/// Reads the system's index where there is one, as apt and pacman do.
+///
+/// Without this dnf keeps a second index for each user, trusted for two days. "Refresh index"
+/// did not touch it, so new updates stayed out of the list, and the list could promise what the
+/// helper did not find. With no system index, `-C` would answer "nothing to update": then dnf
+/// downloads its own.
+#[must_use]
+pub fn dnf_check_update_arguments(system_index: &Path) -> Vec<String> {
+    let mut arguments = vec!["check-update".to_string()];
+    let downloaded = std::fs::read_dir(system_index).is_ok_and(|sources| {
+        sources
+            .flatten()
+            .any(|source| source.path().join("repodata/repomd.xml").is_file())
+    });
+    if downloaded {
+        arguments.push("-C".to_string());
+        arguments.push(format!("--setopt=cachedir={}", system_index.display()));
+    }
+    arguments
+}
+
 /// The dnf half of the scan: everything `dnf check-update` says has a newer version.
 ///
 /// `dnf check-update`'s exit code is part of its contract, not an error signal: `100` means
@@ -961,7 +985,7 @@ pub fn update_user_flatpak() -> Result<String, String> {
 /// Returns an error if `dnf` cannot be run, or exits with any code other than `0` or `100`.
 pub fn scan_dnf_updates() -> Result<Vec<Upgrade>, String> {
     let output = Command::new(DNF)
-        .arg("check-update")
+        .args(dnf_check_update_arguments(Path::new(DNF_SYSTEM_INDEX)))
         .env("LC_ALL", "C")
         .output()
         .map_err(|e| format!("could not run {DNF}: {e}"))?;
