@@ -25,7 +25,8 @@
 	import Skeleton from './Skeleton.svelte';
 	import StatusCallout from './StatusCallout.svelte';
 	import { diskCaveats } from './diskCaveats';
-	import { ensureScanned, filesystemsScan } from './stores/scans.svelte';
+	import { diskShape } from './stores/diskShape.svelte';
+	import { ensureScanned, filesystemsScan, refreshFilesystems } from './stores/scans.svelte';
 	import type { DiskEntry, DiskLevel, DiskScan } from './types';
 	import { formatBytes } from './format';
 	import { toasts } from './toasts.svelte';
@@ -213,8 +214,11 @@
 		scanning = true;
 		progress = null;
 		startTicker();
+		void refreshFilesystems();
+		const goneBefore = diskShape.removed;
 		try {
 			const result = await invoke<DiskScan>('scan_disk', { root: root === '' ? null : root });
+			diskShape.scanned(goneBefore);
 			scan = result;
 			level = result.level;
 			measuredAt = new Date();

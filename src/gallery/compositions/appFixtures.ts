@@ -48,8 +48,35 @@ const TREE: Node[] = [
 	['etc', 0.02],
 ];
 
+/** What the last scan measured. As in the app, it does not change when something is deleted. */
+let measured: Node[] = structuredClone(TREE);
+
+const REST = `${HOME}/.local/share/rest`;
+/** Deletes from the disk itself: the file, or its share of the closest folder that has a size. */
+function take(path: string, bytes: number): void {
+	const parts = path.split('/').filter(Boolean);
+	let kids = TREE;
+	for (const [i, part] of parts.entries()) {
+		const at = kids.findIndex(([name]) => name === part);
+		if (at === -1) break;
+		const node = kids[at];
+		if (i === parts.length - 1) {
+			kids.splice(at, 1);
+			return;
+		}
+		if (typeof node[1] === 'number') {
+			node[1] = Math.max(0, node[1] - bytes / GB);
+			return;
+		}
+		kids = node[1];
+	}
+	// Not in the tree by name: small things counted in with the rest of the home folder.
+	if (path !== REST) take(REST, bytes);
+}
+
+
 function find(path: string): Node | null {
-	let node: Node = ['/', TREE];
+	let node: Node = ['/', measured];
 	for (const part of path.split('/').filter(Boolean)) {
 		const next: Node | undefined = typeof node[1] === 'number' ? undefined : node[1].find(([name]) => name === part);
 		if (!next) return null;
@@ -76,7 +103,7 @@ function entry([name, size]: Node, path: string): DiskEntry {
 }
 
 function level(path: string): DiskLevel {
-	const node = find(path) ?? ['/', TREE];
+	const node = find(path) ?? ['/', measured];
 	const base = path === '/' ? '' : path;
 	// A folder the tree gives only a size for is split the way real folders are: a few big, many small.
 	const kids: Node[] =
@@ -87,7 +114,7 @@ function level(path: string): DiskLevel {
 		.map((kid) => entry(kid, `${base}/${kid[0]}`))
 		.sort((a, b) => b.disk_bytes - a.disk_bytes);
 	const parts = path.split('/').filter(Boolean);
-	const breadcrumb = [entry(['/', TREE], '/')];
+	const breadcrumb = [entry(['/', measured], '/')];
 	parts.forEach((_, i) => {
 		const at = `/${parts.slice(0, i + 1).join('/')}`;
 		breadcrumb.push(entry(find(at) ?? [parts[i], 0], at));
@@ -96,12 +123,14 @@ function level(path: string): DiskLevel {
 }
 
 function registerStorage(): void {
-	const used = sizeOf(TREE);
 	const total = 467.3 * GB;
-	register('list_filesystems', () => [
+	register('list_filesystems', () => {
+		const used = sizeOf(TREE);
+		return [
 		{ mount_point: '/', source: '/dev/nvme0n1p2', fs_type: 'ext4', medium_label: 'NVMe SSD', capacity: { total_bytes: total, used_bytes: used, available_bytes: total - used } },
 		{ mount_point: '/boot/efi', source: '/dev/nvme0n1p1', fs_type: 'vfat', medium_label: 'NVMe SSD', capacity: { total_bytes: 1.1 * GB, available_bytes: 1.04 * GB, used_bytes: 0.06 * GB } },
-	]);
+		];
+	});
 	const scanOf = (root: string) => ({
 		summary: {
 			root,
@@ -120,11 +149,17 @@ function registerStorage(): void {
 	// `&scan=none` shows the app before Disk usage has ever been scanned.
 	const scanned = new URLSearchParams(window.location.search).get('scan') !== 'none';
 	register('last_disk_scan', () => (scanned ? scanOf('/') : null));
-	register('scan_disk', (args) => scanOf(String(args?.root ?? '/')));
+	register('scan_disk', (args) => {
+		measured = structuredClone(TREE);
+		return scanOf(String(args?.root ?? '/'));
+	});
 	register('disk_scan_progress', () => [812_000, 88 * GB]);
 	register('cancel_disk_scan', () => null);
 	register('disk_children', (args) => level(String(args?.path ?? '/')));
-	register('delete_disk_items', () => 'Deleted.');
+	register('delete_disk_items', (args) => {
+		for (const path of (args?.paths as string[]) ?? []) take(path, sizeOf(find(path)?.[1] ?? 0));
+		return 'Deleted.';
+	});
 }
 
 /* ── What can be freed ── */
@@ -162,38 +197,47 @@ let cleanup = {
 function registerCleaner(): void {
 	register('scan_cleanup', () => cleanup);
 	register('delete_cleanup_items', (args) => {
-		const gone = new Set(JSON.stringify(args).match(/"\/[^"]+"/g)?.map((path) => path.slice(1, -1)));
-		const freed = [...cleanup.cache, ...cleanup.trash, ...cleanup.apt_archives]
-			.filter(({ path }) => gone.has(path))
-			.reduce((sum, { size_bytes }) => sum + Math.round(size_bytes), 0);
-		const keep = (items: CleanupItem[]) => items.filter(({ path }) => !gone.has(path));
+		const gone = new Set((args?.paths as string[]) ?? []);
+		const keep = <T extends { path: string }>(items: T[]) => items.filter(({ path }) => !gone.has(path));
+		let freed = 0;
+		for (const { path, size_bytes } of [cleanup, devCaches, leftovers, { largeFiles }].flatMap((report) => Object.values(report).flat())) {
+			if (!gone.has(path)) continue;
+			take(path, size_bytes);
+			freed += Math.round(size_bytes);
+		}
+		devCaches = { rust: keep(devCaches.rust), node: keep(devCaches.node), python: keep(devCaches.python) };
+		leftovers = { snap: keep(leftovers.snap), flatpak: keep(leftovers.flatpak) };
+		largeFiles = keep(largeFiles);
 		cleanup = { cache: keep(cleanup.cache), trash: keep(cleanup.trash), apt_archives: keep(cleanup.apt_archives) };
 		return `Deleted ${gone.size} item(s), freeing ${freed} bytes`;
 	});
 	const dev = (ecosystem: string, name: string, path: string, gb: number, scope = 'project') => ({
 		ecosystem, scope, name, path: `${HOME}/${path}`, size_bytes: gb * GB, modified_unix: Date.now() / 1000 - 86_400 * 40,
 	});
-	register('scan_dev_caches', () => ({
+	let devCaches = {
 		rust: [dev('rust', 'notes-app', 'Projects/notes-app/target', 4.8), dev('rust', 'registry', '.cargo/registry', 0.9, 'global')],
 		node: [dev('node', 'site', 'Projects/site/node_modules', 1.2), dev('node', 'renders', 'Projects/renders/node_modules', 0.34)],
 		python: [dev('python', 'old', 'Projects/old/.venv', 0.8)],
-	}));
+	};
+	register('scan_dev_caches', () => devCaches);
 	const left = (source: string, name: string, path: string, gb: number) => ({
 		source, name, path: `${HOME}/${path}`, size_bytes: gb * GB, modified_unix: Date.now() / 1000 - 86_400 * 210,
 	});
-	register('scan_leftover_app_data', () => ({
+	let leftovers = {
 		snap: [left('snap', 'spotify', 'snap/spotify', 0.74)],
 		flatpak: [left('flatpak', 'org.gimp.GIMP', '.var/app/org.gimp.GIMP', 0.21)],
-	}));
+	};
+	register('scan_leftover_app_data', () => leftovers);
 	const large = (folder: string, name: string, gb: number, days: number) => ({
 		folder, name, path: `${HOME}/${folder[0].toUpperCase()}${folder.slice(1)}/${name}`, size_bytes: gb * GB, modified_unix: Date.now() / 1000 - 86_400 * days,
 	});
-	register('scan_large_files', () => [
+	let largeFiles = [
 		large('videos', 'Family archive.mkv', 6.1, 420),
 		{ ...large('download', 'ubuntu-26.04-desktop-amd64.iso', 6.2, 60), path: `${HOME}/Downloads/ubuntu-26.04-desktop-amd64.iso` },
 		large('videos', 'Interview raw.mov', 3.4, 95),
 		large('documents', 'Archive 2019.zip', 1.2, 900),
-	]);
+	];
+	register('scan_large_files', () => largeFiles);
 	let residual = [
 		{
 			name: 'cups-browsed', architecture: 'amd64', selector: 'cups-browsed:amd64', version: '2.1.1', summary: 'OpenPrinting browsing daemon',
@@ -221,6 +265,7 @@ function registerCleaner(): void {
 	register('scan_snap_revisions', () => ({ revisions, total_bytes: revisions.reduce((sum, { size_bytes }) => sum + size_bytes, 0) }));
 	register('remove_snap_revisions', (args) => after(800, () => {
 		const chosen = (args?.selectors as string[]) ?? [];
+		for (const { selector, name, size_bytes } of revisions) if (chosen.includes(selector)) take(`/var/lib/snapd/${name}`, size_bytes);
 		revisions = revisions.filter(({ selector }) => !chosen.includes(selector));
 		return `Removed ${chosen.length} snap revision(s): ${chosen.join(', ')}`;
 	}));

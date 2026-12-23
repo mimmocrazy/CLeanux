@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { DiskEntry, DiskLevel, DiskScan } from '../types';
-import { largestFolders, type Inside } from '../viz/diskModel';
+import { largestFolders, type Inside, type Sized } from '../viz/diskModel';
 
 /** Asked for per folder: enough for the pieces the slab draws, whatever is freed out of them. */
 const CHILDREN = 12;
@@ -19,6 +19,8 @@ const DEPTH = 2;
 class DiskShape {
 	scan = $state.raw<DiskScan | null>(null);
 	inside = $state.raw<Inside>(new Map());
+	/** Deleted in the Cleaner since that scan, which still counts it. */
+	removed = $state.raw<readonly Sized[]>([]);
 	#turn = 0;
 
 	async read(): Promise<void> {
@@ -40,7 +42,19 @@ class DiskShape {
 		this.inside = inside;
 	}
 
+	/** Only what the backend confirmed. The first size stays: it is the one the scan counted. */
+	forget(items: readonly Sized[]) {
+		const known = new Set(this.removed.map(({ path }) => path));
+		this.removed = [...this.removed, ...items.filter(({ path }) => !known.has(path))];
+	}
+
+	/** A walk has finished. What was gone before it started is not in its sizes any more. */
+	scanned(goneBefore: readonly Sized[]) {
+		this.removed = this.removed.filter((item) => !goneBefore.includes(item));
+	}
+
 	reset() {
+		this.removed = [];
 		this.#turn++;
 		this.scan = null;
 		this.inside = new Map();

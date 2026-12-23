@@ -14,7 +14,7 @@
 	import StatusCallout from './StatusCallout.svelte';
 	import UpdateConfirmDialog from './UpdateConfirmDialog.svelte';
 	import { aptPreviewIssue, isPhased } from './types';
-	import { ensureScanned, updatesAvailability, updatesScan } from './stores/scans.svelte';
+	import { ensureScanned, refreshFilesystems, updatesAvailability, updatesScan } from './stores/scans.svelte';
 	import { toasts } from './toasts.svelte';
 	import type { Simulation, UpdateChange, UpdateReport } from './types';
 
@@ -266,6 +266,7 @@
 			}
 			toasts.success(message!);
 			await scan();
+			void refreshFilesystems();
 		} catch (cause) {
 			// A refusal from the helper — the removal guard, for instance — arrives here, and
 			// is shown as it was written rather than reworded into something vaguer.

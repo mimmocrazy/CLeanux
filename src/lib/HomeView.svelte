@@ -34,7 +34,7 @@
 	import RefreshControl from './RefreshControl.svelte';
 	import RefreshInterval from './RefreshInterval.svelte';
 	import Silhouette from './Silhouette.svelte';
-	import { cleanupScan, ensureScanned, filesystemsScan, updatesScan } from './stores/scans.svelte';
+	import { cleanupScan, ensureScanned, filesystemsScan, refreshFilesystems, updatesScan } from './stores/scans.svelte';
 	import { diskShape } from './stores/diskShape.svelte';
 	import { vitalsRefresh } from './stores/vitalsRefresh.svelte';
 	import { toasts } from './toasts.svelte';
@@ -288,7 +288,7 @@
 	);
 	/** The slab: this disk, its folders when they are known, and the slice that can be freed. */
 	const slabModel = $derived(
-		diskModelFor(primaryFilesystem, filesystems ?? [], cleanupGroupsFor(cleanupReport), diskShape.scan, true, diskShape.inside)
+		diskModelFor(primaryFilesystem, filesystems ?? [], cleanupGroupsFor(cleanupReport), diskShape.scan, true, diskShape.inside, diskShape.removed)
 	);
 	let slabHot = $state<string | null>(null);
 	/** The slab's key: what is in use, then what is not. The slice is named on the slab itself. */
@@ -359,6 +359,7 @@
 		} finally {
 			if (cleanupScan.current(cleanupToken)) cleanupScan.pending = false;
 		}
+		void refreshFilesystems();
 
 		if (cancelRequested) {
 			scanning = false;

@@ -21,7 +21,7 @@
 	import StackActionDialog from './StackActionDialog.svelte';
 	import StackList from './StackList.svelte';
 	import StatusCallout from './StatusCallout.svelte';
-	import { dockerListing, dockerReclaimable, dockerStatus } from './stores/scans.svelte';
+	import { dockerListing, dockerReclaimable, dockerStatus, refreshFilesystems } from './stores/scans.svelte';
 	import { toasts } from './toasts.svelte';
 	import { folds } from './stores/folds.svelte';
 	import { reducedMotion } from './spring';
@@ -203,6 +203,7 @@
 
 		containerSelection.clear('all');
 		await refresh();
+		void refreshFilesystems();
 
 		if (failures.length === 0) {
 			toasts.success(
@@ -469,6 +470,7 @@
 
 		card?.clearSelection();
 		await scanCleanup();
+		void refreshFilesystems();
 
 		if (failure === null) {
 			toasts.success(message!);
@@ -492,6 +494,7 @@
 		}
 
 		await refresh();
+		void refreshFilesystems();
 
 		if (failure === null) {
 			toasts.success(message!);

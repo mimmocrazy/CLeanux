@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
-import { cleanupScan, devCacheScan, largeFilesScan, leftoversScan } from './scans.svelte';
+import { diskShape } from './diskShape.svelte';
+import { cleanupScan, devCacheScan, largeFilesScan, leftoversScan, refreshFilesystems } from './scans.svelte';
 import { CATEGORY_TITLES, deleteOrder, type CleanupGroup } from '../cleanerItems';
 import { toasts } from '../toasts.svelte';
 import type {
@@ -72,6 +73,7 @@ class CleanupOrchestration {
 		} finally {
 			if (cleanupScan.current(token)) cleanupScan.pending = false;
 		}
+		await refreshFilesystems();
 	}
 
 	// --- Developer Environments --------------------------------------------------------------
@@ -101,6 +103,7 @@ class CleanupOrchestration {
 		} finally {
 			if (devCacheScan.current(token)) devCacheScan.pending = false;
 		}
+		await refreshFilesystems();
 	}
 
 	// --- Leftover App Data -------------------------------------------------------------------
@@ -130,6 +133,7 @@ class CleanupOrchestration {
 		} finally {
 			if (leftoversScan.current(token)) leftoversScan.pending = false;
 		}
+		await refreshFilesystems();
 	}
 
 	// --- Large & Old Files --------------------------------------------------------------------
@@ -160,6 +164,7 @@ class CleanupOrchestration {
 		} finally {
 			if (largeFilesScan.current(token)) largeFilesScan.pending = false;
 		}
+		await refreshFilesystems();
 	}
 
 	// --- Preview / confirm / delete, all four categories --------------------------------------
@@ -211,6 +216,7 @@ class CleanupOrchestration {
 				});
 				toasts.success(res);
 				touched.add(reportOf(category));
+				diskShape.forget(items);
 				onDeleted?.(category);
 			} catch (cause) {
 				toasts.error(
@@ -283,6 +289,7 @@ class CleanupOrchestration {
 			toasts.success(res);
 			onPurged?.();
 			await this.scanResidualConfigs();
+			await refreshFilesystems();
 		} catch (cause) {
 			toasts.error(`Could not purge: ${cause}`);
 		}

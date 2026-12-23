@@ -46,7 +46,7 @@ export interface DiskModel {
 /** The one slice a person can act on. */
 export const FREED = 'freed';
 
-interface Sized {
+export interface Sized {
 	path: string;
 	name: string;
 	size_bytes: number;
@@ -184,11 +184,15 @@ export const largestFolders = (scan: DiskScan): DiskEntry[] =>
 		.sort((a, b) => b.disk_bytes - a.disk_bytes)
 		.slice(0, FOLDER_LIMIT);
 
-function usedBands(used: number, scan: DiskScan | null, mount: string, freed: readonly Sized[], filesystems: readonly Filesystem[], inside: Inside): ModelBand[] | null {
+function usedBands(used: number, scan: DiskScan | null, mount: string, freed: readonly Sized[], filesystems: readonly Filesystem[], inside: Inside, removed: readonly Sized[]): ModelBand[] | null {
 	if (scan === null || !scan.complete || mountOf(scan.summary.root, filesystems) !== mount) return null;
-	// What can be freed is drawn on its own, so the folder it sits in must not count it twice.
+	// What can be freed is drawn on its own, so the folder it sits in must not count it twice. What
+	// was deleted after the scan is not there at all; a cache that came back since is new, and the
+	// scan never counted its new size.
+	const deleted = new Set(removed.map((i) => i.path));
+	const apart = [...removed, ...freed.filter((i) => !deleted.has(i.path))];
 	const kept = (c: DiskEntry) =>
-		Math.max(0, c.disk_bytes - freed.filter((i) => under(i.path, c.path)).reduce((s, i) => s + i.size_bytes, 0));
+		Math.max(0, c.disk_bytes - apart.filter((i) => under(i.path, c.path)).reduce((s, i) => s + i.size_bytes, 0));
 	const folders = largestFolders(scan)
 		.map((c) => ({ path: c.path, label: FOLDER_NAMES[c.path] ?? c.name, bytes: kept(c) }))
 		.filter((f) => f.bytes > 0);
@@ -231,7 +235,8 @@ export function diskModelFor(
 	groups: readonly ItemGroup[],
 	scan: DiskScan | null = null,
 	onlyThisDisk = true,
-	inside: Inside = new Map()
+	inside: Inside = new Map(),
+	removed: readonly Sized[] = []
 ): DiskModel | null {
 	const capacity = filesystem?.capacity ?? null;
 	if (filesystem === null || capacity === null || capacity.total_bytes <= 0) return null;
@@ -247,7 +252,7 @@ export function diskModelFor(
 	const squeeze = wanted > used ? used / wanted : 1;
 	const pieces = squeeze === 1 ? all : all.map((p) => ({ ...p, bytes: p.bytes * squeeze }));
 	const freed = wanted * squeeze;
-	const split = usedBands(used - freed, scan, mount, here.flatMap((g) => g.items), filesystems, inside);
+	const split = usedBands(used - freed, scan, mount, here.flatMap((g) => g.items), filesystems, inside, removed);
 	const bands = split ?? (used - freed > 0 ? [band('used', 'In use', used - freed, 'home')] : []);
 	if (pieces.length > 0) bands.push({ id: FREED, label: 'Can be freed', bytes: freed, tone: 'cache', pieces });
 	const available = Math.min(capacity.available_bytes, total - used);

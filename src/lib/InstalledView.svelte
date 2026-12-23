@@ -13,7 +13,7 @@
 	import { formatBytes } from './format';
 	import { filterInstalled, needsRemovalCheck, sourceLabel, type SourceFilter } from './installedApps';
 	import { reducedMotion } from './spring';
-	import { ensureScanned, installedAppsScan, packageManagers } from './stores/scans.svelte';
+	import { ensureScanned, installedAppsScan, packageManagers, refreshFilesystems } from './stores/scans.svelte';
 	import { toasts } from './toasts.svelte';
 	import type { InstalledApp, ManagerAvailability, RemovalCheck, RemovalPlan } from './types';
 
@@ -126,6 +126,7 @@
 		try {
 			toasts.success(await invoke<string>(uninstallCommand(app), uninstallArgs(app, plan?.packages ?? [])));
 			await rescan();
+			void refreshFilesystems();
 		} catch (cause) {
 			toasts.error(String(cause));
 		}

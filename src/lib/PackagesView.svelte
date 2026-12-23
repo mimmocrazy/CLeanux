@@ -8,7 +8,8 @@
 		ensureScanned,
 		flatpakScan,
 		packageManagers,
-		snapScan
+		snapScan,
+		refreshFilesystems
 	} from './stores/scans.svelte';
 	import type {
 		FlatpakReport,
@@ -116,6 +117,7 @@
 			toasts.success(res);
 			snapList?.clearSelection();
 			await scanSnap();
+			void refreshFilesystems();
 		} catch (cause) {
 			toasts.error(String(cause));
 		}
@@ -132,6 +134,7 @@
 			);
 			toasts.success(res);
 			await scanFlatpak();
+			void refreshFilesystems();
 		} catch (cause) {
 			toasts.error(String(cause));
 		}

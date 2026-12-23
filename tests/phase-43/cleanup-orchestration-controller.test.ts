@@ -102,7 +102,8 @@ describe('cleanupOrchestration (Phase 43): scanCleanup()', () => {
 
 	it('a failed re-scan keeps the earlier result on screen and reports a toast', async () => {
 		const report = { cache: [cleanupItem('/tmp/a')], trash: [], apt_archives: [] };
-		invoke.mockResolvedValueOnce(report).mockRejectedValueOnce('permission denied');
+		// Each scan is followed by a reading of the free space.
+		invoke.mockResolvedValueOnce(report).mockResolvedValueOnce([]).mockRejectedValueOnce('permission denied');
 
 		await cleanupOrchestration.scanCleanup();
 		await cleanupOrchestration.scanCleanup();

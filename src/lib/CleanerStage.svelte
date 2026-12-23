@@ -50,7 +50,7 @@
 	const model = $derived(
 		filesystems === null
 			? null
-			: diskModelFor(primaryFilesystemFor(filesystems), filesystems, groups, diskShape.scan, !listsFiles, diskShape.inside)
+			: diskModelFor(primaryFilesystemFor(filesystems), filesystems, groups, diskShape.scan, !listsFiles, diskShape.inside, diskShape.removed)
 	);
 	const inside = $derived(listsFiles && (model?.bands.some((band) => band.id === FREED) ?? false));
 

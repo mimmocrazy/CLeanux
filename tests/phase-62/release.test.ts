@@ -147,7 +147,8 @@ it('submits only the reviewed Pacman paths and rescans the system cache once', a
 	await cleanupOrchestration.confirmCleanupDelete();
 	expect(invoke.mock.calls).toEqual([
 		['delete_cleanup_items', { category: 'pacman_cache', paths: [report.pacman_cache[0].path] }],
-		['scan_cleanup']
+		['scan_cleanup'],
+		['list_filesystems']
 	]);
 });
 

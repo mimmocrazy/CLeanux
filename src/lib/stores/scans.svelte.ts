@@ -331,6 +331,24 @@ export const dockerReclaimable = new ScanStore<Reclaimable>();
 export const filesystemsScan = new ScanStore<Filesystem[]>();
 
 /**
+ * Reads the mount table again. Called after everything that changes how much is in use, and by
+ * every Refresh next to a figure of it: "Free" must be a measurement, never what it was before.
+ * A reading that fails leaves the last one, which is still the last thing measured.
+ */
+export async function refreshFilesystems(): Promise<void> {
+	const token = filesystemsScan.begin();
+	filesystemsScan.pending = true;
+	try {
+		const filesystems = await invoke<Filesystem[]>('list_filesystems');
+		if (Array.isArray(filesystems)) filesystemsScan.set(filesystems, token);
+	} catch (cause) {
+		if (filesystemsScan.current(token) && filesystemsScan.result === null) filesystemsScan.error = String(cause);
+	} finally {
+		if (filesystemsScan.current(token)) filesystemsScan.pending = false;
+	}
+}
+
+/**
  * Forgets everything, as if the app had just started.
  *
  * These are module-level singletons, which is the whole point — they outlive the components
