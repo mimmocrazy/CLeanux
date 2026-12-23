@@ -1,0 +1,48 @@
+[package]
+name = "cleanux-disk"
+description = "Walks a directory tree once and reports where the space actually went, including what it could not measure"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+libc = "0.2"
+
+# The walk itself is unsafe-free; the one unsafe block in this crate is the `statvfs` call in
+# `mounts.rs`, which cannot be expressed in safe Rust. The lint keeps it documented: a missing
+# SAFETY comment fails the build rather than quietly eroding review value over time.
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase8_disk_scan"
+path = "../../tests/phase-8/disk_scan.rs"
+
+[[test]]
+name = "phase8_mounts"
+path = "../../tests/phase-8/mounts.rs"
+
+[[test]]
+name = "phase14_diskstats"
+path = "../../tests/phase-14/diskstats.rs"
+
+[[test]]
+name = "phase18a_parallel_scan"
+path = "../../tests/phase-18a/parallel_scan.rs"
+
+[[test]]
+name = "phase20_mount_timeout"
+path = "../../tests/phase-20/mount_timeout.rs"
+
+[[test]]
+name = "phase22e_hard_links"
+path = "../../tests/phase-22e/hard_links.rs"
+
+# Phase 31J. NVMe/SSD/HDD classification for the Home Disk card's header-aside.
+[[test]]
+name = "phase31j_disk_medium"
+path = "../../tests/phase-31j/disk_medium.rs"

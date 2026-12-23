@@ -1,0 +1,103 @@
+name: Publish apt repository
+
+# Starts when a release is PUBLISHED, which only a person does (release.yml stops at a draft).
+# By hand it repeats the job for a release that is already public.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Published release to add, such as v1.1.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-apt
+  cancel-in-progress: false
+
+jobs:
+  publish-apt:
+    name: Regenerate and publish the apt repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    if: ${{ !github.event.release.prerelease }}
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+
+    steps:
+      - name: Checkout CLeanux
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apt-utils dpkg-dev gnupg
+
+      - name: Download and check the release .deb
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" == false ]]
+          mkdir deb-download
+          gh release download "$TAG" --pattern '*.deb' --pattern SHA256SUMS --dir deb-download
+          cd deb-download
+          sha256sum --check --strict --ignore-missing SHA256SUMS
+
+      # Already named cleanux by `make build-release`; this gives the file the name APT expects.
+      - name: Name the package file
+        id: fix-name
+        run: |
+          set -euo pipefail
+          deb="$(find deb-download -maxdepth 1 -name '*.deb' -print -quit)"
+          fixed="$(./scripts/fix-deb-package-name.sh "$deb" cleanux)"
+          [[ "$(dpkg-deb -f "$fixed" Version)" == "${TAG#v}" ]]
+          echo "deb=$fixed" >>"$GITHUB_OUTPUT"
+
+      # The deploy key opens that repository and no other.
+      - name: Checkout cleanux-apt
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: mimmocrazy/cleanux-apt
+          ssh-key: ${{ secrets.CLEANUX_APT_DEPLOY_KEY }}
+          path: cleanux-apt-checkout
+
+      - name: Add the new .deb to the pool
+        env:
+          DEB: ${{ steps.fix-name.outputs.deb }}
+        run: |
+          mkdir -p cleanux-apt-checkout/pool/main/c/cleanux
+          cp -- "$DEB" cleanux-apt-checkout/pool/main/c/cleanux/
+
+      - name: Sign and regenerate the repository index
+        env:
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          GNUPGHOME="$(mktemp -d)"
+          export GNUPGHOME
+          trap 'gpgconf --kill all; rm -rf -- "$GNUPGHOME"' EXIT
+          gpg --batch --quiet --import <<<"$APT_SIGNING_KEY"
+          unset APT_SIGNING_KEY
+          keyid="$(gpg --batch --list-secret-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')"
+          ./scripts/build-apt-repo.sh cleanux-apt-checkout stable "$keyid"
+
+      - name: Commit and push cleanux-apt
+        working-directory: cleanux-apt-checkout
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pool dists cleanux-archive-keyring.asc
+          if git diff --cached --quiet; then
+            echo "no changes to publish"
+          else
+            git commit -m "Publish $TAG"
+            git push
+          fi

@@ -1,0 +1,824 @@
+/*
+ * CLeanux design tokens — Phase 61 "Spec Sheet".
+ *
+ * The world is an engineering datasheet: structure comes from rules and type rather than boxes,
+ * figures are set in mono with their unit, and the section colour is an index tab on the edge
+ * of the page — the rail marker and the page-header tab — and nowhere else. DESIGN.md carries
+ * the rationale; this file is the single source of every value.
+ *
+ * Two themes, designed with equal care: "night" (the default) and "paper", which follows the
+ * system preference. A theme is a set of palette tokens only — components never branch on the
+ * theme, they read tokens. The paper palette is declared twice, once under the media query and
+ * once under `[data-scheme='paper']` (forced, used by the gallery and the visual harness);
+ * `tests/phase-61a/tokens.test.ts` fails if the two blocks ever differ, or if any palette token
+ * is missing from either theme.
+ *
+ * `tests/phase-61a/contrast.test.ts` computes WCAG contrast for every text/background pair this
+ * file promises, in both themes: body and muted text at 4.5:1, the faint tier at 4.5:1 on the
+ * canvas, semantic text on its own fill at 4.5:1, section tabs and data marks at 3:1.
+ */
+
+:root {
+	/* ---------- Palette: night ---------- */
+	--color-canvas: #0f0f11;
+	--color-surface-1: #1b1b1e; /* rail, raised panels */
+	--color-surface-2: #232327; /* hover, selected row, inputs */
+	--color-surface-3: #2d2d32; /* tracks sunk into a surface */
+	--color-hairline: #26262a; /* the default rule */
+	--color-rule-strong: #424249; /* control borders, table heads */
+	/* The sheet things float on above the canvas: dialogs, menus, the drawer (`.overlay`). Night
+	   lifts by tone with a faint edge; paper is a white sheet on a greyer desk, no edge. */
+	--color-card: #18181b;
+	--color-card-edge: color-mix(in srgb, #edeef0 6%, transparent);
+	--color-ink: #f5f5f7;
+	--color-ink-muted: #acacb4;
+	--color-ink-faint: #8f8f98;
+
+	/* Semantic colour — separate from the pictures' colours and from the primary action. Text tones
+	   sit at AA on the canvas and on their own `-bg` fill. */
+	--color-danger: #ff6961;
+	--color-danger-bg: #301a1a;
+	--color-safe-text: #69d98d;
+	--color-safe-bg: #192a22;
+	--color-check-text: #f8c153;
+	--color-check-bg: #2d2619;
+	--color-info: #6bc3f4;
+	--color-info-bg: #192630;
+
+	/* State tones: categorical facts about the kernel (a listening port, an established
+	   connection), never a judgement — so none of them is red, amber or green. */
+	--state-open: #38bdf8;
+	--state-active: #2dd4bf;
+	--state-transient: #c084fc;
+	--state-stream: #818cf8;
+	--state-datagram: #f472b6;
+
+	/* Metric hues: only inside a data mark (a bar, a sparkline, a legend swatch). */
+	--metric-cpu: #39c6ea;
+	--metric-memory: #35d39a;
+	--metric-network: #6d9bff;
+	--metric-disk: #ffb547;
+	--metric-updates: #8b5cf6;
+	--metric-cleanup: #b6ea3f;
+	--load-critical: #f43f5e; /* a single reading at or above 85% */
+	--metric-disk-ramp-start: #2470d6;
+	--metric-disk-ramp-end: #7a68f0;
+
+	/* Phase 64 — what a disk is made of. The parts in use carry white labels, the parts that can be
+	   freed carry `--viz-on-freed`; read by the canvas pictures and by the keys and checkboxes
+	   beside them, so a colour means the same thing in both. `tests/phase-64/palette.test.ts`. */
+	--viz-home: #5b57e2;
+	--viz-apps: #2470d6;
+	--viz-docker: #0d7a90;
+	--viz-plum: #a83a8c;
+	--viz-rust: #b84a1e;
+	--viz-ochre: #8c6312;
+	--viz-fern: #1f7a50;
+	--viz-system: #55565f;
+	--viz-cache: #b6ea3f;
+	--viz-trash: #ffcc42;
+	--viz-packages: #4fdaa2;
+	--viz-free: #1e1e22;
+	--viz-on-freed: #14180a;
+	--viz-on-used: #ffffff;
+
+	/* Phase 64 — one per application in the stream on Applications: the nearest to the colour of
+	   its own icon (`viz/appTone.ts`), and the same on its row. `rest` is everything not named. */
+	--flow-orange: #ff6b2c;
+	--flow-yellow: #f5b82e;
+	--flow-green: #2fbf87;
+	--flow-cyan: #10a8c4;
+	--flow-blue: #3b82f6;
+	--flow-violet: #8b5cf6;
+	--flow-pink: #e0457b;
+	--flow-rest: #4a4b55;
+
+	/* Brand mark only. */
+	--color-signature-glow: #fe00ae;
+
+	/* ---------- Roles derived from the palette (theme-independent) ---------- */
+
+	/* The one accent: the primary action is solid ink on the canvas. It can never clash with a
+	   section tab because it has no hue, and there is at most one per screen. */
+	--color-primary: var(--color-ink);
+	--color-on-primary: var(--color-canvas);
+	/* Text on a filled danger button: the canvas, not ink — ink on the danger fill is 2.5:1. */
+	--color-on-danger: var(--color-canvas);
+	--color-focus: var(--color-ink);
+	--color-warning: var(--color-check-text);
+	--color-accent: var(--color-ink);
+	--color-active: var(--color-ink);
+	--color-scrim: color-mix(in srgb, #000 46%, transparent);
+
+	/* The Smart Scan ring and the Refresh fill are ink, and the label on them is canvas — roles,
+	   not literals, so paper does not paint white on white (or near-black on near-black). */
+	--color-scan-accent: var(--color-ink);
+	--color-scan-accent-ink: var(--color-canvas);
+
+	/* ---------- Type ---------- */
+	/* Inter (variable, optical size axis) for everything you read; JetBrains Mono only for the
+	   facts you might copy — a path, a version, a PID, a unit id. Inter's optical sizes do what SF
+	   Pro's Text and Display cuts do: open and sturdy at 12–14px, tighter and finer from ~20px up,
+	   chosen by the browser from the rendered size (`font-optical-sizing: auto` on :root). */
+	--font-display: 'Inter Variable', 'Inter', system-ui, 'Ubuntu', 'Roboto', sans-serif;
+	--font-body: 'Inter Variable', 'Inter', system-ui, 'Ubuntu', 'Roboto', sans-serif;
+	--font-data: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+	/* One scale, 12px floor. rem is pinned to exactly 16px by the root font-size below, so these
+	   are 12 / 13 / 14 / 16.5 / 20 / 24 / 28 / 34 / 42px — ~1.2 a step from the body size up. 5xl is the one focal figure a screen may
+	   have (Home's "can be freed"); 3xl is the page title. */
+	--text-xs: 0.8125rem;
+	--text-sm: 0.875rem;
+	--text-base: 0.9375rem;
+	--text-lg: 1.09375rem;
+	--text-xl: 1.25rem;
+	--text-2xl: 1.5rem;
+	--text-3xl: 1.75rem;
+	--text-4xl: 2.125rem;
+	--text-5xl: 2.625rem;
+	/* Tracking follows size, as Apple's does: small text opens up a hair so it stays legible,
+	   large text closes up so it reads as one shape. Pair each size with its own tracking. */
+	--tracking-xs: 0.012em;
+	--tracking-sm: 0.006em;
+	--tracking-base: 0em;
+	--tracking-lg: -0.006em;
+	--tracking-xl: -0.017em;
+	--tracking-2xl: -0.019em;
+	--tracking-3xl: -0.021em;
+	--tracking-4xl: -0.022em;
+	--tracking-5xl: -0.025em;
+	--leading-tight: 1.2;
+	--leading-normal: 1.45;
+	--font-weight-normal: 450;
+	--font-weight-medium: 500;
+	--font-weight-semibold: 600;
+	--font-weight-bold: 700;
+
+	/* ---------- Space, size, shape ---------- */
+	/* 4px grid. */
+	--space-1: 0.25rem;
+	--space-2: 0.5rem;
+	--space-3: 0.75rem;
+	--space-4: 1rem;
+	--space-5: 1.25rem;
+	--space-6: 1.5rem;
+	--space-7: 2rem;
+	--space-8: 3rem;
+
+	--control-sm: 1.75rem; /* 28px */
+	--control-md: 2.25rem; /* 36px */
+	--control-lg: 2.5rem; /* 40px */
+	--row-height: 2.75rem; /* 44px */
+	--row-height-compact: 2.25rem; /* 36px */
+	--row-height-app: 3.25rem; /* 52px: a row led by an application's icon */
+	--row-height-tall: 3.5rem; /* 56px: a row with a name and a muted second line */
+	--icon-sm: 14px;
+	--icon-md: 16px;
+	--icon-lg: 20px;
+
+	/* Soft but not round: 8px on controls, 12px on anything that holds them (panels, dialogs,
+	   menus, the rail), 2px on the thin meters so a bar still reads as a measurement. */
+	--radius-xs: 2px;
+	/* Marks that carry a colour: a legend swatch, the end of a small bar. */
+	--radius-mark: 3px;
+	--radius-sm: 7px;
+	--radius-md: 11px;
+	--radius-lg: 18px;
+	--radius-xl: 24px;
+	--radius-pill: 9999px;
+
+	/* Two shadows. Overlay is for things that float over the app: dialogs, drawers, menus, toasts.
+	   Raised is for the one part of the shell that floats inside it, the rail: a short offset and
+	   a soft blur, a sheet lifted off the desk, never a coloured halo. */
+	--shadow-overlay:
+		0 2px 6px color-mix(in srgb, #000 24%, transparent),
+		0 28px 70px -16px color-mix(in srgb, #000 72%, transparent);
+	--shadow-raised:
+		0 1px 2px color-mix(in srgb, #000 24%, transparent),
+		0 8px 24px -12px color-mix(in srgb, #000 40%, transparent);
+
+	/* How far a list reaches past the text column on each side (`.bleed`): its rows are padded by the
+	   same amount, so words keep the headline's edge and the wash runs past them. */
+	--bleed: var(--space-3);
+
+	/* The row under the pointer, or the one its tile stands for: the same wash on every list. */
+	--color-row-wash: color-mix(in srgb, var(--color-ink) 5%, transparent);
+
+	/* Inside an overlay: the inset well a dialog lists its targets in, and the rule between its
+	   rows. Both are veils of ink, so they read on the card in either theme without a redefinition. */
+	--color-well: color-mix(in srgb, var(--color-ink) 4%, transparent);
+	--color-well-rule: color-mix(in srgb, var(--color-ink) 8%, transparent);
+
+	/* Two dialog widths, no others: a question with a short body, and one with a list to read. */
+	--dialog-narrow: 30rem;
+	--dialog-wide: 36rem;
+
+	/* ---------- Motion ---------- */
+	--motion-fast: 120ms;
+	--motion-base: 180ms;
+	--motion-slow: 240ms;
+	/* The hold-to-confirm timer step: its fill is smoothed over exactly one tick. */
+	--motion-tick: 50ms;
+	--ease-standard: cubic-bezier(0.2, 0, 0, 1);
+	--ease-exit: cubic-bezier(0.4, 0, 1, 1);
+	/* Phase 64 — a spring as a curve, for the few things CSS moves itself: a press, a tick. */
+	--ease-spring: cubic-bezier(0.2, 1.3, 0.4, 1);
+	--motion-spring: 420ms;
+	/* A drawing whose data was just read again: long enough to see which way a figure went. */
+	--motion-flow: 700ms;
+	--ease-flow: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+	/* ---------- Layers ---------- */
+	--z-raised: 1;
+	--z-sticky: 10;
+	--z-menu: 100;
+	--z-drawer: 200;
+	--z-dialog: 300;
+	--z-toast: 400;
+	--z-boot: 500;
+
+	/* ---------- Window chrome ---------- */
+	/* `decorations: false`: the window's frame, corner and shadow are drawn here. The inset is the
+	   transparent margin where the shell's shadow renders and the resize handles live; every
+	   full-bleed fixed layer must respect both numbers (`tests/phase-39b/WindowChrome.test.ts`). */
+	--window-inset: 10px;
+	--window-radius: 16px;
+	/* The shell's inner perimeter, one number for all four sides; tightens below 62rem together
+	   with the rail's collapse (`tests/phase-39e/ShellPerimeter.test.ts`). */
+	--shell-gutter: 12px;
+	/* Phase 61B: the rail floats inside the shell gutter; below 62rem it collapses to icons. */
+	--rail-width: 13.25rem;
+	--rail-width-collapsed: 3.5rem;
+	/* The content column's horizontal padding, shared by the page header, the scrolling content
+	   and the full-bleed action bar so all three agree on one edge. */
+	--page-gutter: 2.25rem;
+	/* The header's top padding. The window controls keep a band of their own (`Titlebar`) and the
+	   title starts right below it, never on their line: sharing it read as cramped. */
+	--page-header-top: calc(var(--control-sm) + var(--shell-gutter) + var(--space-2));
+	/* The room the window controls take at the top right of the first header row. Zero since
+	   Phase 61D.3: the title row sits below the controls' band, so nothing has to stay clear of
+	   them. Kept as a token so `PageHeader` and `Titlebar` still name one value. */
+	--titlebar-reserve: 0px;
+	/* Read by the scrollbar and by `PageHeader`'s right padding, which must agree. */
+	--scrollbar-width: 6px;
+
+	/* The Docker table's column contract, shared by `StackList` (heads) and `ContainerRow`. */
+	--container-row-columns:
+		1.25rem minmax(9rem, 1.5fr) minmax(8rem, 1fr) minmax(7rem, 1fr) 4.5rem 8.5rem 9.5rem;
+	/* Narrow: the ports go under the image, and the row's verbs are all in its menu. */
+	--container-row-columns-narrow:
+		1.25rem minmax(0, 1.3fr) minmax(0, 1fr) 3.5rem 5rem 2rem;
+
+	/* Legacy names: existing components keep working while they are rebuilt. */
+	--background: var(--color-canvas);
+	--surface: var(--color-surface-1);
+	--text: var(--color-ink);
+	--text-muted: var(--color-ink-muted);
+	--border: var(--color-hairline);
+	--danger: var(--color-danger);
+
+	/* No background on :root — it would beat `html, body { background: transparent }` on
+	   specificity and paint the window's corners square. Every surface sets its own. */
+	font-size: 16px;
+	font-family: var(--font-body);
+	color: var(--color-ink);
+	font-weight: var(--font-weight-normal);
+	font-synthesis: none;
+	font-optical-sizing: auto;
+	text-rendering: optimizeLegibility;
+	-webkit-font-smoothing: antialiased;
+	color-scheme: dark;
+}
+
+/* ---------- Palette: paper (system preference) ---------- */
+@media (prefers-color-scheme: light) {
+	:root:not([data-scheme='night']) {
+		--color-canvas: #f4f4f6;
+		--color-surface-1: #ffffff;
+		--color-surface-2: #ececf0;
+		--color-surface-3: #e3e3e8;
+		--color-hairline: #e2e2e7;
+		--color-rule-strong: #b8b8c0;
+		--color-card: #ffffff;
+		--color-card-edge: transparent;
+		--color-ink: #1d1d1f;
+		--color-ink-muted: #54545b;
+		--color-ink-faint: #65656d;
+		--color-danger: #c92a25;
+		--color-danger-bg: #fae8e7;
+		--color-safe-text: #15733c;
+		--color-safe-bg: #dae6e1;
+		--color-check-text: #8a5600;
+		--color-check-bg: #e8e3da;
+		--color-info: #0068a7;
+		--color-info-bg: #d8e5ee;
+		--state-open: #0369a1;
+		--state-active: #0f766e;
+		--state-transient: #7c3aed;
+		--state-stream: #4338ca;
+		--state-datagram: #be185d;
+		--metric-cpu: #0a90b5;
+		--metric-memory: #0d9462;
+		--metric-network: #3d74f0;
+		--metric-disk: #c27200;
+		--metric-updates: #6d28d9;
+		--metric-cleanup: #4d7c0f;
+		--load-critical: #be123c;
+		--metric-disk-ramp-start: #2272dd;
+		--metric-disk-ramp-end: #5a56e6;
+		--viz-home: #5a56e6;
+		--viz-apps: #2272dd;
+		--viz-docker: #0c7d94;
+		--viz-plum: #ad3f90;
+		--viz-rust: #c04e1c;
+		--viz-ochre: #946812;
+		--viz-fern: #1d8052;
+		--viz-system: #6a6b75;
+		--viz-cache: #a4dc2c;
+		--viz-trash: #ffc52e;
+		--viz-packages: #3fcf96;
+		--viz-free: #e3e3e8;
+		--viz-on-freed: #14180a;
+		--viz-on-used: #ffffff;
+		--flow-orange: #ff6b2c;
+		--flow-yellow: #f5b82e;
+		--flow-green: #2fbf87;
+		--flow-cyan: #10a8c4;
+		--flow-blue: #3b82f6;
+		--flow-violet: #8b5cf6;
+		--flow-pink: #e0457b;
+		--flow-rest: #c4c5cf;
+		--color-signature-glow: #c8008a;
+		color-scheme: light;
+	}
+}
+
+/* ---------- Palette: paper (forced) — must match the block above exactly ---------- */
+:root[data-scheme='paper'] {
+	--color-canvas: #f4f4f6;
+	--color-surface-1: #ffffff;
+	--color-surface-2: #ececf0;
+	--color-surface-3: #e3e3e8;
+	--color-hairline: #e2e2e7;
+	--color-rule-strong: #b8b8c0;
+	--color-card: #ffffff;
+	--color-card-edge: transparent;
+	--color-ink: #1d1d1f;
+	--color-ink-muted: #54545b;
+	--color-ink-faint: #65656d;
+	--color-danger: #c92a25;
+	--color-danger-bg: #fae8e7;
+	--color-safe-text: #15733c;
+	--color-safe-bg: #dae6e1;
+	--color-check-text: #8a5600;
+	--color-check-bg: #e8e3da;
+	--color-info: #0068a7;
+	--color-info-bg: #d8e5ee;
+	--state-open: #0369a1;
+	--state-active: #0f766e;
+	--state-transient: #7c3aed;
+	--state-stream: #4338ca;
+	--state-datagram: #be185d;
+	--metric-cpu: #0a90b5;
+	--metric-memory: #0d9462;
+	--metric-network: #3d74f0;
+	--metric-disk: #c27200;
+	--metric-updates: #6d28d9;
+	--metric-cleanup: #4d7c0f;
+	--load-critical: #be123c;
+	--metric-disk-ramp-start: #2272dd;
+	--metric-disk-ramp-end: #5a56e6;
+	--viz-home: #5a56e6;
+	--viz-apps: #2272dd;
+	--viz-docker: #0c7d94;
+	--viz-plum: #ad3f90;
+	--viz-rust: #c04e1c;
+	--viz-ochre: #946812;
+	--viz-fern: #1d8052;
+	--viz-system: #6a6b75;
+	--viz-cache: #a4dc2c;
+	--viz-trash: #ffc52e;
+	--viz-packages: #3fcf96;
+	--viz-free: #e3e3e8;
+	--viz-on-freed: #14180a;
+	--viz-on-used: #ffffff;
+	--flow-orange: #ff6b2c;
+	--flow-yellow: #f5b82e;
+	--flow-green: #2fbf87;
+	--flow-cyan: #10a8c4;
+	--flow-blue: #3b82f6;
+	--flow-violet: #8b5cf6;
+	--flow-pink: #e0457b;
+	--flow-rest: #c4c5cf;
+	--color-signature-glow: #c8008a;
+	color-scheme: light;
+}
+
+
+* {
+	box-sizing: border-box;
+}
+
+/* Thin scrollbars tinted from ink, so they follow the theme. */
+::-webkit-scrollbar {
+	width: var(--scrollbar-width);
+	height: var(--scrollbar-width);
+}
+::-webkit-scrollbar-track {
+	background: transparent;
+}
+::-webkit-scrollbar-thumb {
+	background: color-mix(in srgb, var(--color-ink) 15%, transparent);
+	border-radius: var(--radius-pill);
+}
+::-webkit-scrollbar-thumb:hover {
+	background: color-mix(in srgb, var(--color-ink) 30%, transparent);
+}
+
+/* Maximised: flush, square, no shadow — what a native window does. Written on <html> by
+   `stores/windowChrome.svelte.ts` so `#boot-fallback` is covered too. */
+:root[data-window-maximized='true'] {
+	--window-inset: 0px;
+	--window-radius: 0px;
+}
+
+/* The same 62rem the rail collapses on (Phase 39C). */
+@media (max-width: 62rem) {
+	:root {
+		--shell-gutter: 8px;
+		--page-gutter: var(--space-5);
+	}
+}
+
+/* The document is not a scroll container — `.content` in App.svelte is the only thing that
+   scrolls — and it is transparent, so `transparent: true` in tauri.conf.json means something. */
+html,
+body {
+	height: 100%;
+	overflow: hidden;
+	background: transparent;
+}
+
+body {
+	margin: 0;
+	font-size: var(--text-base);
+	letter-spacing: var(--tracking-base);
+	line-height: var(--leading-normal);
+
+	/* An application, not a document. The Phase 24A carve-out: facts set in --font-data (a PID,
+	   a path, a reading) carve `user-select: text` back in at their own selector. */
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+h1,
+h2,
+h3 {
+	font-family: var(--font-display);
+	font-weight: var(--font-weight-semibold);
+	line-height: var(--leading-tight);
+	text-wrap: balance;
+}
+
+h1 {
+	color: var(--color-ink);
+}
+
+/* Figures line up in columns everywhere they appear. */
+:where(table, [data-figure]) {
+	font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Focus ---------- */
+/* One visible ring for every focusable thing, keyboard only. Offset so it reads on a filled
+   button as clearly as on a bare row. */
+:focus-visible {
+	outline: 2px solid var(--color-focus);
+	outline-offset: 2px;
+}
+:focus:not(:focus-visible) {
+	outline: none;
+}
+
+/* ---------- Spec label ---------- */
+/* Column heads, spec-strip labels, section rules: sentence case, small and muted. The label
+   names the figure; the figure is what carries the weight. */
+.spec-label {
+	font-family: var(--font-body);
+	font-size: var(--text-xs);
+	font-weight: var(--font-weight-medium);
+	letter-spacing: var(--tracking-xs);
+	color: var(--color-ink-faint);
+}
+
+/* Said to assistive technology, not drawn: the visible version is a picture or a layout. */
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* ---------- Bleed ---------- */
+/* Phase 64. A list sits straight on the canvas, with no sheet behind it and no rule between its
+   rows: the figures and the icons carry it. It reaches past the text column by `--bleed` on both
+   sides and pads its rows by the same amount, so the words line up with the headline above and a
+   row's rounded wash runs a little wider than its text. */
+.bleed {
+	margin-inline: calc(-1 * var(--bleed));
+	border-radius: var(--radius-md);
+}
+
+/* A quiet tonal panel, for the few things that interrupt a list rather than belong to it. */
+.well {
+	background: var(--color-well);
+	border-radius: var(--radius-lg);
+}
+
+/* ---------- Overlay ---------- */
+/* Phase 61E. Whatever floats over the app — dialogs, menus, the log drawer, the welcome — is a
+   card lifted off the page: the card's colours and radius, plus the one shadow reserved for
+   things above the canvas. Grouped content that sits *in* a screen is `.bleed`, never this. */
+.overlay {
+	background: var(--color-card);
+	border: 1px solid var(--color-card-edge);
+	border-radius: var(--radius-lg);
+	box-shadow: var(--shadow-overlay);
+}
+
+/* ---------- Dialog body ---------- */
+/*
+ * The pieces every confirmation is built from, inside `ConfirmDialogShell`'s head → body → foot:
+ *   .dialog-list     what will be touched — rows in a quiet inset well, scrolling on its own so
+ *                    a long selection never pushes the verbs off screen
+ *   .dialog-group    a heading with its subtotal, when the list spans several places
+ *   .dialog-warning  the one irreversible sentence — ink, weighted, never red: red is the verb
+ *   .dialog-note     consequences, mechanism, authentication — muted
+ *   .dialog-option   a checkbox line, such as Force
+ * Rows name their parts: .dialog-name (takes the room, ellipsises), .dialog-figure (tabular,
+ * muted), .dialog-mono (paths, pids, versions, unit ids — nothing else is mono).
+ */
+.dialog-list {
+	list-style: none;
+	margin: 0;
+	padding: var(--space-2) var(--space-4);
+	border-radius: var(--radius-md);
+	background: var(--color-well);
+	max-height: 18rem;
+	overflow-y: auto;
+	font-size: var(--text-sm);
+}
+
+.dialog-list > li,
+.dialog-group > ul > li {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	min-height: var(--control-md);
+	padding: var(--space-1) 0;
+}
+
+/* Space keeps rows apart; the one line left is between two places. */
+.dialog-group + .dialog-group {
+	margin-top: var(--space-2);
+	box-shadow: inset 0 1px 0 var(--color-well-rule);
+}
+
+.dialog-group > ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.dialog-group-head {
+	display: flex;
+	justify-content: space-between;
+	gap: var(--space-3);
+	margin: 0;
+	padding-block: var(--space-3) var(--space-1);
+	font-size: var(--text-sm);
+	font-weight: var(--font-weight-semibold);
+}
+
+.dialog-group-head .dialog-figure {
+	font-weight: var(--font-weight-normal);
+}
+
+.dialog-name {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.dialog-figure {
+	color: var(--color-ink-muted);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.dialog-mono {
+	font-family: var(--font-data);
+	font-size: var(--text-xs);
+}
+
+.dialog-warning,
+.dialog-note,
+.dialog-option {
+	margin: 0;
+	font-size: var(--text-sm);
+}
+
+.dialog-warning {
+	color: var(--color-ink);
+	font-weight: var(--font-weight-medium);
+}
+
+.dialog-note {
+	color: var(--color-ink-muted);
+}
+
+.dialog-option {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	color: var(--color-ink-muted);
+	cursor: pointer;
+}
+
+.dialog-warning code,
+.dialog-note code,
+.dialog-list code {
+	font-family: var(--font-data);
+	font-size: var(--text-xs);
+}
+
+/* ---------- Buttons ---------- */
+/*
+ * One system, five intents:
+ *   .btn                 secondary — a quiet fill of ink, no outline: the default for anything
+ *                        that is not the verb (Apple's "bordered" style, not a drawn box)
+ *   .btn-primary         the screen's one verb — solid ink
+ *   .btn-ghost           quiet — toolbar and row actions, no border until hover
+ *   .btn-danger          a destructive verb before confirmation — red text, red rule
+ *   .btn-danger-confirm  the confirming press inside a dialog — red fill, canvas text
+ * Modifiers: .btn-sm (28px), .btn-lg (36px), .btn-icon (square). Default is 32px.
+ * `.btn-secondary` and `.btn-destructive` are aliases kept for existing markup.
+ */
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--space-2);
+	min-height: var(--control-md);
+	padding: 0 var(--space-3);
+	border-radius: var(--radius-md);
+	border: 1px solid transparent;
+	background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+	color: var(--color-ink);
+	font-family: var(--font-body);
+	font-size: var(--text-sm);
+	font-weight: 550;
+	letter-spacing: var(--tracking-sm);
+	line-height: 1;
+	white-space: nowrap;
+	cursor: pointer;
+	transition:
+		background-color var(--motion-fast) var(--ease-standard),
+		border-color var(--motion-fast) var(--ease-standard),
+		color var(--motion-fast) var(--ease-standard),
+		transform 350ms var(--ease-spring);
+}
+
+.btn-secondary {
+	border-color: transparent;
+}
+
+/* Hover is a veil of ink, not a swap to another surface: it reads the same on canvas, on the
+   rail and on a selected row, because whatever is underneath shows through it. */
+.btn:not(:disabled):hover {
+	background: color-mix(in srgb, var(--color-ink) 12%, transparent);
+}
+
+.btn:not(:disabled):active {
+	transform: scale(0.965);
+	transition-duration: 80ms;
+}
+
+.btn:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.btn-sm {
+	min-height: var(--control-sm);
+	padding: 0 var(--space-2);
+	font-size: var(--text-xs);
+}
+
+.btn-lg {
+	min-height: var(--control-lg);
+	padding: 0 var(--space-4);
+	font-size: var(--text-base);
+	letter-spacing: var(--tracking-base);
+}
+
+.btn-icon {
+	padding: 0;
+	width: var(--control-md);
+}
+.btn-icon.btn-sm {
+	width: var(--control-sm);
+}
+
+.btn-primary {
+	background: var(--color-primary);
+	border-color: var(--color-primary);
+	color: var(--color-on-primary);
+}
+.btn-primary:not(:disabled):hover {
+	background: color-mix(in srgb, var(--color-primary) 86%, var(--color-canvas));
+	border-color: color-mix(in srgb, var(--color-primary) 86%, var(--color-canvas));
+}
+
+.btn-ghost {
+	border-color: transparent;
+	background: transparent;
+	color: var(--color-ink-muted);
+}
+.btn-ghost:not(:disabled):hover {
+	border-color: transparent;
+	background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+	color: var(--color-ink);
+}
+.btn-ghost:not(:disabled):active {
+	background: color-mix(in srgb, var(--color-ink) 10%, transparent);
+}
+
+.btn-danger {
+	background: color-mix(in srgb, var(--color-danger) 10%, transparent);
+	color: var(--color-danger);
+}
+.btn-danger:not(:disabled):hover {
+	background: color-mix(in srgb, var(--color-danger) 16%, transparent);
+}
+
+.btn-danger-confirm,
+.btn-destructive {
+	background: var(--color-danger);
+	border-color: var(--color-danger);
+	color: var(--color-on-danger);
+}
+.btn-danger-confirm:not(:disabled):hover,
+.btn-destructive:not(:disabled):hover {
+	background: color-mix(in srgb, var(--color-danger) 88%, var(--color-ink));
+	border-color: color-mix(in srgb, var(--color-danger) 88%, var(--color-ink));
+}
+
+/* ---------- Tag ---------- */
+.pill-tag {
+	display: inline-flex;
+	align-items: center;
+	padding: var(--space-1) var(--space-2);
+	border-radius: var(--radius-sm);
+	background: var(--color-surface-2);
+	border: 1px solid var(--color-hairline);
+	font-size: var(--text-xs);
+	line-height: 1;
+	color: var(--color-ink-muted);
+	white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.btn {
+		transition: none;
+	}
+
+	.btn:not(:disabled):active {
+		transform: none;
+	}
+}
+
+/* Phase 64 — content arriving: each block comes up a little after the one before it. Runs once,
+   when the block is mounted; `--i` is its place in line. */
+@keyframes rise-in {
+	from {
+		opacity: 0;
+		transform: translateY(var(--space-5));
+	}
+}
+
+.rise {
+	animation: rise-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i, 0) * 28ms) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.rise {
+		animation: none;
+	}
+}

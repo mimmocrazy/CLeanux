@@ -1,0 +1,63 @@
+[package]
+name = "cleanux-docker"
+description = "Talks to the local Docker daemon over its UNIX socket, in HTTP this crate writes itself — and says what it could not measure"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+# Unsafe-free by design: this crate writes bytes to a UNIX socket and parses the bytes that
+# come back. It never runs a command, never links into the privileged helper, and holds no
+# state beyond the connection it is using.
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase9_http_parse"
+path = "../../tests/phase-9/http_parse.rs"
+
+[[test]]
+name = "phase9_log_frames"
+path = "../../tests/phase-9/log_frames.rs"
+
+[[test]]
+name = "phase9_containers"
+path = "../../tests/phase-9/containers.rs"
+
+[[test]]
+name = "phase9_usage_parse"
+path = "../../tests/phase-9/usage_parse.rs"
+
+[[test]]
+name = "phase9_stats"
+path = "../../tests/phase-9/stats.rs"
+
+[[test]]
+name = "phase9_fake_daemon"
+path = "../../tests/phase-9/fake_daemon.rs"
+
+[[test]]
+name = "phase9_environment"
+path = "../../tests/phase-9/environment.rs"
+
+[[test]]
+name = "phase24e_is_deletable"
+path = "../../tests/phase-24e/is_deletable.rs"
+
+[[test]]
+name = "phase24e_remove_container"
+path = "../../tests/phase-24e/remove_container.rs"
+
+[[test]]
+name = "phase52_docker_logs_utf8_boundary"
+path = "../../tests/phase-52/docker_logs_utf8_boundary.rs"
+
+[[test]]
+name = "phase54_docker_log_oversized_frame_resync"
+path = "../../tests/phase-54/docker_log_oversized_frame_resync.rs"

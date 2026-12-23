@@ -1,0 +1,32 @@
+{
+	"docker": {
+		"volumes": {
+			"caution": "A volume is somebody's data. These are the ones no container refers to any more — that still includes the database of a project you deleted the containers for."
+		},
+		"buildCache": {
+			"caution": "The Docker API has no way to delete build cache records one at a time, and no dry run. This button prunes everything reclaimable at the moment it runs — including anything that became reclaimable since this scan. It is the only thing in this tab that cannot show you the exact list first."
+		}
+	},
+	"flatpak": {
+		"explanation": "Applications share runtimes. When the last application using one is removed, the runtime stays installed — often more than a gigabyte, and never mentioned anywhere.",
+		"user": {
+			"note": "In your home folder. Cleaning it does not ask for authentication."
+		},
+		"system": {
+			"note": "Shared by every account. You will be asked to authenticate."
+		}
+	},
+	"snap": {
+		"explanation": "Snap keeps the previous revision of every package after an update, indefinitely. Removing one leaves the version you run, and its data, untouched.",
+		"caveat": "Snapd may keep its own copy of a revision in its download cache until it prunes it, so the space freed can lag behind the figures above."
+	},
+	"dpkg": {
+		"explanation": "Removing a package leaves its configuration behind. dpkg keeps these entries indefinitely, marked rc, and nothing else on the system mentions them again.",
+		"conffileStates": {
+			"unmodified": "unchanged since it was installed",
+			"locally_modified": "you edited this file",
+			"already_deleted": "already deleted — nothing to remove",
+			"unreadable": "could not be read, so it could not be compared"
+		}
+	}
+}

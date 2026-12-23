@@ -1,0 +1,7 @@
+Package  Arch   Version          Repository      Size
+Removing:
+ mailcap noarch 0:2.1.54-10.fc44 fedora      86.0 KiB
+
+Transaction Summary:
+ Removing:           1 package
+

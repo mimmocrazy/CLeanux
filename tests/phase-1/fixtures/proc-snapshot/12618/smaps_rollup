@@ -1,0 +1,23 @@
+18bc1881b000-7ffd4d80c000 ---p 00000000 00:00 0                          [rollup]
+Rss:                3108 kB
+Pss:                 242 kB
+Pss_Dirty:           104 kB
+Pss_Anon:            104 kB
+Pss_File:            138 kB
+Pss_Shmem:             0 kB
+Shared_Clean:       2892 kB
+Shared_Dirty:          0 kB
+Private_Clean:       112 kB
+Private_Dirty:       104 kB
+Referenced:         3068 kB
+Anonymous:           104 kB
+KSM:                   0 kB
+LazyFree:              0 kB
+AnonHugePages:         0 kB
+ShmemPmdMapped:        0 kB
+FilePmdMapped:         0 kB
+Shared_Hugetlb:        0 kB
+Private_Hugetlb:       0 kB
+Swap:                264 kB
+SwapPss:             264 kB
+Locked:                0 kB

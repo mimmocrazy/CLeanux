@@ -1,0 +1,23 @@
+00010000-7ffe33ea4000 ---p 00000000 00:00 0                              [rollup]
+Rss:              412104 kB
+Pss:              327903 kB
+Pss_Dirty:        316303 kB
+Pss_Anon:         313264 kB
+Pss_File:          11600 kB
+Pss_Shmem:          3038 kB
+Shared_Clean:      87776 kB
+Shared_Dirty:      10932 kB
+Private_Clean:       404 kB
+Private_Dirty:    312992 kB
+Referenced:       119396 kB
+Anonymous:        317112 kB
+KSM:                   0 kB
+LazyFree:              0 kB
+AnonHugePages:         0 kB
+ShmemPmdMapped:        0 kB
+FilePmdMapped:         0 kB
+Shared_Hugetlb:        0 kB
+Private_Hugetlb:       0 kB
+Swap:              68600 kB
+SwapPss:           28007 kB
+Locked:                0 kB

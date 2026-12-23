@@ -1,0 +1,61 @@
+Name:	systemd-udevd
+Umask:	0022
+State:	S (sleeping)
+Tgid:	781
+Ngid:	0
+Pid:	781
+PPid:	1
+TracerPid:	0
+Uid:	0	0	0	0
+Gid:	0	0	0	0
+FDSize:	256
+Groups:	 
+NStgid:	781
+NSpid:	781
+NSpgid:	781
+NSsid:	781
+Kthread:	0
+VmPeak:	   42224 kB
+VmSize:	   42000 kB
+VmLck:	       0 kB
+VmPin:	       0 kB
+VmHWM:	   15120 kB
+VmRSS:	   15120 kB
+RssAnon:	    6352 kB
+RssFile:	    8768 kB
+RssShmem:	       0 kB
+VmData:	    5552 kB
+VmStk:	     132 kB
+VmExe:	     388 kB
+VmLib:	   11232 kB
+VmPTE:	     104 kB
+VmSwap:	       0 kB
+HugetlbPages:	       0 kB
+CoreDumping:	0
+THP_enabled:	1
+untag_mask:	0xffffffffffffffff
+Threads:	1
+SigQ:	2/59700
+SigPnd:	0000000000000000
+ShdPnd:	0000000000010000
+SigBlk:	0008000000014003
+SigIgn:	0000000000001000
+SigCgt:	0000000000000000
+CapInh:	0000000000000000
+CapPrm:	000001f7fdffffff
+CapEff:	000001f7fdffffff
+CapBnd:	000001f7fdffffff
+CapAmb:	0000000000000000
+NoNewPrivs:	0
+Seccomp:	2
+Seccomp_filters:	17
+Speculation_Store_Bypass:	thread vulnerable
+SpeculationIndirectBranch:	conditional enabled
+Cpus_allowed:	3fff
+Cpus_allowed_list:	0-13
+Mems_allowed:	00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000001
+Mems_allowed_list:	0
+voluntary_ctxt_switches:	2838
+nonvoluntary_ctxt_switches:	416
+x86_Thread_features:	
+x86_Thread_features_locked:	

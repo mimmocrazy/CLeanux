@@ -1,0 +1,51 @@
+# Rust
+/target/
+src-tauri/target/
+**/*.rs.bk
+*.pdb
+.rust-review-results/
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+*.local
+
+# Tauri build output
+src-tauri/gen/
+src-tauri/WixTools/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Markdown is local working material by default — smoke-test scripts, Claude Code config,
+# personal notes, phase plans, internal audit reports.
+*.md
+!README.md
+!DESIGN.md
+!CONTRIBUTING.md
+!SECURITY.md
+!.github/PULL_REQUEST_TEMPLATE.md
+
+# The project's internal working record (phase docs, security audits, design mockups,
+# business notes) stays local, not published. Add a specific document back on purpose
+# (one line, one file) if something in here is ever worth making public.
+docs/
+
+# Claude Code skills are local tooling, not project source: upstream skills ship no
+# licence, or one incompatible with redistribution inside this Apache-2.0 project. See
+# docs/security/SKILLS_REGISTER.md (local) for what's installed and why.
+.github/skills/
+.github/hooks/
+
+.claude/
+.impeccable/
+tests/pentest_wordlist/

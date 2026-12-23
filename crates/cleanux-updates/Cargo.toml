@@ -1,0 +1,67 @@
+[package]
+name = "cleanux-updates"
+description = "Reads what is out of date across apt, snap and flatpak, and why apt would leave some of it alone"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+# Unsafe-free by design: this crate parses text the package managers already produced. It is
+# never linked into the privileged helper, which re-runs the simulation itself rather than
+# trusting a preview computed here.
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+cleanux-protocol = { path = "../cleanux-protocol" }
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase6_apt_simulation"
+path = "../../tests/phase-6/apt_simulation.rs"
+
+[[test]]
+name = "phase6_upgradable_parse"
+path = "../../tests/phase-6/upgradable_parse.rs"
+
+[[test]]
+name = "phase6_phasing"
+path = "../../tests/phase-6/phasing.rs"
+
+[[test]]
+name = "phase6_snap_flatpak_updates"
+path = "../../tests/phase-6/snap_flatpak_updates.rs"
+
+[[test]]
+name = "phase6_system_context"
+path = "../../tests/phase-6/system_context.rs"
+
+[[test]]
+name = "phase42_update_source_diagnostics"
+path = "../../tests/phase-42/update_source_diagnostics.rs"
+
+[[test]]
+name = "phase47_updates_parse_dnf_check_update"
+path = "../../tests/phase-47/updates_parse_dnf_check_update.rs"
+
+[[test]]
+name = "phase49_updates_parse_pacman_qu"
+path = "../../tests/phase-49/updates_parse_pacman_qu.rs"
+
+[[test]]
+name = "phase63_removal_plan"
+path = "../../tests/phase-63/removal_plan.rs"
+
+[[test]]
+name = "phase53_apt_policy_batch"
+path = "../../tests/phase-53/apt_policy_batch.rs"
+
+# Prints one uninstall preview, for tests/phase-63/smoke-test-containers.sh.
+[[example]]
+name = "plan_removal"
+path = "../../tests/phase-63/plan_removal.rs"

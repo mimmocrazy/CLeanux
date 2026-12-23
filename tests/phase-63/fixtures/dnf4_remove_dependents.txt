@@ -1,0 +1,15 @@
+Dependencies resolved.
+========================================================================================================
+ Package                                                                  Arch    Version Repo      Size
+========================================================================================================
+Removing:
+ fixture-base                                                             noarch  1.0-1   @System    0  
+Removing dependent packages:
+ cleanux-fixture-package-with-an-extraordinarily-long-name-for-wrapping   noarch  1.0-1   @System    0  
+ fixture-mid                                                              noarch  2:1.0-1 @System    0  
+
+Transaction Summary
+========================================================================================================
+Remove  3 Packages
+
+Freed space: 0  

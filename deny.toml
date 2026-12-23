@@ -1,0 +1,37 @@
+# cargo-deny configuration. Run via `make deny`, or as part of `make lint` (licenses) and
+# `make check` (advisories). Same trust bar CLAUDE.md applies to every cargo tool: crates.io,
+# no open RustSec advisory, source readable on GitHub.
+
+[advisories]
+db-urls = ["https://github.com/rustsec/advisory-db"]
+yanked = "deny"
+# Check all resolved dependencies, including transitive build dependencies.
+# cargo audit also reports optional packages present only in Cargo.lock.
+unmaintained = "all"
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-DFS-2016",
+    "Unicode-3.0",
+    "Zlib",
+    "CC0-1.0",
+    "MPL-2.0",
+]
+confidence-threshold = 0.8
+
+[bans]
+# Tauri pulls several versions of a handful of crates through its own dependency tree;
+# surfacing that is useful, hard-failing the build over it is not.
+multiple-versions = "warn"
+wildcards = "warn"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

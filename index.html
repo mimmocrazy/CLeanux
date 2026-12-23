@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>CLeanux</title>
+		<!-- The theme chosen in the app, before anything paints: without it a light desktop shows a
+		     white loading screen to somebody who asked for dark, and the other way round. The key and
+		     the two names are those of src/lib/stores/appearance.svelte.ts. -->
+		<script>
+			try {
+				var chosen = localStorage.getItem('cleanux.appearance');
+				if (chosen === 'light') document.documentElement.setAttribute('data-scheme', 'paper');
+				if (chosen === 'dark') document.documentElement.setAttribute('data-scheme', 'night');
+			} catch (_) {}
+		</script>
+		<!-- The loading screen. It is on screen before any script or stylesheet has loaded, so every
+		     value is a literal, and class and keyframe names carry a `boot-` prefix so that nothing
+		     here can meet a rule of `app.css` later on.
+
+		     It is the only one: `src/lib/boot.ts` fades it out three seconds after the app has been
+		     mounted behind it, so its movement never restarts halfway through a start.
+
+		     The root stays transparent (the window is transparent and undecorated): 10px and 16px are
+		     `--window-inset` and `--window-radius`, and the colours are `--color-canvas` of the two
+		     themes. `tests/phase-39b/WindowChrome.test.ts` fails if they stop matching. -->
+		<style>
+			html,
+			body {
+				background: transparent;
+			}
+
+			#boot-fallback {
+				position: fixed;
+				inset: 10px;
+				border-radius: 16px;
+				z-index: 99999;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				background: #0f0f11;
+				color: #f5f5f7;
+				transition: opacity 600ms ease-in-out;
+				will-change: opacity;
+			}
+
+			@media (prefers-color-scheme: light) {
+				html:not([data-scheme='night']) #boot-fallback {
+					background: #f4f4f6;
+					color: #1d1d1f;
+				}
+			}
+
+			html[data-scheme='paper'] #boot-fallback {
+				background: #f4f4f6;
+				color: #1d1d1f;
+			}
+
+			/* Never in the way of a click meant for the app already visible underneath. */
+			#boot-fallback.boot-leaving {
+				opacity: 0;
+				pointer-events: none;
+			}
+
+			/* Sized by the window alone, so the interface scale arriving a moment later does not
+			   change the size of the word. */
+			#boot-fallback .boot-word {
+				position: relative;
+				width: 56vw;
+				aspect-ratio: 398.83 / 79.1;
+				overflow: hidden;
+				background: inherit;
+			}
+
+			#boot-fallback .boot-sea {
+				position: absolute;
+				inset: 2px;
+				overflow: hidden;
+				background: currentColor;
+			}
+
+			#boot-fallback .boot-tide {
+				position: absolute;
+				inset: 0;
+				animation: boot-rise 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+			}
+
+			#boot-fallback .boot-wave {
+				position: absolute;
+				inset: 0 auto 0 0;
+				width: 200%;
+				will-change: transform;
+				animation: boot-flow linear infinite;
+			}
+
+			#boot-fallback svg {
+				display: block;
+				width: 100%;
+				height: 100%;
+			}
+
+			#boot-fallback .boot-plate {
+				position: absolute;
+				inset: 0;
+				will-change: transform;
+			}
+
+			#boot-fallback .boot-violet {
+				fill: #8b5cf6;
+				animation-duration: 7.2s;
+			}
+
+			#boot-fallback .boot-pink {
+				fill: #e0457b;
+				animation-duration: 6.1s;
+			}
+
+			#boot-fallback .boot-orange {
+				fill: #ff6b2c;
+				animation-duration: 5.2s;
+			}
+
+			#boot-fallback .boot-yellow {
+				fill: #f5b82e;
+				animation-duration: 4.4s;
+			}
+
+			#boot-fallback .boot-plate path {
+				fill: #0f0f11;
+			}
+
+			@media (prefers-color-scheme: light) {
+				html:not([data-scheme='night']) #boot-fallback .boot-plate path {
+					fill: #f4f4f6;
+				}
+			}
+
+			html[data-scheme='paper'] #boot-fallback .boot-plate path {
+				fill: #f4f4f6;
+			}
+
+			@keyframes boot-flow {
+				to {
+					transform: translateX(-50%);
+				}
+			}
+
+			@keyframes boot-rise {
+				from {
+					transform: translateY(70%);
+				}
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				#boot-fallback {
+					/* Not zero: a transition of no length never ends, and its end is what removes this. */
+					transition-duration: 1ms;
+				}
+
+				#boot-fallback .boot-tide,
+				#boot-fallback .boot-wave {
+					animation: none;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<div id="app"></div>
+		<div id="boot-fallback" role="status" aria-label="Starting CLeanux">
+			<div class="boot-word" aria-hidden="true">
+				<div class="boot-sea">
+					<div class="boot-tide">
+					<div class="boot-wave boot-violet"><svg viewBox="0 0 800 100" preserveAspectRatio="none"><path d="M0 100V33.2C16.7 38.4 33.3 41.3 50 40.9C66.7 40.6 83.3 37.2 100 33.8C116.7 30.5 133.3 27.5 150 26C166.7 24.5 183.3 24.2 200 23.1C216.7 22 233.3 19.8 250 16.8C266.7 13.9 283.3 10.6 300 9.9C316.7 9.2 333.3 11.4 350 16.2C366.7 21 383.3 28 400 33.2C416.7 38.4 433.3 41.3 450 40.9C466.7 40.6 483.3 37.2 500 33.8C516.7 30.5 533.3 27.5 550 26C566.7 24.5 583.3 24.2 600 23.1C616.7 22 633.3 19.8 650 16.8C666.7 13.9 683.3 10.6 700 9.9C716.7 9.2 733.3 11.4 750 16.2C766.7 21 783.3 28 800 33.2V100Z" /></svg></div>
+					<div class="boot-wave boot-pink"><svg viewBox="0 0 800 100" preserveAspectRatio="none"><path d="M0 100V52.6C8.3 48.9 16.7 45.1 25 42.7C33.3 40.2 41.7 39.1 50 38.1C58.3 37.1 66.7 35.8 75 34.1C83.3 32.3 91.7 30.3 100 30.1C108.3 29.9 116.7 31.9 125 36.1C133.3 40.2 141.7 46.4 150 51.2C158.3 56.1 166.7 59.2 175 59.2C183.3 59.2 191.7 56.2 200 52.6C208.3 48.9 216.7 45.1 225 42.7C233.3 40.2 241.7 39.1 250 38.1C258.3 37.1 266.7 35.8 275 34.1C283.3 32.3 291.7 30.3 300 30.1C308.3 29.9 316.7 31.9 325 36.1C333.3 40.2 341.7 46.4 350 51.2C358.3 56.1 366.7 59.2 375 59.2C383.3 59.2 391.7 56.2 400 52.6C408.3 48.9 416.7 45.1 425 42.7C433.3 40.2 441.7 39.1 450 38.1C458.3 37.1 466.7 35.8 475 34.1C483.3 32.3 491.7 30.3 500 30.1C508.3 29.9 516.7 31.9 525 36.1C533.3 40.2 541.7 46.4 550 51.2C558.3 56.1 566.7 59.2 575 59.2C583.3 59.2 591.7 56.2 600 52.6C608.3 48.9 616.7 45.1 625 42.7C633.3 40.2 641.7 39.1 650 38.1C658.3 37.1 666.7 35.8 675 34.1C683.3 32.3 691.7 30.3 700 30.1C708.3 29.9 716.7 31.9 725 36.1C733.3 40.2 741.7 46.4 750 51.2C758.3 56.1 766.7 59.2 775 59.2C783.3 59.2 791.7 56.2 800 52.6V100Z" /></svg></div>
+					<div class="boot-wave boot-orange"><svg viewBox="0 0 800 100" preserveAspectRatio="none"><path d="M0 100V53.2C16.7 53.4 33.3 54.1 50 53.3C66.7 52.5 83.3 50.3 100 48.9C116.7 47.6 133.3 47.7 150 51.1C166.7 54.4 183.3 60.9 200 66.9C216.7 73 233.3 77.9 250 78.7C266.7 79.4 283.3 75.9 300 71C316.7 66 333.3 60.2 350 56.9C366.7 53.6 383.3 52.9 400 53.2C416.7 53.4 433.3 54.1 450 53.3C466.7 52.5 483.3 50.3 500 48.9C516.7 47.6 533.3 47.7 550 51.1C566.7 54.4 583.3 60.9 600 66.9C616.7 73 633.3 77.9 650 78.7C666.7 79.4 683.3 75.9 700 71C716.7 66 733.3 60.2 750 56.9C766.7 53.6 783.3 52.9 800 53.2V100Z" /></svg></div>
+					<div class="boot-wave boot-yellow"><svg viewBox="0 0 800 100" preserveAspectRatio="none"><path d="M0 100V70.4C8.3 69.9 16.7 69.4 25 70.7C33.3 72.1 41.7 75.4 50 79.5C58.3 83.5 66.7 88 75 89.9C83.3 91.8 91.7 91 100 88C108.3 85.1 116.7 80.3 125 76.6C133.3 72.9 141.7 70.7 150 70.1C158.3 69.5 166.7 70.4 175 70.8C183.3 71.2 191.7 70.9 200 70.4C208.3 69.9 216.7 69.4 225 70.7C233.3 72.1 241.7 75.4 250 79.5C258.3 83.5 266.7 88 275 89.9C283.3 91.8 291.7 91 300 88C308.3 85.1 316.7 80.3 325 76.6C333.3 72.9 341.7 70.7 350 70.1C358.3 69.5 366.7 70.4 375 70.8C383.3 71.2 391.7 70.9 400 70.4C408.3 69.9 416.7 69.4 425 70.7C433.3 72.1 441.7 75.4 450 79.5C458.3 83.5 466.7 88 475 89.9C483.3 91.8 491.7 91 500 88C508.3 85.1 516.7 80.3 525 76.6C533.3 72.9 541.7 70.7 550 70.1C558.3 69.5 566.7 70.4 575 70.8C583.3 71.2 591.7 70.9 600 70.4C608.3 69.9 616.7 69.4 625 70.7C633.3 72.1 641.7 75.4 650 79.5C658.3 83.5 666.7 88 675 89.9C683.3 91.8 691.7 91 700 88C708.3 85.1 716.7 80.3 725 76.6C733.3 72.9 741.7 70.7 750 70.1C758.3 69.5 766.7 70.4 775 70.8C783.3 71.2 791.7 70.9 800 70.4V100Z" /></svg></div>
+					</div>
+				</div>
+				<svg class="boot-plate" viewBox="-2 -2 398.83 79.1" preserveAspectRatio="none"><path fill-rule="evenodd" d="M-2 -2H396.83V77.1H-2ZM34.57 75.1Q24.59 75.1 16.77 70.54Q8.95 65.98 4.47 57.56Q0 49.14 0 37.6Q0 25.96 4.46 17.52Q8.93 9.09 16.76 4.55Q24.59 0 34.57 0Q40.96 0 46.43 1.89Q51.9 3.79 56.11 7.31Q60.33 10.83 63.03 15.77Q65.74 20.71 66.6 26.82H51.42Q50.78 23.6 49.31 21.08Q47.84 18.55 45.69 16.81Q43.53 15.07 40.78 14.17Q38.02 13.27 34.78 13.27Q28.59 13.27 24.19 16.25Q19.8 19.23 17.46 24.69Q15.12 30.15 15.12 37.6Q15.12 45 17.45 50.43Q19.77 55.86 24.18 58.85Q28.59 61.83 34.78 61.83Q38.02 61.83 40.75 60.94Q43.48 60.05 45.64 58.31Q47.79 56.57 49.27 54.07Q50.75 51.57 51.44 48.38H66.6Q65.73 54.46 63.03 59.39Q60.33 64.31 56.1 67.82Q51.87 71.34 46.42 73.22Q40.96 75.1 34.57 75.1ZM72.96 73.93V1.17H87.98V61.05H121.03V73.93ZM149.81 75.1Q142 75.1 136.21 71.66Q130.42 68.21 127.23 62.11Q124.03 56.01 124.03 48.19Q124.03 40.28 127.27 34.2Q130.52 28.12 136.23 24.66Q141.95 21.19 149.32 21.19Q155.03 21.19 159.67 23.12Q164.31 25.05 167.68 28.64Q171.05 32.23 172.88 37.11Q174.71 41.99 174.71 47.9V51.76H138.04Q138.14 55.32 139.46 58.01Q140.92 61.04 143.66 62.67Q146.39 64.31 150.25 64.31Q153.08 64.31 155.25 63.5Q157.43 62.7 158.91 61.21Q160.4 59.72 161.04 57.71H174.17Q173.25 62.84 169.83 66.75Q166.41 70.65 161.23 72.88Q156.06 75.1 149.81 75.1ZM138.14 42.58H161.19Q160.89 40.04 159.87 38.04Q158.45 35.21 155.84 33.67Q153.23 32.13 149.61 32.13Q146.05 32.13 143.46 33.67Q140.87 35.21 139.46 38.04Q138.43 40.04 138.14 42.58ZM196.22 74.79Q191.07 74.79 187.07 73.08Q183.07 71.38 180.77 67.95Q178.46 64.53 178.46 59.4Q178.46 55.01 180.08 52.11Q181.69 49.2 184.49 47.43Q187.29 45.66 190.94 44.74Q194.59 43.82 198.6 43.43Q203.32 42.96 206.11 42.53Q208.91 42.09 210.12 41.26Q211.33 40.42 211.33 38.76V38.43Q211.33 36.52 210.31 35.07Q209.3 33.63 207.42 32.8Q205.54 31.98 202.91 31.98Q200.24 31.98 198.22 32.82Q196.2 33.66 195.02 35.17Q193.85 36.68 193.65 38.69H180.12Q180.47 33.35 183.28 29.45Q186.1 25.55 191.18 23.42Q196.25 21.28 203.33 21.28Q208.61 21.28 212.75 22.49Q216.89 23.7 219.74 26Q222.6 28.29 224.07 31.56Q225.54 34.83 225.54 38.96V73.93H211.48V66.65H211.29Q209.94 69.17 207.92 71Q205.9 72.82 203.04 73.8Q200.17 74.79 196.22 74.79ZM200.19 64.81Q203.66 64.81 206.19 63.53Q208.71 62.25 210.07 60.06Q211.43 57.87 211.43 55.08V49.9Q210.81 50.23 209.78 50.55Q208.75 50.86 207.39 51.14Q206.02 51.43 204.41 51.71Q202.81 51.98 201.06 52.25Q198.61 52.61 196.61 53.42Q194.6 54.23 193.42 55.58Q192.23 56.93 192.23 58.99Q192.23 60.8 193.22 62.11Q194.21 63.43 196 64.12Q197.79 64.81 200.19 64.81ZM248.1 45.26V73.93H233.7V22.36H247.86V30.52Q249.76 27.29 252.4 25.1Q256.94 21.29 263.97 21.29Q269.49 21.29 273.54 23.66Q277.6 26.03 279.82 30.57Q282.04 35.11 282.04 41.65V73.93H267.68V44.29Q267.68 39.06 265.22 36.38Q262.75 33.69 258.21 33.69Q255.23 33.69 252.94 34.91Q250.64 36.13 249.37 38.7Q248.1 41.26 248.1 45.26ZM308.36 75Q302.89 75 298.81 72.63Q294.74 70.26 292.49 65.7Q290.24 61.13 290.24 54.64V22.36H304.65V52Q304.65 57.18 307.14 59.89Q309.63 62.6 314.12 62.6Q317.1 62.6 319.37 61.38Q321.64 60.16 322.93 57.57Q324.23 54.98 324.23 51.03V22.36H338.58V73.93H324.47V65.72Q322.52 68.95 319.93 71.19Q315.44 75 308.36 75ZM342.3 73.93 360.75 47.66 343.57 22.36H359.29L363.83 29.59Q365.78 32.86 367.54 35.94Q368.18 37.01 368.81 38.13Q369.45 37.01 370.08 35.94Q371.84 32.86 373.89 29.59L378.53 22.36H394.01L376.62 47.31L394.84 73.93H379.06L373.89 66.02Q371.98 62.79 370.23 59.81Q369.45 58.54 368.66 57.23Q367.83 58.54 367.05 59.81Q365.29 62.79 363.29 66.02L358.02 73.93Z" /></svg>
+			</div>
+		</div>
+		<script type="module" src="/src/main.ts"></script>
+	</body>
+</html>

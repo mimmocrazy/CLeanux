@@ -1,0 +1,6 @@
+Last metadata expiration check: 0:10:00 ago on Tue 01 Sep 2026 09:00:00 AM UTC.
+
+firefox.x86_64                                    120.0-1.fc40                    updates
+kernel.x86_64                                      6.8.5-201.fc40                  updates
+kernel-core.x86_64                                 6.8.5-201.fc40                  updates
+NetworkManager.x86_64                              1.46.0-1.fc40                   updates

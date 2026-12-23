@@ -1,0 +1,3 @@
+com.obsproject.Studio	32.3.0	stable
+org.freedesktop.Platform	freedesktop-sdk-25.08.15	25.08
+org.gnome.Boxes	49.1	stable

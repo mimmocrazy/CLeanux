@@ -1,0 +1,27 @@
+[package]
+name = "cleanux-pacman"
+description = "Reads pacman's local package database directly to find pacman-installed applications the unified uninstaller can offer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+# Unsafe-free by design: this crate only reads plain files under /var/lib/pacman/local — no
+# subprocess, no unsafe. Never linked into the privileged helper, which keeps its own minimal
+# readers — see CLAUDE.md.
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+cleanux-dpkg.workspace = true
+cleanux-procs.workspace = true
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase48_pacman_installed_apps"
+path = "../../tests/phase-48/pacman_installed_apps.rs"
+
+[[test]]
+name = "phase48_pacman_availability"
+path = "../../tests/phase-48/pacman_availability.rs"

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Claude (user override)
+Name[it]=Claude (versione utente)
+Exec=claude-desktop %U
+Icon=claude-desktop
+StartupWMClass=com.anthropic.Claude

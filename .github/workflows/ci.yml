@@ -1,0 +1,401 @@
+name: CI
+
+# On every push and every PR, not just at release time: regressions must be caught
+# outside a single development session too. Two deliberate exclusions from the push trigger:
+# - `tags` — release.yml already builds and verifies `v*` tags, so a tag pushed on a commit
+#   whose branch push already ran CI used to just run the identical CI a second time for free.
+# - `main` — this repo's phase-gate process (CLAUDE.md) never pushes a commit to main that
+#   hasn't already been tested green on its own phase branch first; main's tip is always the
+#   same SHA as some branch tip that CI already ran. Running CI again on that identical commit
+#   just because it also landed on main tests nothing new.
+on:
+  push:
+    branches:
+      - '**'
+      - '!main'
+    paths-ignore:
+      - 'README.md'
+      - 'DESIGN.md'
+      - 'CONTRIBUTING.md'
+  pull_request:
+    paths-ignore:
+      - 'README.md'
+      - 'DESIGN.md'
+      - 'CONTRIBUTING.md'
+  workflow_dispatch:
+
+# A superseded run (another push to the same branch/PR before this one finishes) is pure
+# waste — cancel it rather than let it race to completion and pay for both.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # `test` used to be one job running `make check` end to end (lint + audit + test-rust +
+  # test-frontend) — correct, but serial, and the single biggest reason the whole workflow
+  # took ~20 minutes: everything else waited on all of it before `build`/`e2e` could even
+  # start. Split into its constituent `make` targets (still the same targets `make check`
+  # itself calls — no drift between what CI runs and what a developer runs) as parallel jobs
+  # instead, each with only the toolchain it actually needs.
+  lint:
+    name: Lint & advisories
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Tauri system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            libxdo-dev \
+            patchelf
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Frontend dependencies
+        run: npm ci
+
+      - name: Install cargo-deny and cargo-audit
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-deny,cargo-audit
+
+      # fmt, clippy, cargo deny, svelte-check — then RustSec advisories. Same targets `make
+      # check` composes locally; retyping the individual commands here is how CI and local
+      # drift apart until "it passed on my machine" stops meaning anything.
+      - name: Lint
+        run: make lint
+
+      - name: Audit
+        run: make audit
+
+  test-rust:
+    name: Rust tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Tauri system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            libxdo-dev \
+            patchelf
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Frontend dependencies
+        run: npm ci
+
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-nextest
+
+      - name: Rust tests
+        run: make test-rust
+
+  test-shell:
+    name: APT signing, packaging and installer tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apt-utils dpkg-dev gnupg
+
+      # The APT fixture generates its own temporary key in an isolated GNUPGHOME.
+      - name: Shell tests
+        run: make test-shell
+
+  test-frontend:
+    name: Frontend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Frontend dependencies
+        run: npm ci
+
+      - name: Frontend tests
+        run: make test-frontend
+
+      # The manual smoke tests (window, pkexec round trip) do not run here: they need a
+      # display and interactive authentication. `make help` lists them.
+
+  npm-audit:
+    name: npm dependency audits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Frontend lockfile
+        run: npm audit
+      - name: WebDriver lockfile
+        if: ${{ !cancelled() }}
+        working-directory: tests/phase-12-e2e-qa
+        run: npm audit
+
+  build:
+    name: Linux release build
+    # Match release.yml so the AppImage's glibc requirements stay reproducible.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # `needs: lint` only — not test-rust/test-frontend. `lint` already fully compiles the
+    # workspace for clippy, so it catches the same broken-commit case (code that doesn't
+    # even build) that used to run this ~10-minute release build to completion for nothing.
+    # It does not wait on the full test suites: that would reintroduce the fully serial
+    # lint→test→build→e2e pipeline this workflow deliberately split apart, just to save a
+    # rarer case (code compiles, a unit test fails) at a much higher wall-clock cost for the
+    # common case of a green commit.
+    needs: lint
+    # Explicit QA snapshots run the full suite in one push, without a second dispatch.
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/heads/qa/full-')
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Tauri system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libssl-dev \
+            libxdo-dev \
+            patchelf
+
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Frontend dependencies
+        run: npm ci
+
+      # Proves the .deb and AppImage actually bundle, not just that the workspace compiles.
+      - name: Build Linux release bundle
+        run: make build-release
+
+      - name: Upload release bundle
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: cleanux-linux-bundle
+          # The workspace root is this repo's Cargo root (src-tauri is a member, not its own
+          # workspace), so every crate — src-tauri's `cleanux` binary included — builds into
+          # the top-level target/, not src-tauri/target/. Confirmed against a real
+          # `make build-release` run during Phase 36; the previous src-tauri/-prefixed path
+          # never matched anything this job actually produced.
+          #
+          # Also includes the raw `cleanux` binary (not just the .deb/.appimage bundle): the
+          # e2e job below downloads this same artifact and drives that binary directly through
+          # the WebDriver tests, instead of running its own second `cargo build --release` from scratch.
+          # actions/upload-artifact computes the common ancestor of these paths (target/release)
+          # itself, so the archive holds `bundle/**` and `cleanux` — the e2e job's download step
+          # restores them at the same relative locations.
+          path: |
+            target/release/bundle/
+            target/release/cleanux
+          # Each upload is ~183MB, and the artifact only ever needs to survive long enough for
+          # the e2e job in the SAME run to download it — so a week of retention did nothing but
+          # pile up: 92 artifacts / ~13GB accumulated from one busy week, blowing through the
+          # account's 2GB Actions storage quota. retention-days: 1 bounds worst case to about a
+          # day's worth of runs, and overwrite: true additionally collapses same-named artifacts
+          # from earlier runs so in practice at most one copy lingers at a time.
+          retention-days: 1
+          overwrite: true
+
+  e2e:
+    name: E2E (WebDriver)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Only `build`: downloads its release binary via the `cleanux-linux-bundle` artifact
+    # instead of compiling its own (a second from-scratch `cargo build --release` here used to
+    # cost ~7-8 minutes on top of `build` paying the identical cost), and doesn't wait on
+    # test-rust/test-frontend — those run in their own parallel lane. `build` in turn now
+    # needs `lint`, so this job is transitively gated behind it too. No `if:` of its own is
+    # needed for the build restriction either — a job whose `needs:` dependency is
+    # skipped (build's own `if:` above) is skipped by default, not run.
+    needs: build
+
+    env:
+      # Root cause of the E2E session-creation timeout, confirmed from a captured backend log
+      # (tests/phase-12-e2e-qa/logs/*.log, `[Tauri:Backend]`): this runner has no D-Bus session
+      # bus at all (the log shows `AT-SPI: Error retrieving accessibility bus address:
+      # org.freedesktop.DBus.Error.ServiceUnknown`, plus an initial `Connection refused` before
+      # the app even finishes starting). WebKitGTK's automation endpoint stalls on that lookup
+      # while bringing a new session up, instead of failing fast — so the client-side timeout
+      # was always racing an internal stall it couldn't see, which is why two earlier CI-fix
+      # commits that only widened timeouts never actually fixed it.
+      #
+      # `dbus-run-session` (wrapping the whole suite below) gives the process tree a real,
+      # working D-Bus session bus instead of none at all. NO_AT_BRIDGE and GTK_A11Y=none additionally
+      # skip the AT-SPI accessibility bridge outright — CI has no assistive-technology consumer
+      # to serve, so there's nothing this loses here.
+      NO_AT_BRIDGE: 1
+      GTK_A11Y: none
+      # These three remain the standard fix for WebKitGTK under a GPU-less xvfb on top of that:
+      # without them the engine tries to bring up its normal accelerated compositor, which has
+      # nothing to accelerate against here.
+      WEBKIT_DISABLE_COMPOSITING_MODE: 1
+      LIBGL_ALWAYS_SOFTWARE: 1
+      GDK_BACKEND: x11
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Download release bundle
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: cleanux-linux-bundle
+          path: target/release/
+
+      - name: Restore binary executable bit
+        # Artifact zips preserve the Unix mode bit, but restore it explicitly rather than trust
+        # that silently — a non-executable binary here fails as a confusing driver error,
+        # not an obvious permissions message.
+        run: chmod +x target/release/cleanux
+
+      - name: Runtime dependencies
+        run: |
+          sudo apt-get update
+          # Only the *runtime* libs the built binary and its WebDriver session need — no
+          # `-dev` headers, no `patchelf`: nothing in this job compiles the app anymore.
+          # fluxbox: WebKitGTK's WebDriver implementation can wait on window-manager-mediated
+          # events (map/focus) once a session is up; xvfb alone starts a bare X server with no
+          # window manager to service those. dbus-user-session: guarantees `dbus-run-session`
+          # is present regardless of what ubuntu-latest ships preinstalled — see the env block
+          # comment above for what it fixes. flatpak: ubuntu-latest ships snapd (so
+          # package_managers_available() already reports snap: true and the Snap-card e2e test
+          # exercises a real scan) but not flatpak — without it available.flatpak is honestly
+          # false, FlatpakUnusedCard.svelte correctly renders a "Not installed" badge instead of
+          # its scan button (src/lib/FlatpakUnusedCard.svelte:67-71), and the Flatpak-card e2e
+          # test times out in waitForClickable looking for a button that was never going to
+          # exist. Installing it here exercises the same real backend path Snap already gets,
+          # not a workaround around a missing one.
+          sudo apt-get install -y xvfb fluxbox dbus-user-session flatpak
+          # The WebKitGTK WebDriver package was renamed upstream (SMOKE.md documents this):
+          # `webkit2gtk-driver` on older Ubuntu, `webkitgtk-webdriver` on 24.10+/26.04.
+          # `ubuntu-latest`'s exact naming isn't known until the job actually runs, hence the
+          # fallback rather than picking one.
+          sudo apt-get install -y webkitgtk-webdriver || sudo apt-get install -y webkit2gtk-driver
+          # Runtime libs the build job's `-dev` packages don't pull in transitively — without
+          # them the built binary's webview never opens and tauri-driver's session POST times
+          # out. Ubuntu 24.04+'s 64-bit-time_t transition renamed several of these with a `t64`
+          # suffix; try the plain name first, matching the webdriver-package fallback above.
+          for pkg in libgtk-3-0 libasound2 libatk-bridge2.0-0 libcups2; do
+            sudo apt-get install -y "$pkg" || sudo apt-get install -y "${pkg}t64"
+          done
+
+      - name: Rust toolchain
+        # Not used to compile anything — only so `cargo install tauri-driver` below has a
+        # cargo to run on the (rare) cache-miss path. tauri-driver itself is pinned and cached.
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - name: Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      # Pinned rather than left floating: tauri-driver isn't a workspace dependency, so
+      # nothing in Cargo.lock tracks its version, and an un-pinned `cargo install` would make
+      # the cache below key on nothing meaningful — either serving a stale binary forever
+      # (nothing in this repo ever changes to invalidate it) or silently drifting to whatever
+      # crates.io publishes next, unreviewed. 2.0.6 is current for Tauri v2 at the time of
+      # writing (CLAUDE.md's cargo-tool bar: on crates.io, no open RustSec advisories, source
+      # readable on GitHub) — bump deliberately, in step with a real tauri-driver upgrade.
+      - name: Cache tauri-driver
+        id: tauri-driver-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cargo/bin/tauri-driver
+          key: tauri-driver-${{ runner.os }}-2.0.6
+
+      - name: Install tauri-driver
+        if: steps.tauri-driver-cache.outputs.cache-hit != 'true'
+        run: cargo install tauri-driver --version 2.0.6 --locked
+
+      # Runs the Node WebDriver suite against the binary downloaded above, under a real
+      # D-Bus session bus and a minimal window manager (see the env block comment above for
+      # why both are required, not optional).
+      - name: Run E2E suite
+        run: dbus-run-session -- xvfb-run -a sh -c 'fluxbox >/dev/null 2>&1 & sleep 2; make test-e2e-prebuilt'
+
+      - name: Upload E2E logs on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: e2e-logs
+          path: tests/phase-12-e2e-qa/logs/**
+          retention-days: 1
+          overwrite: true

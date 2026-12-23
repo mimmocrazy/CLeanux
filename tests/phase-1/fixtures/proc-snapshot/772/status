@@ -1,0 +1,61 @@
+Name:	systemd-oomd
+Umask:	0022
+State:	S (sleeping)
+Tgid:	772
+Ngid:	0
+Pid:	772
+PPid:	1
+TracerPid:	0
+Uid:	986	986	986	986
+Gid:	986	986	986	986
+FDSize:	128
+Groups:	986 
+NStgid:	772
+NSpid:	772
+NSpgid:	772
+NSsid:	772
+Kthread:	0
+VmPeak:	   16940 kB
+VmSize:	   16808 kB
+VmLck:	       0 kB
+VmPin:	       0 kB
+VmHWM:	    7364 kB
+VmRSS:	    7364 kB
+RssAnon:	    1056 kB
+RssFile:	    6308 kB
+RssShmem:	       0 kB
+VmData:	     848 kB
+VmStk:	     132 kB
+VmExe:	      28 kB
+VmLib:	    9856 kB
+VmPTE:	      80 kB
+VmSwap:	       0 kB
+HugetlbPages:	       0 kB
+CoreDumping:	0
+THP_enabled:	1
+untag_mask:	0xffffffffffffffff
+Threads:	1
+SigQ:	0/59700
+SigPnd:	0000000000000000
+ShdPnd:	0000000000000000
+SigBlk:	0000000000004003
+SigIgn:	0000000000001000
+SigCgt:	0000000000000000
+CapInh:	0000000000000022
+CapPrm:	0000000000000022
+CapEff:	0000000000000022
+CapBnd:	0000000000000022
+CapAmb:	0000000000000022
+NoNewPrivs:	1
+Seccomp:	2
+Seccomp_filters:	31
+Speculation_Store_Bypass:	thread vulnerable
+SpeculationIndirectBranch:	conditional enabled
+Cpus_allowed:	3fff
+Cpus_allowed_list:	0-13
+Mems_allowed:	00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000001
+Mems_allowed_list:	0
+voluntary_ctxt_switches:	10978
+nonvoluntary_ctxt_switches:	265
+x86_Thread_features:	
+x86_Thread_features_locked:	

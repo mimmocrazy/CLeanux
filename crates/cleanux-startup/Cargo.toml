@@ -1,0 +1,43 @@
+[package]
+name = "cleanux-startup"
+description = "Reads what runs at login and at boot: XDG autostart entries and systemd units"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+# Unsafe-free by design: this crate parses text and JSON that systemd already produced, and
+# writes one file inside the user's own config directory. It is never linked into the
+# privileged helper, which re-derives a unit's state from `systemctl show` itself.
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+cleanux-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase5_unit_parse"
+path = "../../tests/phase-5/unit_parse.rs"
+
+[[test]]
+name = "phase5_desktop_parse"
+path = "../../tests/phase-5/desktop_parse.rs"
+
+[[test]]
+name = "phase5_autostart_write"
+path = "../../tests/phase-5/autostart_write.rs"
+
+[[test]]
+name = "phase19e_autostart_icons"
+path = "../../tests/phase-19e/autostart_icons.rs"
+
+# Phase 42 (round 2). Per-source diagnostics on StartupReport: a failed autostart/user-unit/
+# system-unit scan is distinguishable from a genuinely empty one, and one source failing never
+# erases another that succeeded on the same call.
+[[test]]
+name = "phase42_startup_honest_failures"
+path = "../../tests/phase-42/startup_honest_failures.rs"

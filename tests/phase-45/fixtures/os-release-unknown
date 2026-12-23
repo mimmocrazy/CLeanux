@@ -1,0 +1,6 @@
+NAME="NixOS"
+ID=nixos
+PRETTY_NAME="NixOS 24.05 (Uakari)"
+VERSION="24.05 (Uakari)"
+VERSION_CODENAME=uakari
+HOME_URL="https://nixos.org/"

@@ -1,0 +1,20 @@
+[package]
+name = "cleanux-bigfiles"
+description = "Finds large, unreviewed files under a fixed set of user-content folders"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase25c_bigfiles_scan"
+path = "../../tests/phase-25c/bigfiles_scan.rs"
+
+[[test]]
+name = "phase25c_user_dirs_parse"
+path = "../../tests/phase-25c/user_dirs_parse.rs"

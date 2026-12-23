@@ -1,0 +1,117 @@
+[package]
+name = "cleanux-procs"
+description = "Reads processes and groups them by application instead of raw PID"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+cleanux-net.workspace = true
+serde.workspace = true
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase1_grouping"
+path = "../../tests/phase-1/grouping.rs"
+
+[[test]]
+name = "phase1_desktop_index"
+path = "../../tests/phase-1/desktop_index.rs"
+
+[[test]]
+name = "phase1_fallback_names"
+path = "../../tests/phase-1/fallback_names.rs"
+
+[[test]]
+name = "phase1_cpu_sampling"
+path = "../../tests/phase-1/cpu_sampling.rs"
+
+[[test]]
+name = "phase1_icons"
+path = "../../tests/phase-1/icons.rs"
+
+[[test]]
+name = "phase1_system_summary"
+path = "../../tests/phase-1/system_summary.rs"
+
+[[test]]
+name = "phase1_memory_accounting"
+path = "../../tests/phase-1/memory_accounting.rs"
+
+[[test]]
+name = "phase1_system_classification"
+path = "../../tests/phase-1/system_classification.rs"
+
+[[test]]
+name = "phase7_io_rates"
+path = "../../tests/phase-7/io_rates.rs"
+
+[[test]]
+name = "phase7_fd_count"
+path = "../../tests/phase-7/fd_count.rs"
+
+[[test]]
+name = "phase14_system_cpu"
+path = "../../tests/phase-14/system_cpu.rs"
+
+[[test]]
+name = "phase14_thermal"
+path = "../../tests/phase-14/thermal.rs"
+
+[[test]]
+name = "phase14_memory_breakdown"
+path = "../../tests/phase-14/memory_breakdown.rs"
+
+[[test]]
+name = "phase21b_desktop_matching"
+path = "../../tests/phase-21b/desktop_matching.rs"
+
+# Phase 22C. The thread count, out of a stat line whose comm field can contain spaces,
+# parentheses and digits — which is the whole reason field 20 needs a test.
+[[test]]
+name = "phase22c_thread_count"
+path = "../../tests/phase-22c/thread_count.rs"
+
+# Phase 22C. uid → login name, against literal passwd(5) text and a temp file. Never
+# /etc/passwd of the machine running the suite.
+[[test]]
+name = "phase22c_passwd"
+path = "../../tests/phase-22c/passwd.rs"
+
+# Phase 24B. The Home CPU hero's clock-speed reading: cpufreq averaging, /proc/cpuinfo
+# fallback, and the None case when neither source is usable.
+[[test]]
+name = "phase24b_cpu_frequency"
+path = "../../tests/phase-24b/cpu_frequency.rs"
+
+# Phase 31J. The CPU model name off /proc/cpuinfo, for the Home hero card's header-aside.
+[[test]]
+name = "phase31j_cpu_model_name"
+path = "../../tests/phase-31j/cpu_model_name.rs"
+
+# Phase 31J. /proc/loadavg's discarded 4th field — the system-wide live thread count.
+[[test]]
+name = "phase31j_nr_threads"
+path = "../../tests/phase-31j/nr_threads.rs"
+
+# Phase 31J. Process count and top-by-memory, for the CPU telemetry strip and the Memory
+# card's de-boxed "Top process" row.
+[[test]]
+name = "phase31j_task_summary"
+path = "../../tests/phase-31j/task_summary.rs"
+
+# Phase 31L. `cached_task_summary` — decouples task_summary's per-process file-read cost from
+# the Home dashboard's poll cadence.
+[[test]]
+name = "phase31l_task_summary_cache"
+path = "../../tests/phase-31l/task_summary_cache.rs"
+
+[[test]]
+name = "phase62_cpu"
+path = "../../tests/phase-62/cpu.rs"
+
+[[test]]
+name = "phase63_process_name"
+path = "../../tests/phase-63/process_name.rs"

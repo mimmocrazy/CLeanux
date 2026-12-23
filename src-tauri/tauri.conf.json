@@ -1,0 +1,65 @@
+{
+	"$schema": "https://schema.tauri.app/config/2",
+	"productName": "CLeanux",
+	"version": "1.1.0",
+	"identifier": "org.cleanux.app",
+	"build": {
+		"beforeDevCommand": "npm run dev",
+		"devUrl": "http://localhost:1420",
+		"beforeBuildCommand": "npm run build",
+		"frontendDist": "../dist"
+	},
+	"app": {
+		"windows": [
+			{
+				"label": "main",
+				"title": "CLeanux",
+				"width": 1440,
+				"height": 900,
+				"minWidth": 800,
+				"minHeight": 560,
+				"resizable": true,
+				"decorations": false,
+				"transparent": true
+			}
+		],
+		"security": {
+			"csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: asset: http://asset.localhost"
+		}
+	},
+	"bundle": {
+		"active": true,
+		"targets": ["deb", "appimage", "rpm"],
+		"category": "Utility",
+		"shortDescription": "Your Linux system. Clean and transparent.",
+		"longDescription": "CLeanux brings a readable process manager, transparent cleanup, service management and package auditing into one app, and never deletes anything without a preview and explicit confirmation.",
+		"icon": [
+			"icons/128x128.png",
+			"icons/16x16.png",
+			"icons/24x24.png",
+			"icons/32x32.png",
+			"icons/48x48.png",
+			"icons/64x64.png",
+			"icons/128x128@2x.png",
+			"icons/icon.png"
+		],
+		"linux": {
+			"deb": {
+				"depends": ["pkexec | policykit-1"],
+				"files": {
+					"/usr/libexec/cleanux/cleanux-helper": "../target/release/cleanux-helper",
+					"/usr/share/polkit-1/actions/org.cleanux.helper.policy": "../packaging/polkit/org.cleanux.helper.policy"
+				},
+				"desktopTemplate": "../packaging/linux/cleanux.desktop.hbs"
+			},
+			"rpm": {
+				"depends": ["polkit"],
+				"files": {
+					"/usr/libexec/cleanux/cleanux-helper": "../target/release/cleanux-helper",
+					"/usr/share/polkit-1/actions/org.cleanux.helper.policy": "../packaging/polkit/org.cleanux.helper.policy"
+				},
+				"desktopTemplate": "../packaging/linux/cleanux.desktop.hbs"
+			}
+		}
+	}
+}

@@ -1,0 +1,21 @@
+[package]
+name = "cleanux-devcache"
+description = "Bounded scan for forgotten Node/Rust/Python build and cache directories under $HOME"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+cleanux-concurrency.workspace = true
+serde.workspace = true
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase25a_devcache_scan"
+path = "../../tests/phase-25a/devcache_scan.rs"
+
+[[test]]
+name = "phase34_devcache_dir_size_depth"
+path = "../../tests/phase-34/devcache_dir_size_depth.rs"

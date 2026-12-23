@@ -1,0 +1,21 @@
+[package]
+name = "cleanux-leftovers"
+description = "Finds Snap/Flatpak per-app home directories left behind after the app itself was removed"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+cleanux-concurrency.workspace = true
+serde.workspace = true
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase25b_leftovers_scan"
+path = "../../tests/phase-25b/leftovers_scan.rs"
+
+[[test]]
+name = "phase34_leftovers_dir_size_depth"
+path = "../../tests/phase-34/leftovers_dir_size_depth.rs"

@@ -1,0 +1,11 @@
+python3-software-properties:
+  Installed: 0.120
+  Candidate: 0.120.1
+  Version table:
+     0.120.1 500 (phased 10%)
+        500 http://it.archive.ubuntu.com/ubuntu resolute-updates/main amd64 Packages
+        500 http://it.archive.ubuntu.com/ubuntu resolute-updates/main i386 Packages
+ *** 0.120 500
+        500 http://it.archive.ubuntu.com/ubuntu resolute/main amd64 Packages
+        500 http://it.archive.ubuntu.com/ubuntu resolute/main i386 Packages
+        100 /var/lib/dpkg/status

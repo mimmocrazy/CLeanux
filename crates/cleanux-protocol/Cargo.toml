@@ -1,0 +1,71 @@
+[package]
+name = "cleanux-protocol"
+description = "Typed contract between the unprivileged CLeanux app and the privileged helper"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+# Unsafe-free by design: this crate is the last untrusted-input validator before the root
+# helper acts, so an accidental unsafe block here must fail the build, not just review.
+[lints.rust]
+unsafe_code = "forbid"
+
+# Tests live in /tests/phase-N/ as the project process requires, not in the crate's
+# own tests/ directory.
+[[test]]
+name = "phase0_protocol"
+path = "../../tests/phase-0/protocol_roundtrip.rs"
+
+[[test]]
+name = "phase3_pentest_symlink"
+path = "../../tests/phase-3/pentest_symlink.rs"
+
+[[test]]
+name = "phase3_pentest_fuzzing"
+path = "../../tests/phase-3/pentest_fuzzing.rs"
+
+[[test]]
+name = "phase3_pentest_blns"
+path = "../../tests/phase-3/pentest_blns.rs"
+
+[[test]]
+name = "phase4_snap_selector"
+path = "../../tests/phase-4/snap_selector.rs"
+
+[[test]]
+name = "phase5_unit_name"
+path = "../../tests/phase-5/unit_name.rs"
+
+[[test]]
+name = "phase7_review_fixes"
+path = "../../tests/phase-7/protocol_review_fixes.rs"
+
+[[test]]
+name = "phase33_uninstaller_protocol"
+path = "../../tests/phase-33/uninstaller_protocol.rs"
+
+[[test]]
+name = "phase34_delete_apt_archives_cap"
+path = "../../tests/phase-34/delete_apt_archives_cap.rs"
+
+[[test]]
+name = "phase37_docker_service_action"
+path = "../../tests/phase-37/docker_service_action.rs"
+
+[[test]]
+name = "phase47_dnf_protocol"
+path = "../../tests/phase-47/dnf_protocol.rs"
+
+[[test]]
+name = "phase63_uninstall_protocol"
+path = "../../tests/phase-63/uninstall_protocol.rs"
+
+[[test]]
+name = "phase49_pacman_protocol"
+path = "../../tests/phase-49/pacman_protocol.rs"

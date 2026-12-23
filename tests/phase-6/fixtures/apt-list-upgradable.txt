@@ -1,0 +1,6 @@
+
+WARNING: apt does not have a stable CLI interface. Use with caution in scripts.
+
+Listing...
+python3-software-properties/resolute-updates,resolute-updates 0.120.1 all [upgradable from: 0.120]
+software-properties-common/resolute-updates,resolute-updates 0.120.1 all [upgradable from: 0.120]

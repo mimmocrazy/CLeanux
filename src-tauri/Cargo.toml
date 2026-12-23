@@ -1,0 +1,110 @@
+[package]
+name = "cleanux"
+description = "Your Linux system. Clean and transparent."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+# The app binary ALWAYS runs unprivileged. Every elevated operation goes through
+# cleanux-helper via polkit: see crates/cleanux-protocol.
+[lib]
+name = "cleanux_lib"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[build-dependencies]
+tauri-build = { version = "~2.8.1", features = [] }
+
+[dependencies]
+cleanux-protocol.workspace = true
+cleanux-procs.workspace = true
+cleanux-concurrency.workspace = true
+cleanux-net.workspace = true
+cleanux-cleanup.workspace = true
+cleanux-disk.workspace = true
+cleanux-docker.workspace = true
+cleanux-devcache.workspace = true
+cleanux-leftovers.workspace = true
+cleanux-bigfiles.workspace = true
+cleanux-dpkg.workspace = true
+cleanux-dnf.workspace = true
+cleanux-pacman.workspace = true
+cleanux-distro.workspace = true
+cleanux-snap.workspace = true
+cleanux-flatpak.workspace = true
+cleanux-startup.workspace = true
+cleanux-updates.workspace = true
+libc = "0.2"
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "~2.13.1", features = [] }
+
+# Phase 20. Reads this crate's own source and fails if a new #[tauri::command] is added as
+# sync — which on Linux means "runs on the GTK event loop".
+[[test]]
+name = "phase20_no_blocking_commands"
+path = "../tests/phase-20/no_blocking_commands.rs"
+
+# Phase 21D. The stored interface zoom, clamped on read as well as on write.
+[[test]]
+name = "phase21d_preferences"
+path = "../tests/phase-21d/preferences.rs"
+
+# Phase 22A. The opt-in guard in tests/support/live.rs — pure logic, no dependency on this
+# crate. It is registered here rather than in cleanux-helper (where the test it guards lives)
+# for one reason: any edit under crates/cleanux-helper trips the mandatory rust-review gate in
+# CLAUDE.md, and a [[test]] stanza is not a change to privileged code worth spending that on.
+[[test]]
+name = "phase22a_gate"
+path = "../tests/phase-22a/gate.rs"
+
+# Phase 22B. Every thermal zone the kernel exposes, walked once in a stable order, against a
+# fixture tree rather than the sensors of the machine running the suite.
+[[test]]
+name = "phase22b_vitals"
+path = "../tests/phase-22b/vitals.rs"
+
+# Phase 22B. The stored vitals polling interval, clamped on read as well as on write.
+[[test]]
+name = "phase22b_preferences"
+path = "../tests/phase-22b/preferences.rs"
+
+# Phase 23B. Trip-point ceilings for the sensors card, against a fixture tree rather than the
+# sensors of the machine running the suite.
+[[test]]
+name = "phase23b_trip_points"
+path = "../tests/phase-23b/trip_points.rs"
+
+# Phase 39A. The stored window geometry: clamped on read as well as on write, and clamped again
+# against the monitor the window actually opens on.
+[[test]]
+name = "phase39a_window_geometry"
+path = "../tests/phase-39a/window_geometry.rs"
+
+# Phase 24D. Reads crates/cleanux-helper's and crates/cleanux-protocol's own source and fails if
+# either ever reads cmdline for a process it does not own. Registered here rather than in either
+# of those crates for the same reason phase22a_gate is: an edit under crates/cleanux-helper trips
+# the mandatory rust-review gate in CLAUDE.md, and a [[test]] stanza reading that crate's source
+# is not a change to it worth spending that gate on.
+[[test]]
+name = "phase24d_cmdline_boundary"
+path = "../tests/phase-24d/cmdline_boundary.rs"
+
+# Phase 41. Reads this crate's own src/helper.rs and fails if pkexec is ever looked up on $PATH
+# again instead of by its fixed, absolute install path.
+[[test]]
+name = "phase41_pkexec_path"
+path = "../tests/phase-41/pkexec_path.rs"
+
+# Phase 41. Atomic, crash-safe preference writes: valid JSON, 0600 permissions, no leftover
+# temp file, corrupt-file recovery, and a symlinked config path refused by name.
+[[test]]
+name = "phase41_preferences_atomic"
+path = "../tests/phase-41/preferences_atomic.rs"
+
+# Phase 42. A missing or unreadable /proc/mounts or dpkg status database is reported as an
+# error, distinct from a present-but-empty file genuinely meaning "nothing to report".
+[[test]]
+name = "phase42_disk_dpkg_honest_failures"
+path = "../tests/phase-42/disk_dpkg_honest_failures.rs"

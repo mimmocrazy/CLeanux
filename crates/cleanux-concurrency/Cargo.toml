@@ -1,0 +1,15 @@
+[package]
+name = "cleanux-concurrency"
+description = "Two small thread-based primitives for running independent, bounded work concurrently"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase53_concurrency_fan_out"
+path = "../../tests/phase-53/concurrency_fan_out.rs"

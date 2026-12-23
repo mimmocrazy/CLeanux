@@ -1,0 +1,81 @@
+[package]
+name = "cleanux-helper"
+description = "CLeanux privileged helper, invoked via polkit. Explicit whitelist, no shell."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "cleanux-helper"
+path = "src/main.rs"
+
+[dependencies]
+cleanux-protocol.workspace = true
+serde_json.workspace = true
+libc = "0.2"
+
+# This crate runs as root and genuinely needs unsafe (libc calls), so unlike
+# cleanux-protocol it cannot forbid unsafe_code outright. What it can enforce is that every
+# unsafe block stays documented: a missing SAFETY comment fails the build instead of quietly
+# eroding review value over time.
+[lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase0_helper_ipc"
+path = "../../tests/phase-0/helper_ipc.rs"
+
+[[test]]
+name = "phase0_helper_rejects"
+path = "../../tests/phase-0/helper_rejects_garbage.rs"
+
+[[test]]
+name = "phase1_terminate_guard"
+path = "../../tests/phase-1/terminate_guard.rs"
+
+[[test]]
+name = "phase2_delete_guard"
+path = "../../tests/phase-2/delete_guard.rs"
+
+[[test]]
+name = "phase2_pidfd_terminate"
+path = "../../tests/phase-2/pidfd_terminate.rs"
+
+[[test]]
+name = "phase3_purge_guard"
+path = "../../tests/phase-3/purge_guard.rs"
+
+[[test]]
+name = "phase4_snap_guard"
+path = "../../tests/phase-4/snap_guard.rs"
+
+[[test]]
+name = "phase5_unit_guard"
+path = "../../tests/phase-5/unit_guard.rs"
+
+[[test]]
+name = "phase6_upgrade_guard"
+path = "../../tests/phase-6/upgrade_guard.rs"
+
+[[test]]
+name = "phase7_identify_guard"
+path = "../../tests/phase-7/identify_guard.rs"
+
+[[test]]
+name = "phase31h_drop_page_cache_guard"
+path = "../../tests/phase-31h/drop_page_cache_guard.rs"
+
+[[test]]
+name = "phase33_uninstall_guard"
+path = "../../tests/phase-33/helper_uninstall_guard.rs"
+
+[[test]]
+name = "phase63_uninstall_guard"
+path = "../../tests/phase-63/helper_uninstall_confirmed.rs"
+
+[[test]]
+name = "phase47_dnf_guard"
+path = "../../tests/phase-47/helper_dnf_guard.rs"

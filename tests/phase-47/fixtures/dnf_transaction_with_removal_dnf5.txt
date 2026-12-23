@@ -1,0 +1,13 @@
+Package                    Arch    Version                 Repository    Size
+Upgrading:
+ glibc                     x86_64  2.40-1.fc41             updates       6.2 MiB
+Erasing:
+ old-compat-lib            x86_64  1.0-1.fc40              @System       0.5 MiB
+Erasing dependencies:
+ orphan-support-lib        x86_64  0.9-1.fc40              @System       0.1 MiB
+
+Transaction Summary:
+ Upgrading          1 package
+ Removing            2 packages
+
+Is this ok [y/N]:

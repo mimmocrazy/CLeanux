@@ -1,0 +1,29 @@
+[package]
+name = "cleanux-cleanup"
+description = "Scans user cache, Trash and apt's archive cache for Phase 2's transparent cleanup"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+cleanux-concurrency.workspace = true
+serde.workspace = true
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase2_cleanup_scan"
+path = "../../tests/phase-2/cleanup_scan.rs"
+
+[[test]]
+name = "phase34_cleanup_dir_size_depth"
+path = "../../tests/phase-34/cleanup_dir_size_depth.rs"
+
+[[test]]
+name = "phase47_cleanup_scan_dnf_cache"
+path = "../../tests/phase-47/cleanup_scan_dnf_cache.rs"
+
+[[test]]
+name = "phase49_cleanup_scan_pacman_cache"
+path = "../../tests/phase-49/cleanup_scan_pacman_cache.rs"

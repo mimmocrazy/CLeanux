@@ -1,0 +1,12 @@
+Dependencies resolved.
+================================================================================
+ Package          Architecture    Version                Repository        Size
+================================================================================
+Removing:
+ mailcap          noarch          2.1.49-5.el9           @baseos           78 k
+
+Transaction Summary
+================================================================================
+Remove  1 Package
+
+Freed space: 78 k

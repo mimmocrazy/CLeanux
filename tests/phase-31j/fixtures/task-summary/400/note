@@ -1,0 +1,2 @@
+Deliberately empty: this pid's status/smaps_rollup are unreadable in the real EACCES case
+this fixture models, so no such files exist here either.

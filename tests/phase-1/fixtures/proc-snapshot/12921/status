@@ -1,0 +1,61 @@
+Name:	claude-desktop
+Umask:	0002
+State:	S (sleeping)
+Tgid:	12921
+Ngid:	0
+Pid:	12921
+PPid:	12545
+TracerPid:	0
+Uid:	1000	1000	1000	1000
+Gid:	1000	1000	1000	1000
+FDSize:	256
+Groups:	4 24 27 30 46 100 111 114 972 973 991 1000 
+NStgid:	12921
+NSpid:	12921
+NSpgid:	8679
+NSsid:	8679
+Kthread:	0
+VmPeak:	50755192 kB
+VmSize:	50755192 kB
+VmLck:	       0 kB
+VmPin:	       0 kB
+VmHWM:	   71168 kB
+VmRSS:	   64812 kB
+RssAnon:	    5356 kB
+RssFile:	   59384 kB
+RssShmem:	      72 kB
+VmData:	   57460 kB
+VmStk:	     132 kB
+VmExe:	  158040 kB
+VmLib:	   31844 kB
+VmPTE:	     532 kB
+VmSwap:	    5404 kB
+HugetlbPages:	       0 kB
+CoreDumping:	0
+THP_enabled:	1
+untag_mask:	0xffffffffffffffff
+Threads:	7
+SigQ:	1/59700
+SigPnd:	0000000000000000
+ShdPnd:	0000000000000000
+SigBlk:	0000000000000000
+SigIgn:	0000000000001002
+SigCgt:	00000001018004fc
+CapInh:	0000000800000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	000001ffffffffff
+CapAmb:	0000000000000000
+NoNewPrivs:	0
+Seccomp:	0
+Seccomp_filters:	0
+Speculation_Store_Bypass:	thread vulnerable
+SpeculationIndirectBranch:	conditional enabled
+Cpus_allowed:	3fff
+Cpus_allowed_list:	0-13
+Mems_allowed:	00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000000,00000001
+Mems_allowed_list:	0
+voluntary_ctxt_switches:	3888
+nonvoluntary_ctxt_switches:	71
+x86_Thread_features:	
+x86_Thread_features_locked:	

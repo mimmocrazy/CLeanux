@@ -1,0 +1,66 @@
+[package]
+name = "cleanux-net"
+description = "Reads what is listening and what is connected, from /proc/net — and says what it could not see"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+# Unsafe-free by design: this crate parses text the kernel already produced. It opens no
+# socket, resolves no name and reaches no network. It is never linked into the privileged
+# helper, which reimplements the two lines of parsing it needs — everything linked into that
+# binary runs as root, so it stays as small as it can be.
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase7_hex_address"
+path = "../../tests/phase-7/hex_address.rs"
+
+[[test]]
+name = "phase7_proc_net_parse"
+path = "../../tests/phase-7/proc_net_parse.rs"
+
+[[test]]
+name = "phase7_inode_attribution"
+path = "../../tests/phase-7/inode_attribution.rs"
+
+[[test]]
+name = "phase14_net_dev"
+path = "../../tests/phase-14/net_dev.rs"
+
+[[test]]
+name = "phase23d_services"
+path = "../../tests/phase-23d/services.rs"
+
+[[test]]
+name = "phase23d_exe_link"
+path = "../../tests/phase-23d/exe_link.rs"
+
+[[test]]
+name = "phase24d_dev_services"
+path = "../../tests/phase-24d/dev_services.rs"
+
+# Phase 31J. Wi-Fi/Ethernet classification for the Home Network card's header-aside.
+[[test]]
+name = "phase31j_iface_classify"
+path = "../../tests/phase-31j/iface_classify.rs"
+
+# Phase 31J. Picking the busiest interface to name beside the summed network rate.
+[[test]]
+name = "phase31j_primary_interface"
+path = "../../tests/phase-31j/primary_interface.rs"
+
+# Phase 37. Inode 0 is a real kernel value and can never be identified — it must never reach
+# the privileged identify_sockets call.
+[[test]]
+name = "phase37_inode_zero"
+path = "../../tests/phase-37/inode_zero.rs"

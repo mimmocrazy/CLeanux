@@ -1,0 +1,36 @@
+[package]
+name = "cleanux-dpkg"
+description = "Reads dpkg's status database to find packages removed but never purged"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+# Unsafe-free by design: this crate only parses a text database and hashes files. It is
+# never linked into the privileged helper (which keeps its own minimal status reader), but
+# forbidding unsafe here costs nothing and keeps that guarantee explicit.
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+serde.workspace = true
+md-5 = "0.10"
+cleanux-procs.workspace = true
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase3_dpkg_parse"
+path = "../../tests/phase-3/dpkg_parse.rs"
+
+[[test]]
+name = "phase3_conffile_state"
+path = "../../tests/phase-3/conffile_state.rs"
+
+[[test]]
+name = "phase33_dpkg_installed_apps"
+path = "../../tests/phase-33/dpkg_installed_apps.rs"
+
+[[test]]
+name = "phase46_dpkg_availability"
+path = "../../tests/phase-46/dpkg_availability.rs"

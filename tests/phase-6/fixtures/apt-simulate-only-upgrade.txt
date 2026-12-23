@@ -1,0 +1,17 @@
+NOTE: This is only a simulation!
+      apt-get needs root privileges for real execution.
+      Keep also in mind that locking is deactivated,
+      so don't depend on the relevance to the real current situation!
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+The following additional packages will be installed:
+  python3-software-properties
+The following packages will be upgraded:
+  python3-software-properties software-properties-common
+2 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.
+Inst software-properties-common [0.120] (0.120.1 Ubuntu:26.04/resolute-updates [all]) []
+Inst python3-software-properties [0.120] (0.120.1 Ubuntu:26.04/resolute-updates [all])
+Conf software-properties-common (0.120.1 Ubuntu:26.04/resolute-updates [all])
+Conf python3-software-properties (0.120.1 Ubuntu:26.04/resolute-updates [all])

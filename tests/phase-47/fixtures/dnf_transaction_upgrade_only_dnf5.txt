@@ -1,0 +1,12 @@
+Package                    Arch    Version                 Repository    Size
+Upgrading:
+ firefox                   x86_64  121.0-1.fc41            updates       84.5 MiB
+Installing weak dependencies:
+ firefox-langpacks         noarch  121.0-1.fc41            updates       12.0 MiB
+
+Transaction Summary:
+ Upgrading          1 package
+ Installing          1 package
+
+Total size of inbound packages is 96.5 MiB. Need to download 96.5 MiB.
+Is this ok [y/N]:

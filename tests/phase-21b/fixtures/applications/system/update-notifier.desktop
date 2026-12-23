@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Update Notifier
+Comment=Check for available updates
+Exec=/usr/bin/update-notifier
+Icon=update-notifier
+Terminal=false

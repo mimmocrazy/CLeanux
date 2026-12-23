@@ -1,0 +1,18 @@
+Last metadata expiration check: 1:02:00 ago on Tue 01 Sep 2026 09:00:00 AM UTC.
+Dependencies resolved.
+================================================================================
+ Package                Arch      Version              Repository       Size
+================================================================================
+Upgrading:
+ glibc                  x86_64    2.39-2.fc40          updates          6 M
+Removing:
+ old-compat-lib         x86_64    1.0-1.fc39           @System          500 k
+Removing unused dependencies:
+ orphan-support-lib     x86_64    0.9-1.fc39           @System          80 k
+
+Transaction Summary
+================================================================================
+Upgrade  1 Package
+Remove   2 Packages
+
+Operation aborted.

@@ -1,0 +1,4 @@
+error: Failed dependencies:
+	python(abi) = 3.14 is needed by (installed) python3-pip-26.0.1-3.fc44.noarch
+	python3 = 3.14.11-1.fc44 is needed by (installed) python-unversioned-command-3.14.11-1.fc44.noarch
+	/usr/bin/python3 is needed by (installed) python3-pip-26.0.1-3.fc44.noarch

@@ -1,0 +1,17 @@
+Last metadata expiration check: 0:05:12 ago on Tue 01 Sep 2026 09:00:00 AM UTC.
+Dependencies resolved.
+================================================================================
+ Package              Arch      Version              Repository       Size
+================================================================================
+Upgrading:
+	firefox              x86_64    120.0-1.fc40         updates          85 M
+Removing:
+	old-compat-lib       x86_64    1.0-1.fc40           @System          500 k
+
+Transaction Summary
+================================================================================
+Upgrade  1 Package
+Remove   1 Package
+
+Total download size: 85 M
+Operation aborted.

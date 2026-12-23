@@ -1,0 +1,43 @@
+[package]
+name = "cleanux-snap"
+description = "Reads snapd's REST API to find disabled snap revisions still occupying disk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+# Unsafe-free by design: this crate speaks a text protocol over a Unix socket and parses
+# JSON. It is never linked into the privileged helper, which re-derives the disabled set
+# itself from `snap list --all`.
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+# The availability test covers both package managers in one place, since they answer the
+# same question for the same reason. Phase 52 extends that same file to cleanux-distro and
+# cleanux-startup too, for the same reason.
+[dev-dependencies]
+cleanux-flatpak.workspace = true
+cleanux-distro.workspace = true
+cleanux-startup.workspace = true
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase4_snap_parse"
+path = "../../tests/phase-4/snap_parse.rs"
+
+[[test]]
+name = "phase4_availability"
+path = "../../tests/phase-4/availability.rs"
+
+[[test]]
+name = "phase33_installed_snaps"
+path = "../../tests/phase-33/installed_snaps.rs"
+
+[[test]]
+name = "phase52_binary_available_requires_regular_file"
+path = "../../tests/phase-52/binary_available_requires_regular_file.rs"

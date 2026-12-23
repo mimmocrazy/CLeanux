@@ -1,0 +1,320 @@
+{
+ "type": "sync",
+ "status-code": 200,
+ "status": "OK",
+ "result": [
+  {
+   "name": "brave",
+   "revision": "658",
+   "status": "installed",
+   "installed-size": 211050496,
+   "version": "1.92.143",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "brave",
+   "revision": "661",
+   "status": "active",
+   "installed-size": 211042304,
+   "version": "1.92.144",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "snap-store",
+   "revision": "1367",
+   "status": "active",
+   "installed-size": 16449536,
+   "version": "0+git.10310e85",
+   "channel": "",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "teams-for-linux",
+   "revision": "2015",
+   "status": "installed",
+   "installed-size": 116097024,
+   "version": "2.11.1",
+   "channel": "stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "teams-for-linux",
+   "revision": "2141",
+   "status": "active",
+   "installed-size": 122142720,
+   "version": "2.13.0",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "core20",
+   "revision": "2866",
+   "status": "active",
+   "installed-size": 66879488,
+   "version": "20260410",
+   "channel": "stable",
+   "confinement": "strict",
+   "type": "base"
+  },
+  {
+   "name": "core22",
+   "revision": "2411",
+   "status": "active",
+   "installed-size": 77574144,
+   "version": "20260225",
+   "channel": "stable",
+   "confinement": "strict",
+   "type": "base"
+  },
+  {
+   "name": "discord",
+   "revision": "297",
+   "status": "installed",
+   "installed-size": 254111744,
+   "version": "1.0.149",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "discord",
+   "revision": "298",
+   "status": "active",
+   "installed-size": 267509760,
+   "version": "1.0.150",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "gnome-3-28-1804",
+   "revision": "198",
+   "status": "active",
+   "installed-size": 172830720,
+   "version": "3.28.0-19-g98f9e67.98f9e67",
+   "channel": "stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "snapd-desktop-integration",
+   "revision": "391",
+   "status": "active",
+   "installed-size": 847872,
+   "version": "0.9",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "spotify",
+   "revision": "97",
+   "status": "active",
+   "installed-size": 184008704,
+   "version": "1.2.92.147.g5b8f9367",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "desktop-security-center",
+   "revision": "151",
+   "status": "active",
+   "installed-size": 20930560,
+   "version": "0+git.25daa58",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "firefox",
+   "revision": "8595",
+   "status": "active",
+   "installed-size": 265113600,
+   "version": "152.0.5-1",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "bitwarden",
+   "revision": "159",
+   "status": "active",
+   "installed-size": 210608128,
+   "version": "2026.4.0",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "code",
+   "revision": "252",
+   "status": "installed",
+   "installed-size": 475238400,
+   "version": "8a7abeba",
+   "channel": "latest/stable",
+   "confinement": "classic",
+   "type": "app"
+  },
+  {
+   "name": "code",
+   "revision": "253",
+   "status": "active",
+   "installed-size": 528932864,
+   "version": "1b6a1881",
+   "channel": "latest/stable",
+   "confinement": "classic",
+   "type": "app"
+  },
+  {
+   "name": "gtk-common-themes",
+   "revision": "1535",
+   "status": "active",
+   "installed-size": 96141312,
+   "version": "0.1-81-g442e511",
+   "channel": "",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "proton-vpn",
+   "revision": "6",
+   "status": "active",
+   "installed-size": 74067968,
+   "version": "4.16.5",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "core18",
+   "revision": "2999",
+   "status": "active",
+   "installed-size": 58183680,
+   "version": "20260204",
+   "channel": "stable",
+   "confinement": "strict",
+   "type": "base"
+  },
+  {
+   "name": "prompting-client",
+   "revision": "222",
+   "status": "active",
+   "installed-size": 19746816,
+   "version": "0+git.33cd821",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "snapd",
+   "revision": "27406",
+   "status": "active",
+   "installed-size": 52531200,
+   "version": "2.76",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "snapd"
+  },
+  {
+   "name": "telegram-desktop",
+   "revision": "7054",
+   "status": "installed",
+   "installed-size": 103432192,
+   "version": "7.0.3",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "telegram-desktop",
+   "revision": "7071",
+   "status": "active",
+   "installed-size": 103571456,
+   "version": "7.0.5-1-ga8dca061b0",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "firmware-updater",
+   "revision": "226",
+   "status": "active",
+   "installed-size": 17301504,
+   "version": "0+git.5645b80",
+   "channel": "",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "localsend",
+   "revision": "32",
+   "status": "active",
+   "installed-size": 17965056,
+   "version": "1.17.0",
+   "channel": "stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "mesa-2404",
+   "revision": "1839",
+   "status": "active",
+   "installed-size": 421507072,
+   "version": "25.2.8-snap288",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "bare",
+   "revision": "5",
+   "status": "active",
+   "installed-size": 4096,
+   "version": "1.0",
+   "channel": "",
+   "confinement": "strict",
+   "type": "base"
+  },
+  {
+   "name": "core24",
+   "revision": "1643",
+   "status": "active",
+   "installed-size": 70049792,
+   "version": "20260410",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "base"
+  },
+  {
+   "name": "gnome-42-2204",
+   "revision": "263",
+   "status": "active",
+   "installed-size": 557309952,
+   "version": "0+git.4982e7b-sdk0+git.69b626a",
+   "channel": "stable",
+   "confinement": "strict",
+   "type": "app"
+  },
+  {
+   "name": "gnome-46-2404",
+   "revision": "164",
+   "status": "active",
+   "installed-size": 644382720,
+   "version": "0+git.b31ceab-sdk0+git.f0723a0",
+   "channel": "latest/stable",
+   "confinement": "strict",
+   "type": "app"
+  }
+ ],
+ "sources": [
+  "local"
+ ]
+}

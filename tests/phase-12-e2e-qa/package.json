@@ -1,0 +1,12 @@
+{
+	"name": "cleanux-e2e-qa",
+	"version": "1.0.0",
+	"license": "Apache-2.0",
+	"private": true,
+	"type": "module",
+	"description": "WebDriver checks against the CLeanux release binary with tauri-driver and WebKitGTK.",
+	"engines": { "node": ">=22.13" },
+	"scripts": {
+		"test": "node specs/performance-hangs.spec.mjs"
+	}
+}

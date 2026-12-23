@@ -1,0 +1,8 @@
+[Desktop Entry]
+X-SnapInstanceName=code
+Type=Application
+Name=Visual Studio Code
+Exec=/snap/bin/code %F
+Icon=/snap/code/current/meta/gui/vscode.png
+Terminal=false
+StartupWMClass=Code

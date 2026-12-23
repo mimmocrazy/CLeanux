@@ -1,0 +1,8 @@
+[Desktop Entry]
+X-SnapInstanceName=firmware-updater
+Type=Application
+Name=Firmware Updater Helper
+Exec=/snap/bin/firmware-updater-helper
+Icon=firmware-updater-helper
+Terminal=false
+NoDisplay=true

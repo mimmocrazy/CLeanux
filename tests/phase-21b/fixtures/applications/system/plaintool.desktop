@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Plain Tool
+Comment=A desktop entry that ships no Icon= key at all
+Exec=/opt/plaintool/plaintool
+Terminal=false

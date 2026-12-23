@@ -1,0 +1,27 @@
+[package]
+name = "cleanux-dnf"
+description = "Reads rpm's package database to find dnf-installed applications the unified uninstaller can offer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+# Unsafe-free by design: this crate only spawns `rpm` and parses its stdout. Never linked
+# into the privileged helper, which keeps its own minimal readers — see CLAUDE.md.
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+cleanux-concurrency.workspace = true
+cleanux-dpkg.workspace = true
+cleanux-procs.workspace = true
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase46_dnf_installed_apps"
+path = "../../tests/phase-46/dnf_installed_apps.rs"
+
+[[test]]
+name = "phase46_dnf_availability"
+path = "../../tests/phase-46/dnf_availability.rs"

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+
+<!--
+  Polkit policy for the CLeanux privileged helper.
+
+  Install to: /usr/share/polkit-1/actions/org.cleanux.helper.policy
+  The referenced executable must be owned by root and not writable by anyone else
+  (0755 root:root), otherwise pkexec refuses to run it.
+
+  A single action covers every privileged operation: the fine-grained whitelist lives in
+  the Action enum of the cleanux-protocol crate, not here. Reason: one policy per action
+  would mean a different authentication prompt for every operation, while control over
+  *what* the helper agrees to do stays typed and reviewable in code.
+-->
+<policyconfig>
+
+  <vendor>CLeanux</vendor>
+  <vendor_url>https://github.com/mimmocrazy/CLeanux</vendor_url>
+
+  <action id="org.cleanux.helper.execute">
+    <description>Run a system maintenance operation</description>
+    <!--
+      "inspect or modify", because since Phase 7 not every action changes anything: naming the
+      process holding another user's socket only reads /proc. A prompt that says "modify the
+      system" for an operation that modifies nothing is a small lie told at the exact moment
+      the user is deciding whether to trust this app.
+    -->
+    <message>Authentication is required for CLeanux to inspect or modify the system</message>
+
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <!-- Polkit may temporarily reuse authorization for the same action. -->
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/cleanux/cleanux-helper</annotate>
+    <!-- Omit allow_gui. Even the string "false" would preserve DISPLAY and XAUTHORITY. -->
+  </action>
+
+</policyconfig>

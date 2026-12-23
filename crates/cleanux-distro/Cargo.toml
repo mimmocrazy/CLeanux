@@ -1,0 +1,25 @@
+[package]
+name = "cleanux-distro"
+description = "Detects which Linux distribution family this machine belongs to, and whether dnf/pacman exist"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+# Reads one file (/etc/os-release) and checks two fixed paths for existence. Nothing here
+# runs a subprocess or touches memory unsafely.
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+serde.workspace = true
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase45_distro_detect"
+path = "../../tests/phase-45/distro_detect.rs"
+
+[[test]]
+name = "phase45_manager_binaries"
+path = "../../tests/phase-45/manager_binaries.rs"

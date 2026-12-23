@@ -1,0 +1,18 @@
+Last metadata expiration check: 0:05:12 ago on Tue 01 Sep 2026 09:00:00 AM UTC.
+Dependencies resolved.
+================================================================================
+ Package              Arch      Version              Repository       Size
+================================================================================
+Upgrading:
+ firefox              x86_64    120.0-1.fc40         updates          85 M
+ vim-enhanced         x86_64    9.1.0-2.fc40         updates          2 M
+Installing dependencies:
+ vim-filesystem       noarch    9.1.0-2.fc40         updates          100 k
+
+Transaction Summary
+================================================================================
+Upgrade  2 Packages
+Install  1 Package
+
+Total download size: 87 M
+Operation aborted.

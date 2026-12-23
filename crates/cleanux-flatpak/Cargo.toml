@@ -1,0 +1,30 @@
+[package]
+name = "cleanux-flatpak"
+description = "Finds Flatpak runtimes no installed application still needs, and cleans the user installation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+# Unsafe-free by design: this crate runs subprocesses with fixed argv and parses their
+# output. It is never linked into the privileged helper.
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+cleanux-concurrency.workspace = true
+serde.workspace = true
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase4_flatpak_parse"
+path = "../../tests/phase-4/flatpak_parse.rs"
+
+[[test]]
+name = "phase25b_flatpak_installed_ids"
+path = "../../tests/phase-25b/flatpak_installed_ids.rs"
+
+[[test]]
+name = "phase33_installed_flatpak_apps"
+path = "../../tests/phase-33/installed_flatpak_apps.rs"

@@ -1,0 +1,51 @@
+name: CLeanux package acceptance
+on:
+  push:
+    branches: ['qa/polkit-62-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cleanux-package-acceptance
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'mimmocrazy/CLeanux' && github.event.repository.private
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the tested package
+        run: |
+          cd tests/phase-62/actions
+          sha256sum --strict -c SHA256SUMS
+          test "$(dpkg-deb -f candidate.deb Package)" = cleanux
+          test "$(dpkg-deb -f candidate.deb Version)" = 1.1.0
+      - name: Prepare disposable Ubuntu desktop
+        run: |
+          sudo apt-get -o Acquire::Retries=2 update
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            apt-utils dpkg-dev gnupg dbus-x11 xvfb xauth xdotool openbox x11-utils \
+            policykit-1-gnome polkitd pkexec libpam-systemd
+      - name: Verify temporary APT signatures and reject altered metadata
+        run: bash tests/phase-62/actions/apt.sh
+      - name: Install the exact DEB on the runner
+        run: |
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ./tests/phase-62/actions/candidate.deb
+          sudo systemctl start polkit.service
+          test "$(dpkg-query -W -f='${Version}' cleanux)" = 1.1.0
+      - name: Cancel and approve the graphical Polkit prompt
+        timeout-minutes: 4
+        env:
+          QA_RUNNER: ${{ runner.environment }}
+        run: bash tests/phase-62/actions/polkit.sh
+      - name: Verify package removal
+        run: |
+          sudo apt-get purge -y cleanux
+          test ! -e /usr/libexec/cleanux/cleanux-helper
+          test ! -e /usr/share/polkit-1/actions/org.cleanux.helper.policy
+          echo "Verified CLeanux 1.1.0, ephemeral APT signing, Polkit cancellation, authorized ping and removal." >> "$GITHUB_STEP_SUMMARY"

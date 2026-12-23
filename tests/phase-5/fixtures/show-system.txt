@@ -1,0 +1,53 @@
+Id=cups.service
+RequiredBy=cups-browsed.service
+TriggeredBy=cups.path cups.socket
+Description=CUPS Scheduler
+LoadState=loaded
+ActiveState=active
+FragmentPath=/usr/lib/systemd/system/cups.service
+UnitFileState=enabled
+
+Id=dbus.service
+RequiredBy=
+TriggeredBy=dbus.socket
+Description=D-Bus System Message Bus
+LoadState=loaded
+ActiveState=active
+FragmentPath=/usr/lib/systemd/system/dbus.service
+UnitFileState=static
+
+Id=snapd.service
+RequiredBy=
+TriggeredBy=snapd.socket
+Description=Snap Daemon
+LoadState=loaded
+ActiveState=active
+FragmentPath=/usr/lib/systemd/system/snapd.service
+UnitFileState=enabled
+
+Id=alsa-utils.service
+RequiredBy=
+TriggeredBy=
+Description=alsa-utils.service
+LoadState=masked
+ActiveState=inactive
+FragmentPath=/usr/lib/systemd/system/alsa-utils.service
+UnitFileState=masked
+
+Id=gdm.service
+RequiredBy=
+TriggeredBy=
+Description=GNOME Display Manager
+LoadState=loaded
+ActiveState=active
+FragmentPath=/usr/lib/systemd/system/gdm.service
+UnitFileState=disabled
+
+Id=systemd-journald.service
+RequiredBy=
+TriggeredBy=systemd-journald-audit.socket systemd-journald-dev-log.socket systemd-journald.socket
+Description=Journal Service
+LoadState=loaded
+ActiveState=active
+FragmentPath=/usr/lib/systemd/system/systemd-journald.service
+UnitFileState=static

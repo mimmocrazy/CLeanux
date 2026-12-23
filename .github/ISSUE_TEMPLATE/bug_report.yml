@@ -1,0 +1,50 @@
+name: 🐛 Bug Report
+description: Report a reproducible bug or issue in CLeanux
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report an issue! Please provide as much detail as possible to help reproduce and resolve it.
+  - type: input
+    id: version
+    attributes:
+      label: CLeanux Version
+      description: What version or commit of CLeanux are you running? (e.g. v1.0.0, main @ abc1234)
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Linux Distribution & Desktop Environment
+      description: Which Linux distro and compositor/DE are you using? (e.g. Ubuntu 24.04 Wayland GNOME 46, Fedora 40 X11 KDE)
+      placeholder: Ubuntu 24.04 LTS (GNOME / Wayland)
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the Bug
+      description: A clear and concise description of what went wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Exact steps to reproduce the issue.
+      placeholder: |
+        1. Open CLeanux
+        2. Navigate to 'Packages' tab
+        3. Click 'Refresh'
+        4. See error
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs or Screenshots
+      description: Terminal output, screenshots, or logs if applicable.
+    validations:
+      required: false

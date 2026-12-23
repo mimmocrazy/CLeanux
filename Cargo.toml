@@ -1,0 +1,58 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/cleanux-protocol",
+    "crates/cleanux-procs",
+    "crates/cleanux-concurrency",
+    "crates/cleanux-cleanup",
+    "crates/cleanux-dpkg",
+    "crates/cleanux-dnf",
+    "crates/cleanux-pacman",
+    "crates/cleanux-distro",
+    "crates/cleanux-snap",
+    "crates/cleanux-flatpak",
+    "crates/cleanux-startup",
+    "crates/cleanux-updates",
+    "crates/cleanux-net",
+    "crates/cleanux-disk",
+    "crates/cleanux-docker",
+    "crates/cleanux-devcache",
+    "crates/cleanux-leftovers",
+    "crates/cleanux-bigfiles",
+    "crates/cleanux-helper",
+    "src-tauri",
+]
+
+[workspace.package]
+version = "1.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/mimmocrazy/CLeanux"
+rust-version = "1.92"
+
+[workspace.dependencies]
+cleanux-protocol = { path = "crates/cleanux-protocol" }
+cleanux-procs = { path = "crates/cleanux-procs" }
+cleanux-concurrency = { path = "crates/cleanux-concurrency" }
+cleanux-cleanup = { path = "crates/cleanux-cleanup" }
+cleanux-dpkg = { path = "crates/cleanux-dpkg" }
+cleanux-dnf = { path = "crates/cleanux-dnf" }
+cleanux-pacman = { path = "crates/cleanux-pacman" }
+cleanux-distro = { path = "crates/cleanux-distro" }
+cleanux-snap = { path = "crates/cleanux-snap" }
+cleanux-flatpak = { path = "crates/cleanux-flatpak" }
+cleanux-startup = { path = "crates/cleanux-startup" }
+cleanux-updates = { path = "crates/cleanux-updates" }
+cleanux-net = { path = "crates/cleanux-net" }
+cleanux-disk = { path = "crates/cleanux-disk" }
+cleanux-docker = { path = "crates/cleanux-docker" }
+cleanux-devcache = { path = "crates/cleanux-devcache" }
+cleanux-leftovers = { path = "crates/cleanux-leftovers" }
+cleanux-bigfiles = { path = "crates/cleanux-bigfiles" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

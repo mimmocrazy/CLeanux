@@ -1,0 +1,123 @@
+Package: keeps-two-configs
+Status: deinstall ok config-files
+Priority: optional
+Section: admin
+Installed-Size: 437
+Maintainer: Fixture Maintainer <nobody@example.invalid>
+Architecture: amd64
+Version: 1.2.3-1
+Config-Version: 1.2.3-1
+Depends: libc6
+Conffiles:
+ /nonexistent/cleanux-fixture/etc/keeps-two.conf f6981d4e731bf85ccf27b93e96893d2d
+ /nonexistent/cleanux-fixture/etc/keeps-two-extra.conf 11a06baf8245fd8d690b99024d228c1f
+Description: a residual package that still records two configuration files
+ This long description exists so the parser has something to walk past. Its lines
+ begin with a space, exactly like the Conffiles entries above, which is why the
+ parser has to remember which field it is inside rather than matching on leading
+ whitespace alone.
+ .
+  - a bullet, indented by two spaces
+  - another one, because dpkg descriptions really do look like this
+ .
+ Architecture: amd64
+ Status: install ok installed
+ Conffiles:
+ /nonexistent/cleanux-fixture/etc/not-a-real-conffile.conf 00000000000000000000000000000000
+ The four lines above are prose inside this description, not fields. A parser that
+ scanned line by line would read them as real fields and get every answer wrong.
+Original-Maintainer: Fixture Upstream <upstream@example.invalid>
+
+Package: database-entry-only
+Status: deinstall ok config-files
+Priority: optional
+Section: kernel
+Installed-Size: 17037
+Architecture: amd64
+Source: fixture-kernel
+Version: 7.0.0-27.27
+Config-Version: 7.0.0-27.27
+Provides: fixture-module
+Description: a residual package with no Conffiles field at all
+ This is the common real-world case: most residual kernel packages leave no file in
+ /etc, only a database entry and a maintainer script.
+
+Package: still-installed
+Status: install ok installed
+Priority: important
+Section: admin
+Installed-Size: 100
+Architecture: amd64
+Multi-Arch: foreign
+Version: 2.0.0
+Conffiles:
+ /nonexistent/cleanux-fixture/etc/still-installed.conf 817bff6351a7321f5bbf000f39f587c0
+Description: an installed package that must never appear in a residual scan
+ Purging this would remove software the user is still using. It is the single worst
+ thing this feature could do, so it gets a fixture of its own.
+
+Package: half-installed-package
+Status: install ok half-installed
+Priority: optional
+Architecture: amd64
+Version: 0.9.0
+Description: a package dpkg left mid-installation
+ Not residual: it is broken, and purging it is dpkg's business to sort out, not this
+ application's.
+
+Package: deinstall-but-not-config-files
+Status: deinstall ok not-installed
+Priority: optional
+Architecture: amd64
+Version: 1.0.0
+Description: removed and already purged, so nothing is left to purge
+ The Status line starts with the same word as a residual entry. Matching on a prefix
+ rather than the whole three-field state would wrongly list this.
+
+Package: multiarch-twin
+Status: deinstall ok config-files
+Priority: optional
+Architecture: amd64
+Version: 3.0.0
+Config-Version: 3.0.0
+Conffiles:
+ /nonexistent/cleanux-fixture/etc/twin-amd64.conf a7592b002de1eba28e79ba11c9ca3bc7
+Description: the amd64 half of a name that exists for two architectures
+
+Package: multiarch-twin
+Status: deinstall ok config-files
+Priority: optional
+Architecture: i386
+Version: 3.0.0
+Config-Version: 3.0.0
+Conffiles:
+ /nonexistent/cleanux-fixture/etc/twin-i386.conf 83850631d180e0c064ee313d57cd7c86
+Description: the i386 half, which must be a separate entry with its own selector
+
+Package: marked-conffiles
+Status: deinstall ok config-files
+Priority: optional
+Architecture: all
+Version: 4.1.0
+Config-Version: 4.1.0
+Conffiles:
+ /nonexistent/cleanux-fixture/etc/marked-new.conf c52e669945e1b6c4b77e00cefa21073a newconffile
+ /nonexistent/cleanux-fixture/etc/marked-obsolete.conf eaa8a5fa3fb59af4f0f55e851a6e9b20 obsolete
+ /nonexistent/cleanux-fixture/etc/marked-plain.conf 0123456789abcdef0123456789abcdef
+ /nonexistent/cleanux-fixture/etc/no checksum recorded here
+Description: a residual package whose conffiles carry dpkg's third-field markers
+
+this line is not a field and belongs to no stanza
+Package: after-a-malformed-line
+Status: deinstall ok config-files
+Priority: optional
+Architecture: amd64
+Version: 5.0.0
+Config-Version: 5.0.0
+Description: proves one unparseable line does not hide the entries that follow it
+
+Package: no-architecture-recorded
+Status: deinstall ok config-files
+Priority: optional
+Version: 6.0.0
+Description: malformed - dpkg always records an architecture, so this cannot be acted on

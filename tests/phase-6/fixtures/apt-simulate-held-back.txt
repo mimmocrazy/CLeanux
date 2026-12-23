@@ -1,0 +1,15 @@
+NOTE: This is only a simulation!
+      apt-get needs root privileges for real execution.
+      Keep also in mind that locking is deactivated,
+      so don't depend on the relevance to the real current situation!
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Calculating upgrade...
+The following packages have been kept back:
+  linux-generic linux-headers-generic
+The following packages will be upgraded:
+  curl
+1 upgraded, 0 newly installed, 0 to remove and 2 not upgraded.
+Inst curl [8.14.1-2ubuntu1] (8.14.1-2ubuntu2 Ubuntu:26.04/resolute-security [amd64])
+Conf curl (8.14.1-2ubuntu2 Ubuntu:26.04/resolute-security [amd64])

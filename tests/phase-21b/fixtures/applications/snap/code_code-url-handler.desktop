@@ -1,0 +1,8 @@
+[Desktop Entry]
+X-SnapInstanceName=code
+Type=Application
+Name=Code - URL Handler
+Exec=/snap/bin/code --open-url %U
+Icon=/snap/code/current/meta/gui/vscode.png
+Terminal=false
+NoDisplay=true

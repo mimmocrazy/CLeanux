@@ -1,0 +1,4 @@
+Name       Version   Rev    Size    Publisher    Notes
+firefox    153.0-1   8664   270MB   mozilla**    -
+hello      2.10      x1     20kB                 -
+chromium   142.0     3210   180MB   canonical**  classic

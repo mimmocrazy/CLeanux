@@ -1,0 +1,132 @@
+<script lang="ts">
+	import type { InstalledApp, RemovalCheck } from './types';
+	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
+	import { formatBytes } from './format';
+	import { needsRemovalCheck } from './installedApps';
+
+	/**
+	 * The confirmation step before Phase 33 uninstalls anything.
+	 *
+	 * One dialog for all five sources, since the shape of the decision is the same — this
+	 * app is going away — and only the details underneath change: whether authentication is
+	 * needed, whether other applications ride along, and whether configuration is left
+	 * behind. `needsAuthentication` mirrors `PackageCleanupConfirmDialog`'s own derivation:
+	 * true for apt, snap, dnf and pacman (all four go through the privileged helper), true for
+	 * a system Flatpak, false for a user one — `~/.local/share/flatpak` is the user's own
+	 * directory, so removing from it asks for nothing.
+	 *
+	 * Phase 63: apt and dnf also remove whatever depends on the package. `removal` is that full
+	 * list, and Uninstall stays off until it has been worked out and shown. The other sources
+	 * never take anything else along, so they need no check.
+	 */
+	interface Props {
+		app: InstalledApp;
+		removal?: RemovalCheck;
+		onCancel: () => void;
+		onConfirm: () => void;
+	}
+
+	const { app, removal = { status: 'checking' }, onCancel, onConfirm }: Props = $props();
+
+	const summary = $derived(
+		[app.identifier, app.version, app.size_bytes !== null ? formatBytes(app.size_bytes) : null]
+			.filter(Boolean)
+			.join(' · ')
+	);
+
+	const needsAuthentication = $derived(
+		app.source === 'apt' ||
+			app.source === 'snap' ||
+			app.source === 'dnf' ||
+			app.source === 'pacman' ||
+			app.installation === 'system'
+	);
+
+	const needsCheck = $derived(needsRemovalCheck(app));
+	const plan = $derived(needsCheck && removal.status === 'ready' ? removal.plan : null);
+	const others = $derived(plan ? plan.packages.filter((name) => !isTarget(name)) : []);
+	const blocked = $derived(plan?.blocked ?? null);
+	const canUninstall = $derived(!needsCheck || (plan !== null && blocked === null));
+
+	/** apt leaves the native architecture off (`yelp`); dnf's names carry it (`yelp.x86_64`). */
+	function isTarget(name: string): boolean {
+		if (app.source === 'dnf') return name.slice(0, name.lastIndexOf('.')) === app.identifier;
+		return name === app.identifier || name === app.identifier.split(':')[0];
+	}
+</script>
+
+<ConfirmDialogShell title="Uninstall {app.name}?" {summary} {onCancel}>
+	{#if needsCheck && removal.status === 'checking'}
+		<p class="dialog-note" role="status">Checking what else would be removed…</p>
+	{:else if needsCheck && removal.status === 'failed'}
+		<p class="dialog-warning" role="alert">What this would remove could not be worked out, so it cannot be uninstalled from here.</p>
+		<p class="dialog-note">{removal.reason}</p>
+	{:else if blocked}
+		<p class="dialog-warning" role="alert">CLeanux will not uninstall this.</p>
+		<p class="dialog-note">{blocked}</p>
+	{:else}
+		<p class="dialog-warning">This cannot be undone.</p>
+	{/if}
+
+	{#if others.length > 0}
+		<p class="dialog-note">
+			{others.length === 1
+				? '1 other package needs it and goes with it:'
+				: `${others.length} other packages need it and go with it:`}
+		</p>
+		<ul class="dialog-list" aria-label="Packages removed with it">
+			{#each others as name (name)}
+				<li><span class="dialog-name dialog-mono">{name}</span></li>
+			{/each}
+		</ul>
+	{/if}
+
+	{#if app.shares_package_with.length > 0}
+		<p class="dialog-note">
+			This package also backs
+			{app.shares_package_with.length === 1
+				? 'one other application'
+				: `${app.shares_package_with.length} other applications`}, which will be removed
+			along with it:
+		</p>
+		<ul class="dialog-list">
+			{#each app.shares_package_with as name (name)}
+				<li><span class="dialog-name">{name}</span></li>
+			{/each}
+		</ul>
+	{/if}
+
+	{#if app.source === 'apt'}
+		<p class="dialog-note">
+			Configuration files are left behind — see Cleaner → Configs to remove them
+			separately.
+		</p>
+	{:else if app.source === 'snap'}
+		<p class="dialog-note">The snap's data is removed along with it.</p>
+	{:else if app.source === 'dnf'}
+		<p class="dialog-note">
+			Configuration files are left behind — rpm's own `.rpmsave`/`.rpmnew` handling is not
+			covered by this app yet.
+		</p>
+	{:else if app.source === 'pacman'}
+		<p class="dialog-note">
+			Configuration files are left behind — pacman's own `.pacsave`/`.pacnew` handling is
+			not covered by this app yet.
+		</p>
+	{/if}
+
+	{#if needsAuthentication}
+		<p class="dialog-note">You will be asked to authenticate.</p>
+	{:else}
+		<p class="dialog-note">
+			This is in your own home folder, so you will not be asked to authenticate.
+		</p>
+	{/if}
+
+	{#snippet actions()}
+		<button type="button" class="btn btn-secondary" onclick={onCancel}>Cancel</button>
+		<button type="button" class="btn btn-destructive" disabled={!canUninstall} onclick={onConfirm}>
+			{others.length > 0 && !blocked ? `Uninstall ${others.length + 1} packages` : 'Uninstall'}
+		</button>
+	{/snippet}
+</ConfirmDialogShell>

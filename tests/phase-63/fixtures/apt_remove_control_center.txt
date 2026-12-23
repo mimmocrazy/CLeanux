@@ -1,0 +1,36 @@
+NOTE: This is only a simulation!
+      apt-get needs root privileges for real execution.
+      Keep also in mind that locking is deactivated,
+      so don't depend on the relevance to the real current situation!
+Reading package lists...
+Building dependency tree...
+Reading state information...
+Solving dependencies...
+The following packages were automatically installed and are no longer required:
+  cups-pk-helper gir1.2-accountsservice-1.0 gir1.2-gck-2 gir1.2-gcr-4
+  gir1.2-gdm-1.0 gir1.2-geoclue-2.0 gir1.2-gnomeautoar-0.1 gir1.2-gnomebg-4.0
+  gir1.2-gnomebluetooth-3.0 gir1.2-gnomedesktop-3.0 gir1.2-gnomeqr-4.0
+  gir1.2-gweather-4.0 gir1.2-mutter-18 gir1.2-nm-1.0 gir1.2-nma4-1.0
+  gir1.2-polkit-1.0 gir1.2-upowerglib-1.0 gnome-control-center-faces
+  gnome-online-accounts gnome-session-bin gnome-session-common heif-gdk-pixbuf
+  heif-thumbnailer libcolord-gtk4-1t64 libgee-0.8-2
+  libgnome-bluetooth-ui-3.0-13 libgnome-desktop-3-20t64 libgoa-backend-1.0-2
+  libgsound0t64 libgssdp-1.6-0 libgtop-2.0-11 libgtop2-common libgupnp-1.6-0
+  libgupnp-av-1.0-3 libgupnp-dlna-2.0-4 libjxl-gdk-pixbuf libmediaart-2.0-0
+  liboeffis1 librest-1.0-0 librygel-core-2.8-0 librygel-db-2.8-0
+  librygel-renderer-2.8-0 librygel-server-2.8-0 libxcvt0
+  mobile-broadband-provider-info nm-connection-editor power-profiles-daemon
+  python3-cups python3-cupshelpers rygel switcheroo-control
+  system-config-printer-common system-config-printer-udev webp-pixbuf-loader
+  xwayland
+Use 'apt autoremove' to remove them.
+The following packages will be REMOVED:
+  gdm3 gnome-control-center gnome-shell gnome-shell-extension-manager
+  gnome-shell-ubuntu-extensions ubuntu-session
+0 upgraded, 0 newly installed, 6 to remove and 1 not upgraded.
+Remv gdm3 [50.3-0ubuntu0.2]
+Remv ubuntu-session [50.1-0ubuntu0.2]
+Remv gnome-shell-ubuntu-extensions [50.26.04.8ubuntu]
+Remv gnome-shell [50.1-0ubuntu1.5] [gnome-shell-extension-manager:amd64 ]
+Remv gnome-control-center [1:50.3-0ubuntu0.3] [gnome-shell-extension-manager:amd64 ]
+Remv gnome-shell-extension-manager [0.6.5-1]

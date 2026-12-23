@@ -1,0 +1,7 @@
+Last metadata expiration check: 0:10:00 ago on Tue 01 Sep 2026 09:00:00 AM UTC.
+
+firefox.x86_64                                    120.0-1.fc40                    updates
+
+Obsoleting Packages
+old-firefox.x86_64                                119.0-1.fc40                    updates
+     firefox.x86_64 120.0-1.fc40 updates

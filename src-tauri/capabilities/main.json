@@ -1,0 +1,17 @@
+{
+	"$schema": "../gen/schemas/desktop-schema.json",
+	"identifier": "main-capability",
+	"description": "Main window permissions. Deliberately minimal: every permission here is attack surface, and privileged operations do not go through this path but through the polkit helper. set-webview-zoom (Phase 21D) lets the app scale its own webview for the Ctrl +/-/0 shortcuts and grants nothing else: it reads no state, touches no filesystem and cannot address another window. start-resize-dragging (Phase 39B) hands the window manager a resize drag on this window and nothing else — the window draws no decorations, so tao's own 5px hit-test band is the only alternative, and it never fires along an edge the webview covers. start-dragging and internal-toggle-maximize (Phase 40 round 6) are the moving-the-window counterpart: `data-tauri-drag-region` on Titlebar/PageHeader has invoked `plugin:window|start_dragging` on every mousedown and `plugin:window|internal_toggle_maximize` on every double-click since the window went undecorated, and both commands were being silently rejected by the ACL the whole time because neither permission was ever granted — the window could not be moved by dragging at all. Both are window-only mutations: no state read, no filesystem, no reach into another window. tests/phase-39b/Capability.test.ts pins this list exactly, so widening it is a failing test rather than a quiet diff.",
+	"windows": ["main"],
+	"permissions": [
+		"core:default",
+		"core:window:allow-close",
+		"core:window:allow-minimize",
+		"core:window:allow-toggle-maximize",
+		"core:window:allow-is-maximized",
+		"core:window:allow-start-resize-dragging",
+		"core:window:allow-start-dragging",
+		"core:window:allow-internal-toggle-maximize",
+		"core:webview:allow-set-webview-zoom"
+	]
+}
