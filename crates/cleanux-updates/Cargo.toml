@@ -19,6 +19,16 @@ serde.workspace = true
 [dev-dependencies]
 serde_json.workspace = true
 cleanux-protocol = { path = "../cleanux-protocol" }
+# The app's other scans, for the real_scans example below.
+cleanux-cleanup.workspace = true
+cleanux-dnf.workspace = true
+cleanux-docker.workspace = true
+cleanux-dpkg.workspace = true
+cleanux-flatpak.workspace = true
+cleanux-net.workspace = true
+cleanux-pacman.workspace = true
+cleanux-snap.workspace = true
+cleanux-startup.workspace = true
 
 # Tests live in /tests/phase-N/ as the project process requires.
 [[test]]
@@ -65,3 +75,8 @@ path = "../../tests/phase-53/apt_policy_batch.rs"
 [[example]]
 name = "plan_removal"
 path = "../../tests/phase-63/plan_removal.rs"
+
+# Prints every scan of the app, for tests/phase-67/smoke-test-actions.sh and smoke-test-booted.sh.
+[[example]]
+name = "real_scans"
+path = "../../tests/phase-67/real_scans.rs"

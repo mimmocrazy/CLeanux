@@ -101,7 +101,7 @@ jobs:
     name: Install in clean systems
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -129,12 +129,18 @@ jobs:
       - name: Installer, upgrade and removal
         run: bash tests/phase-65/smoke-test-installers.sh release
 
+      # For the app's own scans, which the next two steps compare with the real system.
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
       # Every privileged action, against the real apt, dnf, pacman, Flatpak, snapd, systemd, Docker.
       - name: Actions on real package managers
         run: bash tests/phase-67/smoke-test-actions.sh release
 
       - name: Actions on a booted system
-        run: sudo CLEANUX_QA_GUEST=1 bash tests/phase-67/smoke-test-booted.sh release/cleanux-helper
+        run: |
+          sudo CLEANUX_QA_GUEST=1 bash tests/phase-67/smoke-test-booted.sh \
+            release/cleanux-helper "$(bash tests/phase-67/build-probe.sh)"
 
   draft:
     name: Prepare the draft

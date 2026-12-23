@@ -69,3 +69,11 @@ path = "../../tests/phase-63/uninstall_protocol.rs"
 [[test]]
 name = "phase49_pacman_protocol"
 path = "../../tests/phase-49/pacman_protocol.rs"
+
+[[test]]
+name = "phase67_actions_are_exercised"
+path = "../../tests/phase-67/actions_are_exercised.rs"
+
+[[test]]
+name = "phase67_fixed_language"
+path = "../../tests/phase-67/fixed_language.rs"
