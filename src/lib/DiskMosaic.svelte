@@ -328,8 +328,16 @@
 		ctx.clip();
 		paint(outer, { box: world, gap: GAP, radius: RADIUS, alpha: 1, text: 1 - smooth(z, 0.04, 0.35) });
 		if (door) {
+			const room = place(at, world, GAP * (1 - z));
+			// The tile being opened gives way to the background, or its colour would show between and
+			// through the new ones and vanish at the end.
+			ctx.globalAlpha = smooth(z, 0.12, 0.5);
+			ctx.fillStyle = css(palette.bg);
+			shape(room, PART_RADIUS);
+			ctx.fill();
+			ctx.globalAlpha = 1;
 			paint(inner, {
-				box: place(at, world, GAP * (1 - z)),
+				box: room,
 				gap: mix(PART_GAP, GAP, z),
 				radius: mix(PART_RADIUS, RADIUS, z),
 				alpha: smooth(z, 0, 0.3),
