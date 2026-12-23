@@ -246,8 +246,9 @@ pub fn parse_ref_sizes(output: &str) -> Vec<(String, u64)> {
 ///
 /// Flatpak uses SI units via `GLib`'s `g_format_size`, so `kB` is 1000 bytes, not 1024.
 fn parse_human_size(text: &str) -> Option<u64> {
-    let (number, unit) = text.split_once(' ')?;
-    let value: f64 = number.parse().ok()?;
+    // Any white space: recent versions separate the two with a no-break space.
+    let (number, unit) = text.split_once(char::is_whitespace)?;
+    let value: f64 = number.replace(',', ".").parse().ok()?;
     let multiplier: f64 = match unit {
         "bytes" | "byte" | "B" => 1.0,
         "kB" => 1_000.0,
@@ -432,6 +433,7 @@ pub fn preview_unused(installation: Installation) -> Result<Vec<UnusedRef>, Stri
     let output = Command::new(FLATPAK_BINARY)
         .args(["uninstall", "--unused", installation.flag()])
         .stdin(std::process::Stdio::null())
+        .env("LC_ALL", "C")
         .output()
         .map_err(|error| format!("cannot run {FLATPAK_BINARY}: {error}"))?;
 
@@ -497,6 +499,7 @@ pub fn uninstall_unused_user() -> Result<String, String> {
 fn run_flatpak(args: &[&str]) -> Result<String, String> {
     let output = Command::new(FLATPAK_BINARY)
         .args(args)
+        .env("LC_ALL", "C")
         .output()
         .map_err(|error| format!("cannot run {FLATPAK_BINARY}: {error}"))?;
 

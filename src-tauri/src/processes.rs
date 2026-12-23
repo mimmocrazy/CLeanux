@@ -253,6 +253,7 @@ fn current_icon_theme() -> Option<String> {
     let output = with_timeout(GSETTINGS_TIMEOUT, || {
         std::process::Command::new(GSETTINGS_BINARY)
             .args(["get", "org.gnome.desktop.interface", "icon-theme"])
+            .env("LC_ALL", "C")
             .output()
     })?
     .ok()?;

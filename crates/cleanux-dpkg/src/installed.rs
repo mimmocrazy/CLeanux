@@ -165,6 +165,7 @@ fn run_dpkg_search(paths: &[PathBuf]) -> String {
     Command::new(DPKG_BINARY)
         .arg("-S")
         .args(paths)
+        .env("LC_ALL", "C")
         .output()
         .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
         .unwrap_or_default()
@@ -180,6 +181,7 @@ fn run_dpkg_query(names: &[String]) -> String {
         .arg("-W")
         .arg(format!("-f{DPKG_QUERY_FORMAT}"))
         .args(names)
+        .env("LC_ALL", "C")
         .output()
         .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
         .unwrap_or_default()
@@ -189,6 +191,7 @@ fn run_dpkg_query(names: &[String]) -> String {
 fn run_apt_mark_showmanual() -> String {
     Command::new(APT_MARK_BINARY)
         .arg("showmanual")
+        .env("LC_ALL", "C")
         .output()
         .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
         .unwrap_or_default()

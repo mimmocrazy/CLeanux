@@ -176,6 +176,7 @@ fn docker_service_load_state() -> Option<String> {
             "--",
             "docker.service",
         ])
+        .env("LC_ALL", "C")
         .output()
         .ok()?;
     if !output.status.success() {

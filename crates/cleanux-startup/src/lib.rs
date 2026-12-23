@@ -855,7 +855,11 @@ fn attach_timings(units: &mut [Unit], scope: Scope) {
     args.push("blame");
     args.push("--no-pager");
 
-    let Ok(output) = Command::new(SYSTEMD_ANALYZE_BINARY).args(&args).output() else {
+    let Ok(output) = Command::new(SYSTEMD_ANALYZE_BINARY)
+        .args(&args)
+        .env("LC_ALL", "C")
+        .output()
+    else {
         return;
     };
     if !output.status.success() {
@@ -884,6 +888,7 @@ pub fn set_user_unit_enabled(id: &str, enabled: bool) -> Result<(), String> {
         .arg("--user")
         .arg(verb)
         .arg(id)
+        .env("LC_ALL", "C")
         .output()
         .map_err(|e| format!("cannot run {SYSTEMCTL_BINARY}: {e}"))?;
 
@@ -899,6 +904,7 @@ pub fn set_user_unit_enabled(id: &str, enabled: bool) -> Result<(), String> {
 fn run_systemctl(args: &[&str]) -> Result<String, String> {
     let output = Command::new(SYSTEMCTL_BINARY)
         .args(args)
+        .env("LC_ALL", "C")
         .output()
         .map_err(|e| format!("cannot run {SYSTEMCTL_BINARY}: {e}"))?;
 
