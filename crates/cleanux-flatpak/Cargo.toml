@@ -18,6 +18,10 @@ serde.workspace = true
 
 # Tests live in /tests/phase-N/ as the project process requires.
 [[test]]
+name = "phase67_flatpak_piped"
+path = "../../tests/phase-67/flatpak_piped.rs"
+
+[[test]]
 name = "phase4_flatpak_parse"
 path = "../../tests/phase-4/flatpak_parse.rs"
 

@@ -110,6 +110,9 @@ pub struct FlatpakReport {
 ///     1. [-] org.freedesktop.Platform.GL.default  25.08      r
 ///    ```
 ///
+///    Read through a pipe, as here, it has no header, tabs between the columns, and the
+///    `[-]` column blank until flatpak starts working on the row.
+///
 /// 2. A **plain ref list**, tab-separated, as `flatpak list --columns=ref` produces:
 ///    `org.freedesktop.Sdk/x86_64/25.08`.
 ///
@@ -139,31 +142,32 @@ pub fn parse_unused_refs(output: &str, installation: Installation) -> Vec<Unused
     refs
 }
 
-/// One numbered row of a flatpak transaction table, e.g. ` 1. [-] org.kde.Platform  5.15  r`.
+/// One numbered row of a flatpak transaction table, e.g. ` 1. [-] org.kde.Platform  5.15  r`,
+/// with or without the `[-]`.
 fn parse_transaction_row(line: &str, installation: Installation) -> Option<UnusedRef> {
     let fields: Vec<&str> = line.split_whitespace().collect();
-    // Shortest accepted row: "1.", "[-]", id. Branch and Op may be absent in narrow output.
-    if fields.len() < 3 {
-        return None;
-    }
     // The row index: digits followed by a dot. This is what distinguishes a transaction row
     // from a header or a stray line of prose.
-    let index = fields[0].strip_suffix('.')?;
+    let index = fields.first()?.strip_suffix('.')?;
     if index.is_empty() || !index.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    // The operation marker flatpak draws in the second column.
-    if !fields[1].starts_with('[') {
-        return None;
-    }
+    // The operation marker flatpak draws in the second column, once it has something to say.
+    let columns = &fields[1..];
+    let columns = match columns.first() {
+        Some(marker) if marker.starts_with('[') => &columns[1..],
+        // Without it, what tells a row from a sentence is the operation at the end: `r`, removal.
+        _ if columns.last() == Some(&"r") => columns,
+        _ => return None,
+    };
 
-    let id = fields[2];
+    let id = *columns.first()?;
     if !is_plausible_ref_id(id) {
         return None;
     }
     // The branch column, when present. The last field is the Op letter, so a branch only
     // exists if there is something between the id and it.
-    let branch = if fields.len() >= 5 { fields[3] } else { "" };
+    let branch = if columns.len() >= 3 { columns[1] } else { "" };
 
     Some(UnusedRef {
         id: id.to_string(),
