@@ -246,15 +246,15 @@ fn upgrade_touches_the_kernel(upgraded: &[String]) -> bool {
     })
 }
 
-/// The `upgrade [-- names…]` tail shared by both the `--assumeno` preview and the real run —
+/// The `upgrade [names…]` tail shared by both the `--assumeno` preview and the real run —
 /// assembled once so what the tests can assert about the argv is the argv that actually runs,
 /// same reasoning as apt's `upgrade_arguments`.
 fn dnf_upgrade_tail(names: Option<&[String]>) -> Vec<String> {
     let mut tail = vec!["upgrade".to_string()];
     if let Some(names) = names {
-        // Everything after this is a package name, never an option, however it is spelled —
-        // belt and braces beside the charset check the names already passed.
-        tail.push("--".to_string());
+        // No `--` in front: some dnf5 versions refuse it as an unknown argument. A name cannot be
+        // read as an option because `validate_rpm_package_selector`, which each one has passed,
+        // wants a letter or a digit first.
         tail.extend(names.iter().cloned());
     }
     tail
@@ -574,12 +574,14 @@ pub(crate) fn uninstall_dnf_package(selector: &str, confirmed: &[String]) -> Res
 ///
 /// dnf sweeps now-unused dependencies on every removal by default. That is switched off, so what
 /// goes is the package and what cannot work without it.
-fn dnf_removal_arguments<'a>(answer: &'a str, name: &'a str) -> [&'a str; 5] {
+///
+/// No `--` before the name, for the reason given in [`dnf_upgrade_tail`]. The name is rpm's, but
+/// [`dnf_removal_verdict`] lets it through only when it equals the validated selector.
+fn dnf_removal_arguments<'a>(answer: &'a str, name: &'a str) -> [&'a str; 4] {
     [
         "remove",
         answer,
         "--setopt=clean_requirements_on_remove=False",
-        "--",
         name,
     ]
 }

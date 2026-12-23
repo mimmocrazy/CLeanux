@@ -98,5 +98,5 @@ fn the_preview_and_the_real_run_differ_only_in_the_answer() {
     let real = dnf_removal_arguments("-y", "yelp");
     assert_eq!((preview[1], real[1]), ("--assumeno", "-y"));
     assert_eq!((preview[0], &preview[2..]), (real[0], &real[2..]));
-    assert_eq!(real[3..], ["--", "yelp"]);
+    assert_eq!(real[3..], ["yelp"]);
 }

@@ -200,13 +200,12 @@ fn dnf_upgrade_tail_without_names() {
 }
 
 #[test]
-fn dnf_upgrade_tail_with_names_uses_double_dash() {
+fn dnf_upgrade_tail_puts_the_names_right_after_the_verb() {
     let names = vec!["firefox".to_string(), "vim".to_string()];
     assert_eq!(
         dnf_upgrade_tail(Some(&names)),
         vec![
             "upgrade".to_string(),
-            "--".to_string(),
             "firefox".to_string(),
             "vim".to_string(),
         ]

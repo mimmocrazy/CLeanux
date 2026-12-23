@@ -101,7 +101,7 @@ jobs:
     name: Install in clean systems
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -128,6 +128,13 @@ jobs:
 
       - name: Installer, upgrade and removal
         run: bash tests/phase-65/smoke-test-installers.sh release
+
+      # Every privileged action, against the real apt, dnf, pacman, Flatpak, snapd, systemd, Docker.
+      - name: Actions on real package managers
+        run: bash tests/phase-67/smoke-test-actions.sh release
+
+      - name: Actions on a booted system
+        run: sudo CLEANUX_QA_GUEST=1 bash tests/phase-67/smoke-test-booted.sh release/cleanux-helper
 
   draft:
     name: Prepare the draft
