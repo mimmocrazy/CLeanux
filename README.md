@@ -36,26 +36,43 @@ CLeanux is an open-source system manager and cleaner built on zero trust and com
 
 One window, seven sections. Every large coloured shape is something on your computer, drawn to scale from a measured figure.
 
-- **Home**: what fills the disk, what can be freed, pending updates, and live CPU, memory, disk and network.
-- **Applications**: running processes grouped by application, installed applications by size, login apps, and services.
-- **Disk usage**: where the space went, folder by folder, including what could not be measured.
-- **Cleaner**: caches, Trash, package downloads, orphaned configuration, old Snap revisions, unused Flatpak runtimes, large files, and forgotten build folders such as `node_modules`, `target` and `.venv`.
-- **Updates**: APT, DNF, Pacman, Snap and Flatpak in one place, with the reason when a package is held back or still rolling out.
-- **Ports**: which programs are listening, and which of them can be reached from outside this computer.
-- **Docker**: containers by memory or CPU, live logs, stacks, and the space that images and volumes can give back.
+**Home**, above, shows what fills the disk, what can be freed, pending updates, and live CPU, memory, disk and network.
 
-<p>
-<img src="assets/screenshots/disk-light.webp" alt="Disk usage: a mosaic of folders, each tile as large as its size" width="49%">
-<img src="assets/screenshots/running-light.webp" alt="Running applications: memory over the last two minutes, one band per application" width="49%">
-</p>
-<p>
-<img src="assets/screenshots/cleaner-light.webp" alt="Cleaner: every item with its path, its size and what happens after it is deleted" width="49%">
-<img src="assets/screenshots/ports-light.webp" alt="Ports: which program holds each port, and whether it can be reached from outside" width="49%">
-</p>
-<p>
-<img src="assets/screenshots/docker-light.webp" alt="Docker: containers sized by the memory they use" width="49%">
-<img src="assets/screenshots/updates-light.webp" alt="Updates: ready to install, being rolled out, and held back" width="49%">
-</p>
+### Applications
+
+Running processes grouped by application, installed applications by size, login apps, and services.
+
+<img src="assets/screenshots/running-light.webp" alt="Running applications: memory over the last two minutes, one band per application">
+
+### Disk usage
+
+Where the space went, folder by folder, including what could not be measured.
+
+<img src="assets/screenshots/disk-light.webp" alt="Disk usage: a mosaic of folders, each tile as large as its size">
+
+### Cleaner
+
+Caches, Trash, package downloads, orphaned configuration, old Snap revisions, unused Flatpak runtimes, large files, and forgotten build folders such as `node_modules`, `target` and `.venv`.
+
+<img src="assets/screenshots/cleaner-light.webp" alt="Cleaner: every item with its path, its size and what happens after it is deleted">
+
+### Updates
+
+APT, DNF, Pacman, Snap and Flatpak in one place, with the reason when a package is held back or still rolling out.
+
+<img src="assets/screenshots/updates-light.webp" alt="Updates: ready to install, being rolled out, and held back">
+
+### Ports
+
+Which programs are listening, and which of them can be reached from outside this computer.
+
+<img src="assets/screenshots/ports-light.webp" alt="Ports: which program holds each port, and whether it can be reached from outside">
+
+### Docker
+
+Containers by memory or CPU, live logs, stacks, and the space that images and volumes can give back.
+
+<img src="assets/screenshots/docker-light.webp" alt="Docker: containers sized by the memory they use">
 
 ## Why CLeanux
 
