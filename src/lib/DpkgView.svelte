@@ -52,6 +52,10 @@
 	let expanded = $state(new Set<string>());
 
 	const list = $derived(packages ?? []);
+	$effect(() => {
+		// Not while the list is being read for the first time: there is nothing to compare with yet.
+		if (packages !== null) selection.keepOnly('all', list);
+	});
 	const selectedPackages = $derived(list.filter((p) => selected.has(p.selector)));
 	const selectedBytes = $derived(selection.selectedTotal('all', list));
 	const totalBytes = $derived(selection.total(list));

@@ -42,6 +42,10 @@
 	const selected = $derived(selection.sets.all);
 
 	const list = $derived(updates ?? []);
+	$effect(() => {
+		// Not while the list is being read for the first time: there is nothing to compare with yet.
+		if (updates !== null) selection.keepOnly('all', list);
+	});
 
 	function toggle(name: string) {
 		selection.toggle('all', name);

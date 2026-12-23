@@ -81,6 +81,20 @@ export class KeyedSelection<K extends string, Item> {
 			.reduce((sum, item) => sum + this.sizeOf(item), 0);
 	}
 
+	/**
+	 * Forgets every id under `key` that `items` no longer holds.
+	 *
+	 * A list is read again after each action, and what was upgraded or removed is gone from it.
+	 * Its tick must go too: the bar would count a row nobody can see, and a package that comes
+	 * back weeks later with another update would come back already chosen.
+	 */
+	keepOnly(key: K, items: Item[]): void {
+		const current = this.sets[key];
+		if (current.size === 0) return;
+		const kept = new Set(items.map(this.idOf).filter((id) => current.has(id)));
+		if (kept.size < current.size) this.sets = { ...this.sets, [key]: kept };
+	}
+
 	/** Empties `key`'s selection — after its items are deleted, or when a scan starts over. */
 	clear(key: K): void {
 		this.sets = { ...this.sets, [key]: new Set() };

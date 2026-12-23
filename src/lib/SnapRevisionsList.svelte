@@ -51,6 +51,10 @@
 	const selected = $derived(selection.sets.all);
 
 	const list = $derived(revisions ?? []);
+	$effect(() => {
+		// Not while the list is being read for the first time: there is nothing to compare with yet.
+		if (revisions !== null) selection.keepOnly('all', list);
+	});
 	const selectedRevisions = $derived(list.filter((r) => selected.has(r.selector)));
 	const selectedBytes = $derived(selection.selectedTotal('all', list));
 	const largest = $derived(Math.max(1, ...list.map((r) => r.size_bytes)));
