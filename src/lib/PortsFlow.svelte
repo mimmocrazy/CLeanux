@@ -452,5 +452,8 @@
 		display: block;
 		width: 100%;
 		height: 100%;
+		/* A layer of its own: when the picture gets shorter, WebKitGTK leaves the last row of the
+		   taller one on the page. */
+		will-change: transform;
 	}
 </style>

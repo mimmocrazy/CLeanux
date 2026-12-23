@@ -13,7 +13,7 @@
 use std::fmt::Write as _;
 use std::io::Write;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 
 use cleanux_protocol::{Action, ActionResult, Request, Response, Signal, MAX_DELETE_PATHS};
 
@@ -27,6 +27,25 @@ use crate::helper_version;
 /// `/usr/bin/pkexec` is where polkit installs it on Debian and every distribution downstream of
 /// it — the only base this app targets.
 const PKEXEC_BINARY: &str = "/usr/bin/pkexec";
+
+/// Starts `helper_path` through `pkexec`, ready to be sent one request.
+///
+/// Note what is *not* here: no shell, no arguments assembled from data. pkexec itself is resolved
+/// by absolute path rather than `$PATH`, and receives one fixed helper path; everything variable
+/// travels on stdin as JSON the helper parses into a closed enum.
+///
+/// stderr is left alone on purpose. The helper writes its audit trail there, one line for the
+/// action and one for the outcome, and an app opened from the menu has its stderr collected by the
+/// journal. Capturing it here would be the end of that trail: `pkexec` records who ran the helper,
+/// and only the helper records what for.
+fn start(pkexec: &str, helper_path: &str) -> std::io::Result<Child> {
+    Command::new(pkexec)
+        .arg(helper_path)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit())
+        .spawn()
+}
 
 /// Sends one action to the helper via `pkexec` and returns its result.
 ///
@@ -44,19 +63,11 @@ fn call_helper(helper_path: &str, action: Action, cancelled: &str) -> Result<Act
 
     let payload = serde_json::to_string(&Request::new(action)).map_err(|e| e.to_string())?;
 
-    // Note what is *not* here: no shell, no arguments assembled from data. pkexec itself is
-    // resolved by absolute path rather than `$PATH`, and receives one fixed helper path;
-    // everything variable travels on stdin as JSON the helper parses into a closed enum.
-    let mut child = Command::new(PKEXEC_BINARY)
-        .arg(helper_path)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("could not run pkexec: {e}"))?;
+    let mut child =
+        start(PKEXEC_BINARY, helper_path).map_err(|e| format!("could not run pkexec: {e}"))?;
 
-    // The request is written from its own thread, and this side reads stdout and stderr while
-    // that happens. Writing inline would couple two pipes: a request large enough to fill the
+    // The request is written from its own thread, and this side reads stdout while that
+    // happens. Writing inline would couple two pipes: a request large enough to fill the
     // kernel's stdin buffer would block here, and if the helper had meanwhile filled its own
     // stdout buffer neither side could move. Today's helper drains stdin before it answers, so
     // the deadlock is not reachable — but that is a property of the other binary's ordering,
@@ -918,3 +929,7 @@ mod helper_batches;
 #[cfg(test)]
 #[path = "../../tests/phase-65/helper_version.rs"]
 mod helper_version_tests;
+
+#[cfg(test)]
+#[path = "../../tests/phase-67/helper_audit.rs"]
+mod helper_audit;

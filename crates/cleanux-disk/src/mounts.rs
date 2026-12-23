@@ -63,7 +63,8 @@ pub struct MountEntry {
 }
 
 /// Filesystem types that hold no disk space a user could reclaim: kernel interfaces, RAM-backed
-/// mounts, and the read-only squashfs images snap mounts for every installed revision.
+/// mounts, and read-only images: the squashfs ones snap mounts for every installed revision, and
+/// the ISO of a disc or an installer, which is full by construction.
 ///
 /// A blocklist rather than an allowlist, deliberately: a filesystem type nobody thought of
 /// should show up and be questioned, not silently vanish from the user's disk picture.
@@ -82,6 +83,7 @@ const PSEUDO_FILESYSTEMS: &[&str] = &[
     "fuse.portal",
     "fusectl",
     "hugetlbfs",
+    "iso9660",
     "mqueue",
     "nsfs",
     "overlay",
@@ -133,6 +135,12 @@ where
                 available_bytes,
                 used_bytes: total_bytes.saturating_sub(free_bytes),
             });
+
+            // Zero bytes in all is a kernel interface the list above does not know (SELinux's, on
+            // Fedora), not a disk with nothing left on it.
+            if capacity.as_ref().is_some_and(|c| c.total_bytes == 0) {
+                continue;
+            }
 
             // A bind mount, or the same device mounted twice, is the same space: showing it twice
             // would let a user add up their disks and get an answer larger than their machine.
@@ -231,8 +239,21 @@ pub fn real_filesystems(entries: &[MountEntry]) -> Vec<MountEntry> {
         .iter()
         .filter(|entry| !PSEUDO_FILESYSTEMS.contains(&entry.fs_type.as_str()))
         .filter(|entry| !entry.mount_point.starts_with("/snap"))
+        .filter(|entry| !is_appimage(entry))
         .cloned()
         .collect()
+}
+
+/// Whether this is a running AppImage's own image, CLeanux's included when it is installed as one.
+///
+/// Its type is `fuse.` plus whatever the file is called, so no list of types can name it. What
+/// the AppImage runtime does fix is the directory it mounts on: `.mount_` and a random suffix.
+fn is_appimage(entry: &MountEntry) -> bool {
+    entry.fs_type.starts_with("fuse.")
+        && entry
+            .mount_point
+            .file_name()
+            .is_some_and(|name| name.to_string_lossy().starts_with(".mount_"))
 }
 
 /// `(total, available to this user, free)` for the filesystem holding `mount_point`, or `None`

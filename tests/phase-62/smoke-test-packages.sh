@@ -10,7 +10,7 @@ sha256sum -c SHA256SUMS
 source /etc/os-release
 helper=/usr/libexec/cleanux/cleanux-helper
 policy=/usr/share/polkit-1/actions/org.cleanux.helper.policy
-desktop=/usr/share/applications/CLeanux.desktop
+desktop=/usr/share/applications/CLeanux.desktop # cleanux.desktop in the RPM
 action=org.cleanux.helper.execute
 ping='{"protocol_version":2,"action":"ping","echo":"package-check"}'
 case "$ID" in
@@ -24,7 +24,9 @@ case "$ID" in
     fedora)
         dnf -y install ./*.rpm dbus-daemon desktop-file-utils diffutils
         package=$(rpm -qf --qf '%{NAME}' "$helper")
+        [[ $package == cleanux ]]
         rpm -V "$package"
+        desktop=/usr/share/applications/cleanux.desktop
         ;;
     *) exit 1 ;;
 esac
@@ -34,6 +36,7 @@ test "$(stat -c '%u:%g:%a' /usr/bin/cleanux)" = 0:0:755
 cmp cleanux-helper "$helper"
 cmp org.cleanux.helper.policy "$policy"
 desktop-file-validate "$desktop"
+grep -Fxq Name=CLeanux "$desktop"
 ldd /usr/bin/cleanux > links.txt
 if grep 'not found' links.txt; then exit 1; fi
 command -v pkexec
