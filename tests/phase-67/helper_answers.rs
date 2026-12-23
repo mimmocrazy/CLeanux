@@ -75,3 +75,39 @@ fn a_helper_that_dies_is_not_a_cancelled_prompt() {
         assert!(reason.contains("may have been done"), "{reason}");
     }
 }
+
+#[test]
+fn a_script_that_failed_is_named() {
+    // Fedora 44 and Ubuntu 24.04, upgrading a package whose script ends with an error.
+    let dnf = "dnf failed: Updating and loading repositories:
+Repositories loaded.
+[1/3] Verify package files              100% |   0.0   B/s |   1.0   B |  00m00s
+[2/3] Prepare transaction               100% |  50.0   B/s |   2.0   B |  00m00s
+[3/3] Upgrading qa-dep-0:2-1.noarch     100% |   0.0   B/s | 124.0   B |  00m00s
+>>> Running %pre scriptlet: qa-dep-0:2-1.noarch
+>>> [RPM] %prein(qa-dep-2-1.noarch) scriptlet failed, exit status 3
+Transaction failed: Rpm transaction failed.";
+    let shown = readable(dnf);
+    assert!(shown.contains("scriptlet failed, exit status 3"), "{shown}");
+    assert!(!shown.contains("Running %pre"), "{shown}");
+
+    let apt =
+        "apt-get failed: debconf: delaying package configuration, since apt-utils is not installed
+E: Sub-process /usr/bin/dpkg returned an error code (1)
+dpkg: error processing package qa-lock (--configure):
+ installed qa-lock package post-installation script subprocess returned error exit status 3";
+    assert_eq!(readable(apt), apt);
+}
+
+#[test]
+fn an_upgrade_that_cannot_be_installed_says_why() {
+    let shown = readable(
+        "dnf could not work out what to do: Updating and loading repositories:
+Repositories loaded.
+Problem: cannot install the best update candidate for package qa-bad-1-1.noarch
+  - nothing provides nothing-like-this needed by qa-bad-2-1.noarch from qa",
+    );
+    assert!(shown.starts_with("dnf could not work out what to do: "));
+    assert!(shown.contains("nothing provides"), "{shown}");
+    assert!(!shown.contains("loaded"), "{shown}");
+}

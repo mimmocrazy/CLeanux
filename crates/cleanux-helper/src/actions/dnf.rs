@@ -27,6 +27,10 @@ mod helper_dnf_removal;
 #[path = "../../../../tests/phase-67/helper_dnf_sources.rs"]
 mod helper_dnf_sources;
 
+#[cfg(test)]
+#[path = "../../../../tests/phase-67/helper_dnf_answers.rs"]
+mod helper_dnf_answers;
+
 /// The environment every dnf/rpm command runs in.
 ///
 /// `LC_ALL=C` so the output this binary parses is not translated out from under it. No
@@ -39,6 +43,19 @@ fn dnf_command(binary: &str) -> std::process::Command {
         .env("LC_ALL", "C")
         .env("PATH", "/usr/sbin:/usr/bin:/sbin:/bin");
     command
+}
+
+/// Whether dnf stopped because another program holds the lock of the packages, which it takes
+/// before it changes anything. Most of the time dnf waits instead.
+///
+/// Only the sentences of dnf5 and of rpm count. The word alone also appears in a failed download
+/// of `libblockdev`.
+fn dnf_lock_is_held(stderr: &str) -> bool {
+    stderr.lines().any(|line| {
+        line.contains("Failed to obtain rpm transaction lock")
+            || (line.contains("can't create transaction lock on ")
+                && line.contains("temporarily unavailable"))
+    })
 }
 
 /// Refreshes dnf's repository metadata. Downloads metadata; installs nothing.
@@ -64,7 +81,7 @@ pub(crate) fn refresh_dnf_index() -> Response {
 
     if !output.status.success() {
         let detail = stderr.trim();
-        let reason = if detail.contains("lock") {
+        let reason = if dnf_lock_is_held(detail) {
             format!(
                 "another package operation is in progress, so the index was not refreshed: {detail}"
             )
@@ -241,6 +258,33 @@ fn dnf_transaction_upgrades(text: &str) -> Vec<String> {
     names
 }
 
+/// Whether the preview says what would be done, even if that is nothing.
+///
+/// A preview with packages in it counts, whatever its status: declining one exits non-zero. One
+/// without packages counts only when dnf was content with it. An upgrade that cannot be installed
+/// also ends in "Nothing to do." and exit 0, with the reason under `Problem`.
+fn dnf_preview_is_an_answer(success: bool, stdout: &str, stderr: &str) -> bool {
+    let proposes = !dnf_transaction_upgrades(stdout).is_empty()
+        || !dnf_transaction_removals(stdout).is_empty();
+    proposes
+        || (success
+            && !stdout.trim().is_empty()
+            && !stdout
+                .lines()
+                .chain(stderr.lines())
+                .any(|line| line.trim_start().starts_with("Problem")))
+}
+
+/// The names asked for that dnf's plan does not install. dnf also reads a name as something a
+/// package provides, and leaves out the ones it cannot upgrade.
+fn missing_from_dnf_plan(names: &[String], planned: &[String]) -> Vec<String> {
+    names
+        .iter()
+        .filter(|name| !planned.contains(name))
+        .cloned()
+        .collect()
+}
+
 /// How the removal refusal is phrased — the dnf-side mirror of
 /// [`crate::actions::apt::removal_refusal`].
 fn dnf_removal_refusal(removals: &[String]) -> String {
@@ -294,9 +338,7 @@ fn dnf_upgrade_tail(names: Option<&[String]>) -> Vec<String> {
 /// and reads dnf's own answer. `--assumeno` computes the full transaction and then declines
 /// it — a non-zero exit here is the *expected*, successful-preview outcome, not a failure,
 /// which inverts the "non-zero = failure" assumption every other function in this file makes.
-/// The only real failure this step can report is dnf never getting far enough to propose a
-/// transaction at all (no network, a held lock, unresolvable dependencies), which shows up as
-/// empty stdout rather than a printed transaction.
+/// What is a failure here is decided by [`dnf_preview_is_an_answer`].
 ///
 /// If dnf says anything would be removed or erased, the whole transaction is refused. As with
 /// apt, note what makes this trustworthy: the preview is not the one the app showed the user —
@@ -328,10 +370,10 @@ pub(crate) fn upgrade_dnf(names: Option<Vec<String>>) -> Response {
     let simulation = match simulation_output {
         Ok(output) => {
             let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
-            if stdout.trim().is_empty() {
-                let stderr = String::from_utf8_lossy(&output.stderr);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            if !dnf_preview_is_an_answer(output.status.success(), &stdout, &stderr) {
                 let detail = stderr.trim();
-                let reason = if detail.contains("lock") {
+                let reason = if dnf_lock_is_held(detail) {
                     format!(
                         "another package operation is in progress, so nothing was upgraded: {detail}"
                     )
@@ -376,6 +418,17 @@ pub(crate) fn upgrade_dnf(names: Option<Vec<String>>) -> Response {
         };
     }
 
+    let missing = missing_from_dnf_plan(names.as_deref().unwrap_or_default(), &planned);
+    if !missing.is_empty() {
+        let reason = format!(
+            "dnf has no upgrade to install for {}: nothing was changed. Refresh the list and \
+             choose again",
+            missing.join(", ")
+        );
+        crate::audit(&format!("REFUSED upgrade: {reason}"));
+        return Response::Rejected { reason };
+    }
+
     for package in &planned {
         crate::audit(&format!("UPGRADING {package}"));
     }
@@ -397,7 +450,7 @@ pub(crate) fn upgrade_dnf(names: Option<Vec<String>>) -> Response {
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         let detail = stderr.trim();
-        let reason = if detail.contains("lock") {
+        let reason = if dnf_lock_is_held(detail) {
             format!("another package operation is in progress, so nothing was upgraded: {detail}")
         } else if detail.is_empty() {
             format!("dnf exited with status {}", output.status)
@@ -575,7 +628,7 @@ pub(crate) fn uninstall_dnf_package(selector: &str, confirmed: &[String]) -> Res
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         let detail = stderr.trim();
-        let reason = if detail.contains("lock") {
+        let reason = if dnf_lock_is_held(detail) {
             format!("another package operation is in progress, so nothing was removed: {detail}")
         } else if detail.is_empty() {
             format!("dnf exited with status {}", output.status)

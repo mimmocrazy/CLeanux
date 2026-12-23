@@ -64,6 +64,8 @@ refuse() {
 	else
 		fail "$1: wanted a refusal with '$3', got ${answer:0:400}"
 	fi
+	# "Busy" is said only of a package manager that is.
+	[[ "$3" == 'in progress' || "$answer" != *'in progress'* ]] || fail "$1: called busy"
 }
 # expect NAME COMMAND...: the state of the system, asked to the package manager itself.
 expect() {
@@ -118,6 +120,19 @@ ubuntu | debian)
 		[[ "$ID" != ubuntu ]] || add language-pack-it
 	}
 	translated() { has Installato env "${italian[@]}" apt-cache policy bash; }
+	# local_source DIR: a source with the packages in DIR.
+	local_source() {
+		local deb
+		for deb in "$1"/*.deb; do
+			dpkg-deb -f "$deb"
+			printf 'Filename: ./%s\nSize: %s\nSHA256: %s\n\n' "${deb##*/}" "$(stat -c %s "$deb")" \
+				"$(sha256sum "$deb" | cut -d' ' -f1)"
+		done >"$1/Packages"
+		printf 'Origin: qa\nDate: %s\nSHA256:\n %s %s Packages\n' "$(LC_ALL=C date -Ru)" \
+			"$(sha256sum "$1/Packages" | cut -d' ' -f1)" "$(stat -c %s "$1/Packages")" >"$1/Release"
+		chmod -R a+rX "$1"
+		echo "deb [trusted=yes] file:$1 ./" >"/etc/apt/sources.list.d/${1##*/}.list"
+	}
 	# An upgrade that also changes a settings file the user has edited.
 	own_upgrade() {
 		local version dir=/tmp/deb/cleanux-qa
@@ -130,16 +145,25 @@ ubuntu | debian)
 		done
 		dpkg -i /tmp/apt/qa_1.deb
 		echo 'mine' >/etc/cleanux-qa.conf
-		{
-			dpkg-deb -f /tmp/apt/qa_2.deb
-			printf 'Filename: ./qa_2.deb\nSize: %s\nSHA256: %s\n' "$(stat -c %s /tmp/apt/qa_2.deb)" \
-				"$(sha256sum /tmp/apt/qa_2.deb | cut -d' ' -f1)"
-		} >/tmp/apt/Packages
-		printf 'Origin: qa\nDate: %s\nSHA256:\n %s %s Packages\n' "$(LC_ALL=C date -Ru)" \
-			"$(sha256sum /tmp/apt/Packages | cut -d' ' -f1)" \
-			"$(stat -c %s /tmp/apt/Packages)" >/tmp/apt/Release
-		chmod -R a+rX /tmp/apt
-		echo 'deb [trusted=yes] file:/tmp/apt ./' >/etc/apt/sources.list.d/qa.list
+		/bin/rm /tmp/apt/qa_1.deb
+		local_source /tmp/apt
+	}
+	# Upgrades that fail: a script, and a download. The names hold the word "lock".
+	bad_upgrades() {
+		local name version dir
+		for name in qa-block qa-clock; do
+			for version in 1 2; do
+				dir="/tmp/bad/$name"
+				mkdir -p "$dir/DEBIAN" /tmp/apt-bad
+				printf 'Package: %s\nVersion: %s\nArchitecture: all\nMaintainer: qa <qa@localhost>\nDescription: test\n' "$name" "$version" >"$dir/DEBIAN/control"
+				[[ "$name $version" != 'qa-block 2' ]] || printf '#!/bin/sh\nexit 3\n' | install -m 755 /dev/stdin "$dir/DEBIAN/postinst"
+				dpkg-deb -b "$dir" "/tmp/apt-bad/${name}_$version.deb"
+			done
+			dpkg -i "/tmp/apt-bad/${name}_1.deb"
+			/bin/rm "/tmp/apt-bad/${name}_1.deb"
+		done
+		local_source /tmp/apt-bad
+		/bin/rm /tmp/apt-bad/qa-clock_2.deb
 	}
 	refresh='"action":"refresh_apt_index"' refreshed='"sources_failed":[]'
 	pending() { LC_ALL=C apt list --upgradable 2>/dev/null | sed -n 's|/.*||p' | sort -u || true; }
@@ -158,6 +182,25 @@ fedora)
 	add() { dnf -y install "$@"; }
 	speak() { add glibc-langpack-it util-linux; }
 	translated() { [[ "$(LC_ALL=C dnf --help)" != "$(env "${italian[@]}" dnf --help)" ]]; }
+	# Upgrades that fail: a script and a missing requirement. And one with a name wider than any
+	# column, which dnf must not cut.
+	long=cleanux-qa-with-a-name-that-is-longer-than-the-width-of-a-terminal-of-eighty-columns
+	bad_upgrades() {
+		local version
+		add rpm-build createrepo_c
+		build() { # NAME VERSION [TAG] [SECTION]
+			printf 'Name: %s\nVersion: %s\nRelease: 1\nSummary: test\nLicense: x\nBuildArch: noarch\n%s\n%%description\ntest\n%%files\n%b' "$1" "$2" "${3:-}" "${4:-}" >/tmp/qa.spec
+			rpmbuild -bb --define '_rpmdir /tmp/rpm' /tmp/qa.spec
+		}
+		build qa-block 1 && build qa-needs 1 && build "$long" 1
+		rpm -i /tmp/rpm/noarch/*.rpm
+		build qa-block 2 '' '%pre\nexit 3\n'
+		build qa-needs 2 'Requires: nothing-like-this'
+		build "$long" 2
+		createrepo_c /tmp/rpm
+		chmod -R a+rX /tmp/rpm
+		printf '[qa]\nname=qa\nbaseurl=file:///tmp/rpm\ngpgcheck=0\n' >/etc/yum.repos.d/qa.repo
+	}
 	refresh='"action":"refresh_dnf_index"' refreshed='"repos_failed":[]'
 	pending() { LC_ALL=C dnf -qC check-upgrade 2>/dev/null | awk 'NF == 3 { sub(/\.[^.]*$/, "", $1); print $1 }' | sort -u || true; }
 	present() { rpm -q "$1"; }
@@ -280,6 +323,8 @@ if [[ -n "$one" ]]; then
 	if [[ -n "$upgrade_one" ]]; then
 		# The settings the user edited are kept, and the answer says so.
 		[[ "$manager" == apt ]] && kept=/etc/cleanux-qa.conf || kept="$one"
+		refuse 'a chosen package has no upgrade' "$upgrade_one,\"names\":[\"$one\",\"htop\"]" 'upgrade to install for htop'
+		same 'and the other one is not upgraded' "$one" "$(pending | grep -Fx -- "$one")"
 		ask "upgrade $one" "$upgrade_one,\"names\":[\"$one\"]" "$kept"
 		[[ "$manager" != apt ]] || expect 'edited settings are untouched' grep -Fx mine "$kept"
 		gone() { ! pending | grep -Fx -- "$one" >/dev/null; }
@@ -313,6 +358,23 @@ if [[ "$manager" == apt ]]; then
 	expect 'the app lists them' test -n "$leftover"
 	ask 'purge its leftovers' "\"action\":\"purge_packages\",\"selectors\":[\"$leftover\"]" logrotate
 	expect 'its settings are gone' test ! -e /etc/logrotate.conf
+fi
+
+# Upgrades that do not work: the reason is the one of the package, and nothing is called busy.
+if [[ "$manager" != pacman ]]; then
+	bad_upgrades >/tmp/bad.log 2>&1 || tail -n 20 /tmp/bad.log
+	ask 'refresh with bad upgrades' "$refresh" "$refreshed"
+	if [[ "$manager" == apt ]]; then
+		refuse 'a download that is not there' "$upgrade_one,\"names\":[\"qa-clock\"]" 'failed to fetch'
+	else
+		refuse 'an upgrade that needs what is not there' "$upgrade_one,\"names\":[\"qa-needs\"]" 'nothing provides nothing-like-this'
+		ask 'a very long name' "$upgrade_one,\"names\":[\"$long\"]" "$long"
+		same 'and it is upgraded' 2-1 "$(version_of "$long")"
+	fi
+	refuse 'a script that fails' "$upgrade_one,\"names\":[\"qa-block\"]" 'exit status 3'
+	/bin/rm -f /etc/apt/sources.list.d/apt-bad.list /etc/yum.repos.d/qa.repo
+	[[ "$manager" != apt ]] || dpkg --purge --force-all qa-block qa-clock >/dev/null 2>&1
+	ask 'refresh without them' "$refresh" "$refreshed"
 fi
 
 # Somebody else is installing: the helper waits or says so, and never claims what it did not do.
@@ -385,5 +447,8 @@ expect 'the app lists it with its size' with_size flatpak-unused "$runtime/1"
 ask 'clean unused Flatpak runtimes' '"action":"clean_system_flatpak"' "$runtime"
 expect 'the runtime is gone' test ! -e "/var/lib/flatpak/runtime/$runtime"
 ask 'clean again: nothing to do' '"action":"clean_system_flatpak"' '"removed":[]'
+mv /var/lib/flatpak/repo/config /tmp/flatpak-config
+refuse 'Flatpak cannot read its own list' '"action":"clean_system_flatpak"' 'could not say what is unused'
+mv /tmp/flatpak-config /var/lib/flatpak/repo/config
 
 ((failures == 0)) && echo "PASS $PRETTY_NAME"

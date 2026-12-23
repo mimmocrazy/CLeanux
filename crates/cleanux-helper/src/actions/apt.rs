@@ -23,14 +23,16 @@ mod helper_apt_removal;
 #[path = "../../../../tests/phase-67/helper_apt_settings.rs"]
 mod helper_apt_settings;
 
+#[cfg(test)]
+#[path = "../../../../tests/phase-67/helper_apt_answers.rs"]
+mod helper_apt_answers;
+
 /// The environment every package command runs in.
 ///
 /// `LC_ALL=C` so the output this binary parses is not translated out from under it, and
-/// `DEBIAN_FRONTEND=noninteractive` because there is no terminal here: without it dpkg would
-/// block forever on a conffile prompt nobody can answer, as root, holding the dpkg lock.
-///
-/// `DEBIAN_FRONTEND` answers debconf, not dpkg: what happens to a settings file the user has
-/// edited is decided by [`KEEP_EDITED_SETTINGS`].
+/// `DEBIAN_FRONTEND=noninteractive` because there is no terminal here for debconf to ask its
+/// questions on. It does not answer dpkg: what happens to a settings file the user has edited is
+/// decided by [`KEEP_EDITED_SETTINGS`].
 pub(crate) fn package_command(binary: &str) -> std::process::Command {
     let mut command = std::process::Command::new(binary);
     command
@@ -52,6 +54,33 @@ const KEEP_EDITED_SETTINGS: [&str; 2] = [
     "-oDpkg::Options::=--force-confold",
 ];
 
+/// Whether apt-get or dpkg stopped because another program holds one of their locks. Both take
+/// the locks before they change anything.
+///
+/// Only their own sentences count. The word alone also appears in a failed download of
+/// `libblockdev`.
+pub(crate) fn lock_is_held(stderr: &str) -> bool {
+    stderr.lines().any(|line| {
+        line.starts_with("E: Could not get lock ")
+            || (line.starts_with("dpkg: error: ") && line.contains(" lock was locked by "))
+    })
+}
+
+/// Why apt-get failed: its own words, then what dpkg said of the packages. apt-get passes that on
+/// to stdout, and itself says only that dpkg returned an error code.
+fn failure_detail(stderr: &str, stdout: &str) -> String {
+    let mut errors = stderr.trim().to_string();
+    let mut in_error = false;
+    for line in stdout.lines() {
+        in_error = line.starts_with("dpkg: error") || (in_error && line.starts_with(' '));
+        if in_error {
+            errors.push('\n');
+            errors.push_str(line.trim_end());
+        }
+    }
+    errors.trim_start().to_string()
+}
+
 /// Refreshes the package index. Downloads lists; installs nothing.
 pub(crate) fn refresh_apt_index() -> Response {
     crate::audit("REFRESHING apt index");
@@ -71,7 +100,7 @@ pub(crate) fn refresh_apt_index() -> Response {
 
     if !output.status.success() {
         let detail = stderr.trim();
-        let reason = if detail.contains("lock") {
+        let reason = if lock_is_held(detail) {
             format!("another package operation is in progress, so the index was not refreshed: {detail}")
         } else if detail.is_empty() {
             format!("apt-get update exited with status {}", output.status)
@@ -147,7 +176,7 @@ pub(crate) fn upgrade_apt(names: Option<Vec<String>>) -> Response {
         Ok(output) => {
             let stderr = String::from_utf8_lossy(&output.stderr);
             let detail = stderr.trim();
-            let reason = if detail.contains("lock") {
+            let reason = if lock_is_held(detail) {
                 format!(
                     "another package operation is in progress, so nothing was upgraded: {detail}"
                 )
@@ -193,6 +222,19 @@ pub(crate) fn upgrade_apt(names: Option<Vec<String>>) -> Response {
         };
     }
 
+    // Guard 3: every name asked for is itself in the plan. apt may read a name as something else,
+    // and the list the user chose from may be old.
+    let missing = missing_from_plan(names.as_deref().unwrap_or_default(), &simulation);
+    if !missing.is_empty() {
+        let reason = format!(
+            "apt has no upgrade to install for {}: nothing was changed. Refresh the list and \
+             choose again",
+            missing.join(", ")
+        );
+        crate::audit(&format!("REFUSED upgrade: {reason}"));
+        return Response::Rejected { reason };
+    }
+
     for package in &planned {
         crate::audit(&format!("UPGRADING {package}"));
     }
@@ -212,8 +254,8 @@ pub(crate) fn upgrade_apt(names: Option<Vec<String>>) -> Response {
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        let detail = stderr.trim();
-        let reason = if detail.contains("lock") {
+        let detail = failure_detail(&stderr, &String::from_utf8_lossy(&output.stdout));
+        let reason = if lock_is_held(&stderr) {
             format!("another package operation is in progress, so nothing was upgraded: {detail}")
         } else if detail.is_empty() {
             format!("apt-get exited with status {}", output.status)
@@ -308,6 +350,34 @@ fn simulated_installs(simulation: &str) -> Vec<String> {
         .filter_map(|line| line.trim().strip_prefix("Inst "))
         .filter_map(|rest| rest.split_whitespace().next())
         .map(str::to_string)
+        .collect()
+}
+
+/// The names asked for, `name` or `name:architecture`, that apt's plan does not install.
+///
+/// apt leaves the architecture off the name for the native one, and writes it at the end of the
+/// row: `Inst curl [8.5.0-1] (8.5.0-2 Ubuntu:24.04/noble-updates [amd64])`. A package for every
+/// architecture, `[all]`, is right for whichever was asked.
+fn missing_from_plan(names: &[String], simulation: &str) -> Vec<String> {
+    let installs = |asked: &str| {
+        let (name, architecture) = match asked.split_once(':') {
+            Some((name, architecture)) => (name, Some(architecture)),
+            None => (asked, None),
+        };
+        simulation
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix("Inst "))
+            .any(|row| {
+                let planned = row.split_whitespace().next().unwrap_or_default();
+                planned.split(':').next() == Some(name)
+                    && architecture
+                        .is_none_or(|a| row.contains(&format!("[{a}]")) || row.contains("[all])"))
+            })
+    };
+    names
+        .iter()
+        .filter(|asked| !installs(asked))
+        .cloned()
         .collect()
 }
 
@@ -546,8 +616,8 @@ pub(crate) fn uninstall_apt_package(selector: &str, confirmed: &[String]) -> Res
 
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        let detail = stderr.trim();
-        let reason = if detail.contains("lock") {
+        let detail = failure_detail(&stderr, &String::from_utf8_lossy(&output.stdout));
+        let reason = if lock_is_held(&stderr) {
             format!("another package operation is in progress, so nothing was removed: {detail}")
         } else if detail.is_empty() {
             format!("apt-get exited with status {}", output.status)

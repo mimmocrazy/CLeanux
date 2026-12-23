@@ -143,7 +143,10 @@ fn readable(reason: &str) -> String {
     ];
     let mut lines: Vec<String> = Vec::new();
     for line in reason.lines().map(str::trim_end) {
-        let progress = line.contains("% |") || line.starts_with(">>>") || line.starts_with("----");
+        // Of the rows below a package only those of rpm say something new: a script that failed.
+        let progress = line.contains("% |")
+            || (line.starts_with(">>>") && !line.starts_with(">>> [RPM]"))
+            || line.starts_with("----");
         let greeting = [
             "Updating and loading repositories:",
             "Repositories loaded.",
@@ -151,10 +154,11 @@ fn readable(reason: &str) -> String {
             "After this operation,",
         ];
         // The first line starts with who failed: that part stays.
-        let (who, said) = match line.split_once(" failed: ") {
-            Some((who, said)) if lines.is_empty() => (format!("{who} failed: "), said),
-            _ => (String::new(), line),
-        };
+        let (who, said) = [" failed: ", " what to do: "]
+            .iter()
+            .filter(|_| lines.is_empty())
+            .find_map(|end| line.find(end).map(|at| line.split_at(at + end.len())))
+            .unwrap_or(("", line));
         let said = if progress || greeting.iter().any(|text| said.starts_with(text)) {
             ""
         } else {

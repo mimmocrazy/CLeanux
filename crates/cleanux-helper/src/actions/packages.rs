@@ -5,7 +5,7 @@ use cleanux_protocol::{
     ActionResult, Response, DPKG_BINARY, DPKG_STATUS_PATH, FLATPAK_BINARY, SNAP_BINARY,
 };
 
-use super::apt::package_command;
+use super::apt::{lock_is_held, package_command};
 
 #[cfg(test)]
 #[path = "../../../../tests/phase-4/helper_parsers.rs"]
@@ -83,7 +83,7 @@ pub(crate) fn purge_packages(selectors: Vec<String>) -> Response {
         // lock and a failing postrm script need very different responses from the user.
         let stderr = String::from_utf8_lossy(&output.stderr);
         let detail = stderr.trim();
-        let reason = if detail.contains("lock") {
+        let reason = if lock_is_held(detail) {
             format!("another package operation is in progress, so nothing was purged: {detail}")
         } else if detail.is_empty() {
             format!("dpkg exited with status {}", output.status)
@@ -236,7 +236,7 @@ pub(crate) fn update_system_flatpak() -> Response {
     }
 
     let stdout = String::from_utf8_lossy(&output.stdout);
-    let refs = parse_flatpak_updated_refs(&stdout);
+    let refs = parse_flatpak_step_refs(&stdout, "Updating");
     for reference in &refs {
         crate::audit(&format!("UPDATED flatpak {reference}"));
     }
@@ -586,22 +586,35 @@ pub(crate) fn clean_system_flatpak() -> Response {
         }
     };
 
+    // What went, in flatpak's words. The list above is what was going to. Flatpak names each one
+    // as it starts on it, so after a failure the last may still be there.
+    let removed = parse_flatpak_step_refs(&String::from_utf8_lossy(&output.stdout), "Uninstalling");
+
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         let detail = stderr.trim();
-        let reason = if detail.is_empty() {
+        let mut reason = if detail.is_empty() {
             format!("flatpak exited with status {}", output.status)
         } else {
             format!("flatpak failed: {detail}")
         };
+        if !removed.is_empty() {
+            reason.push_str(&format!(
+                "\nBefore that it had started to remove: {}",
+                removed.join(", ")
+            ));
+        }
         crate::audit(&format!("FAILED {reason}"));
         return Response::Failed { reason };
     }
 
-    crate::audit(&format!("REMOVED {} flatpak ref(s)", refs.len()));
+    for reference in &removed {
+        crate::audit(&format!("REMOVED flatpak {reference}"));
+    }
+    crate::audit(&format!("REMOVED {} flatpak ref(s)", removed.len()));
 
     Response::Ok {
-        result: ActionResult::FlatpakCleaned { removed: refs },
+        result: ActionResult::FlatpakCleaned { removed },
     }
 }
 
@@ -617,11 +630,25 @@ fn enumerate_unused_system_flatpaks() -> Result<Vec<String>, String> {
         .output()
         .map_err(|e| format!("cannot run {FLATPAK_BINARY}: {e}"))?;
 
-    // A non-zero status is expected here — the prompt was declined by EOF. What matters is
-    // the table it printed first. Only stdout is parsed, so a diagnostic on stderr can
-    // never be mistaken for a ref.
-    let text = String::from_utf8_lossy(&output.stdout);
-    Ok(parse_flatpak_transaction_refs(&text))
+    // Only stdout is parsed, so a diagnostic on stderr can never be mistaken for a ref.
+    read_unused_flatpaks(
+        output.status.success(),
+        &String::from_utf8_lossy(&output.stdout),
+        &String::from_utf8_lossy(&output.stderr),
+    )
+}
+
+/// The refs in flatpak's answer. With something to remove the status is non-zero, because the
+/// prompt was declined by EOF; without, it is zero. A non-zero status and no table is a failure.
+fn read_unused_flatpaks(success: bool, stdout: &str, stderr: &str) -> Result<Vec<String>, String> {
+    let refs = parse_flatpak_transaction_refs(stdout);
+    if refs.is_empty() && !success {
+        return Err(format!(
+            "flatpak could not say what is unused: nothing was removed. {}",
+            stderr.trim()
+        ));
+    }
+    Ok(refs)
 }
 
 /// Extracts the ref column from a flatpak transaction table.
@@ -666,11 +693,11 @@ fn parse_flatpak_transaction_refs(text: &str) -> Vec<String> {
     refs
 }
 
-/// Extracts what `flatpak update --noninteractive` says it updated. It prints no table, only a
-/// line for each step: `Updating app/org.example.App/x86_64/stable`.
-fn parse_flatpak_updated_refs(text: &str) -> Vec<String> {
+/// Extracts what `flatpak … --noninteractive` says it did. It prints no table, only a line for
+/// each step, beginning with `verb`: `Updating app/org.example.App/x86_64/stable`.
+fn parse_flatpak_step_refs(text: &str, verb: &str) -> Vec<String> {
     text.lines()
-        .filter_map(|line| line.trim().strip_prefix("Updating "))
+        .filter_map(|line| line.trim().strip_prefix(verb)?.strip_prefix(' '))
         .filter_map(|reference| {
             let parts: Vec<&str> = reference.split('/').collect();
             match parts[..] {
