@@ -25,8 +25,8 @@
 	 * With automatic readings off there is no time to show, so the same bands lie down as one bar:
 	 * the last reading, and an offer to take more.
 	 *
-	 * Pointing at it reads that moment in the heading, which is always in the same place: the line
-	 * goes where the pointer goes, and only the figures change. Nothing floats over the picture.
+	 * Pointing at it reads that moment in the heading, which is always in the same place. The band
+	 * under the pointer lights up and the figures change: nothing is drawn over the picture.
 	 *
 	 * The picture repeats the table below it and is hidden from assistive technology; the headline
 	 * and the two controls are not.
@@ -110,7 +110,6 @@
 	let pointer: { x: number; y: number } | null = null;
 	/** The moment under the pointer. Its applications keep their order, so only figures change. */
 	let mark = $state<{ at: number; ago: string; total: string; rows: { key: string; figure: string }[] } | null>(null);
-	let markX = $state(0);
 
 	interface Band {
 		here: Spring;
@@ -358,7 +357,6 @@
 		const view = onScreen();
 		const reading = nearest(shown, view[0] + (pointer.x / size.w) * (view[1] - view[0]));
 		if (!reading) return void (mark = null);
-		markX = clamp(pointer.x, 0, size.w);
 		let up = 1 - pointer.y / size.h;
 		const under = thickness(reading, false).findIndex((h) => up >= 0 && (up -= h) < 0);
 		const lit = stack[under] ?? null;
@@ -538,11 +536,6 @@
 				{#each titles as title (title.key)}
 					<span class="name" class:dim={hot !== null && title.key !== (tones.has(hot) ? hot : REST)} data-on="false" use:tag={title.key}>{title.name}</span>
 				{/each}
-			</div>
-			<div class="marks">
-				{#if mark}
-					<span class="at" style:left="{markX}px"></span>
-				{/if}
 			</div>
 		</div>
 	{:else}
@@ -727,22 +720,6 @@
 		color: var(--color-ink-faint);
 		font-size: var(--text-xs);
 		font-variant-numeric: tabular-nums;
-	}
-
-	.marks {
-		position: absolute;
-		inset: 0;
-		z-index: var(--z-raised);
-		pointer-events: none;
-	}
-
-	.at {
-		position: absolute;
-		top: 0;
-		bottom: 0;
-		width: 1.5px;
-		margin-left: -0.75px;
-		background: var(--color-ink);
 	}
 
 	.lying {
