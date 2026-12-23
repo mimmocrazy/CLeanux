@@ -39,12 +39,13 @@ function props(overrides: Record<string, unknown> = {}) {
 }
 
 describe('UninstallConfirmDialog — Phase 47 dnf apps', () => {
-	it('says configuration files are left behind, via rpm\'s own lifecycle', () => {
+	it('says what happens to the settings files, in words', () => {
 		render(UninstallConfirmDialog, props());
 
-		expect(
-			screen.getByText(/rpm's own `\.rpmsave`\/`\.rpmnew` handling is not covered/)
-		).toBeInTheDocument();
+		const note = screen.getByText(/Settings files you changed in \/etc are kept/);
+		expect(note).toHaveTextContent(/with \.rpmsave added to their name\. The others go with the package\./);
+		// Markdown quoting is not a thing in a dialog: the reader would see the backticks.
+		expect(note.textContent).not.toContain('`');
 	});
 
 	it('requires authentication for a dnf app, same as apt and snap', () => {

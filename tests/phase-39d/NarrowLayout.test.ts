@@ -146,6 +146,8 @@ describe('nothing that floats over the app is wider than the app', () => {
 describe('the three tables keep a documented narrow-window decision', () => {
 	it('ProcessList sheds whole columns on a narrow container instead of scrolling', () => {
 		const style = styleOf(read('src/lib/ProcessList.svelte'));
+		// Phase 67: a 1280-pixel screen leaves the table 60rem, and "CLeanux" read "CLea…" there.
+		expect(block(style, '@container running (max-width: 68rem)')).toMatch(/\.origin\s*\{\s*display:\s*none/);
 		expect(block(style, '@container running (max-width: 52rem)')).toMatch(/\.meter\s*\{\s*display:\s*none/);
 		expect(block(style, '@container running (max-width: 36rem)')).toMatch(/\.io\s*\{\s*display:\s*none/);
 		expect(block(style, '.list')).toMatch(/table-layout:\s*fixed/);

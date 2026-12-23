@@ -43,9 +43,10 @@ describe('UninstallConfirmDialog — Phase 49 pacman apps', () => {
 	it("says configuration files are left behind, via pacman's own lifecycle", () => {
 		render(UninstallConfirmDialog, props());
 
-		expect(
-			screen.getByText(/pacman's own `\.pacsave`\/`\.pacnew` handling is not covered/)
-		).toBeInTheDocument();
+		const note = screen.getByText(/Settings files you changed in \/etc are kept/);
+		expect(note).toHaveTextContent(/with \.pacsave added to their name\. The others go with the package\./);
+		// Markdown quoting is not a thing in a dialog: the reader would see the backticks.
+		expect(note.textContent).not.toContain('`');
 	});
 
 	it('requires authentication for a pacman app, same as apt/snap/dnf', () => {

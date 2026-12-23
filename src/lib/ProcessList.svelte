@@ -1119,7 +1119,15 @@
 		white-space: nowrap;
 	}
 
-	/* A narrow window keeps the figures and drops the bars beside them, then the origin. */
+	/* The name comes first: where an app came from goes as soon as it would cut the name short,
+	   which on a 1280-pixel screen it does. */
+	@container running (max-width: 68rem) {
+		.origin {
+			display: none;
+		}
+	}
+
+	/* A narrow window keeps the figures and drops the bars beside them. */
 	@container running (max-width: 52rem) {
 		.meter {
 			display: none;
@@ -1131,10 +1139,6 @@
 
 		.io {
 			width: 5rem;
-		}
-
-		.origin {
-			display: none;
 		}
 	}
 

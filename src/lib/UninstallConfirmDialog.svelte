@@ -105,13 +105,13 @@
 		<p class="dialog-note">The snap's data is removed along with it.</p>
 	{:else if app.source === 'dnf'}
 		<p class="dialog-note">
-			Configuration files are left behind — rpm's own `.rpmsave`/`.rpmnew` handling is not
-			covered by this app yet.
+			Settings files you changed in /etc are kept, with <span class="dialog-mono">.rpmsave</span> added
+			to their name. The others go with the package.
 		</p>
 	{:else if app.source === 'pacman'}
 		<p class="dialog-note">
-			Configuration files are left behind — pacman's own `.pacsave`/`.pacnew` handling is
-			not covered by this app yet.
+			Settings files you changed in /etc are kept, with <span class="dialog-mono">.pacsave</span> added
+			to their name. The others go with the package.
 		</p>
 	{/if}
 
