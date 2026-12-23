@@ -1360,6 +1360,13 @@ pub fn validate_rpm_package_selector(selector: &str) -> Result<(), String> {
         ));
     }
 
+    // dnf installs a file with this name, if there is one, instead of looking for a package.
+    if selector.to_ascii_lowercase().ends_with(".rpm") {
+        return Err(format!(
+            "{selector:?} is a package file, not a package name"
+        ));
+    }
+
     Ok(())
 }
 

@@ -79,3 +79,7 @@ path = "../../tests/phase-63/helper_uninstall_confirmed.rs"
 [[test]]
 name = "phase47_dnf_guard"
 path = "../../tests/phase-47/helper_dnf_guard.rs"
+
+[[test]]
+name = "phase67_helper_surroundings"
+path = "../../tests/phase-67/helper_surroundings.rs"

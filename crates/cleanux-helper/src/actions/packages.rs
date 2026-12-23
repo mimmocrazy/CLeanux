@@ -11,6 +11,10 @@ use super::apt::package_command;
 #[path = "../../../../tests/phase-4/helper_parsers.rs"]
 mod helper_parsers;
 
+#[cfg(test)]
+#[path = "../../../../tests/phase-67/helper_flatpak.rs"]
+mod helper_flatpak;
+
 /// Purges packages dpkg still holds in `deinstall ok config-files` state.
 ///
 /// # Why this calls dpkg instead of doing it directly
@@ -232,7 +236,7 @@ pub(crate) fn update_system_flatpak() -> Response {
     }
 
     let stdout = String::from_utf8_lossy(&output.stdout);
-    let refs = parse_flatpak_transaction_refs(&stdout);
+    let refs = parse_flatpak_updated_refs(&stdout);
     for reference in &refs {
         crate::audit(&format!("UPDATED flatpak {reference}"));
     }
@@ -563,7 +567,7 @@ pub(crate) fn clean_system_flatpak() -> Response {
         crate::audit(&format!("REMOVING flatpak {reference}"));
     }
 
-    let output = std::process::Command::new(FLATPAK_BINARY)
+    let output = package_command(FLATPAK_BINARY)
         .args([
             "uninstall",
             "--unused",
@@ -607,7 +611,7 @@ pub(crate) fn clean_system_flatpak() -> Response {
 /// transaction table it is about to perform, then finds no answer at its confirmation
 /// prompt and aborts, changing nothing.
 fn enumerate_unused_system_flatpaks() -> Result<Vec<String>, String> {
-    let output = std::process::Command::new(FLATPAK_BINARY)
+    let output = package_command(FLATPAK_BINARY)
         .args(["uninstall", "--unused", "--system"])
         .stdin(std::process::Stdio::null())
         .output()
@@ -622,7 +626,8 @@ fn enumerate_unused_system_flatpaks() -> Result<Vec<String>, String> {
 
 /// Extracts the ref column from a flatpak transaction table.
 ///
-/// The rows flatpak prints look like ` 1. [-] org.freedesktop.Sdk  25.08  r`. Only a row
+/// The rows flatpak prints look like ` 1. [-] org.freedesktop.Sdk  25.08  r` in a terminal; read
+/// through a pipe, as here, the `[-]` is blank and the final `r`, removal, is required. Only a row
 /// that begins with an index and carries a plausible reverse-DNS id counts, so a header,
 /// a blank line or the confirmation prompt itself cannot become a phantom ref in the audit
 /// trail. Kept minimal and local for the same reason as the other parsers here.
@@ -631,37 +636,51 @@ fn parse_flatpak_transaction_refs(text: &str) -> Vec<String> {
 
     for line in text.lines() {
         let fields: Vec<&str> = line.split_whitespace().collect();
-        if fields.len() < 3 {
-            continue;
-        }
-        let Some(index) = fields[0].strip_suffix('.') else {
+        let Some(index) = fields.first().and_then(|f| f.strip_suffix('.')) else {
             continue;
         };
         if index.is_empty() || !index.bytes().all(|b| b.is_ascii_digit()) {
             continue;
         }
-        if !fields[1].starts_with('[') {
-            continue;
-        }
+        let columns = match fields.get(1) {
+            Some(marker) if marker.starts_with('[') => &fields[2..],
+            _ if fields.last() == Some(&"r") => &fields[1..],
+            _ => continue,
+        };
 
-        let id = fields[2];
         // Reverse-DNS, and nothing that could be a word of prose.
-        if !id.contains('.')
-            || !id
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
-        {
+        let Some(id) = columns
+            .first()
+            .filter(|id| validate_flatpak_app_id(id).is_ok())
+        else {
             continue;
-        }
+        };
 
-        if fields.len() >= 5 {
-            refs.push(format!("{id}/{}", fields[3]));
+        if columns.len() >= 3 {
+            refs.push(format!("{id}/{}", columns[1]));
         } else {
-            refs.push(id.to_string());
+            refs.push((*id).to_string());
         }
     }
 
     refs
+}
+
+/// Extracts what `flatpak update --noninteractive` says it updated. It prints no table, only a
+/// line for each step: `Updating app/org.example.App/x86_64/stable`.
+fn parse_flatpak_updated_refs(text: &str) -> Vec<String> {
+    text.lines()
+        .filter_map(|line| line.trim().strip_prefix("Updating "))
+        .filter_map(|reference| {
+            let parts: Vec<&str> = reference.split('/').collect();
+            match parts[..] {
+                ["app" | "runtime", id, _, branch] if validate_flatpak_app_id(id).is_ok() => {
+                    Some(format!("{id}/{branch}"))
+                }
+                _ => None,
+            }
+        })
+        .collect()
 }
 
 /// Uninstalls one application from the **system** Flatpak installation —
@@ -697,7 +716,7 @@ pub(crate) fn uninstall_system_flatpak(app_id: String) -> Response {
 
     crate::audit(&format!("UNINSTALLING flatpak {app_id}"));
 
-    let output = std::process::Command::new(FLATPAK_BINARY)
+    let output = package_command(FLATPAK_BINARY)
         .args(["uninstall", "--system", "--noninteractive", "-y"])
         .arg(&app_id)
         .output();
@@ -737,7 +756,7 @@ pub(crate) fn uninstall_system_flatpak(app_id: String) -> Response {
 /// [`update_system_flatpak`] just above, which already drive `flatpak` directly rather than
 /// through the crate the unprivileged app's own scan uses.
 fn read_installed_system_flatpak_ids() -> Result<std::collections::BTreeSet<String>, String> {
-    let output = std::process::Command::new(FLATPAK_BINARY)
+    let output = package_command(FLATPAK_BINARY)
         .args(["list", "--app", "--system", "--columns=application"])
         .output()
         .map_err(|e| format!("cannot run {FLATPAK_BINARY}: {e}"))?;

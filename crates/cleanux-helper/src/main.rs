@@ -39,6 +39,14 @@ fn main() -> ExitCode {
 }
 
 fn run() -> Response {
+    // `pkexec --keep-cwd` leaves the folder to the caller, and dnf reads a name that is also a
+    // file there as a package to install. In `/` only root can put one.
+    if let Err(e) = std::env::set_current_dir("/") {
+        let reason = format!("could not leave the caller's folder: {e}");
+        audit(&format!("FAILED {reason}"));
+        return Response::Failed { reason };
+    }
+
     let raw = match read_stdin_limited() {
         Ok(raw) => raw,
         Err(reason) => {
