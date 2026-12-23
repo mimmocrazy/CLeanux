@@ -23,6 +23,10 @@ mod helper_dnf_parsers;
 #[path = "../../../../tests/phase-63/helper_dnf_removal.rs"]
 mod helper_dnf_removal;
 
+#[cfg(test)]
+#[path = "../../../../tests/phase-67/helper_dnf_sources.rs"]
+mod helper_dnf_sources;
+
 /// The environment every dnf/rpm command runs in.
 ///
 /// `LC_ALL=C` so the output this binary parses is not translated out from under it. No
@@ -41,7 +45,10 @@ fn dnf_command(binary: &str) -> std::process::Command {
 pub(crate) fn refresh_dnf_index() -> Response {
     crate::audit("REFRESHING dnf index");
 
-    let output = dnf_command(DNF_BINARY).arg("makecache").arg("-y").output();
+    // Without `--refresh`, dnf uses metadata that has not expired and contacts nobody.
+    let output = dnf_command(DNF_BINARY)
+        .args(["makecache", "--refresh", "-y"])
+        .output();
 
     let output = match output {
         Ok(output) => output,
@@ -94,11 +101,30 @@ pub(crate) fn refresh_dnf_index() -> Response {
 
 /// Repository names dnf reports it could not synchronise, from its own
 /// `Failed to synchronize cache for repo '<name>'` lines.
+///
+/// dnf5 has no such line. It writes one row for each repository, `<name>  ???% | …`, and the
+/// errors below it as `>>> …`; a row that ends at 100% got there in the end. The name is cut at
+/// the width of its column.
 fn repos_failed_from_output(text: &str) -> Vec<String> {
     const MARKER: &str = "Failed to synchronize cache for repo '";
     let mut repos = Vec::new();
+    let mut row = None;
 
     for line in text.lines() {
+        if line.starts_with(">>>") {
+            if let Some(name) = row.take() {
+                if !repos.contains(&name) {
+                    repos.push(name);
+                }
+            }
+            continue;
+        }
+        row = line
+            .split_once("% |")
+            .and_then(|(before, _)| before.trim().rsplit_once(' '))
+            .filter(|(_, percent)| *percent != "100")
+            .map(|(name, _)| name.trim().to_string());
+
         if let Some(start) = line.find(MARKER) {
             let rest = &line[start + MARKER.len()..];
             if let Some(end) = rest.find('\'') {

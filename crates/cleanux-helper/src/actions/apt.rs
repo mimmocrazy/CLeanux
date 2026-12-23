@@ -19,17 +19,18 @@ mod helper_uninstall_parsers;
 #[path = "../../../../tests/phase-63/helper_apt_removal.rs"]
 mod helper_apt_removal;
 
+#[cfg(test)]
+#[path = "../../../../tests/phase-67/helper_apt_settings.rs"]
+mod helper_apt_settings;
+
 /// The environment every package command runs in.
 ///
 /// `LC_ALL=C` so the output this binary parses is not translated out from under it, and
 /// `DEBIAN_FRONTEND=noninteractive` because there is no terminal here: without it dpkg would
 /// block forever on a conffile prompt nobody can answer, as root, holding the dpkg lock.
 ///
-/// What is deliberately **absent** is any `--force-conf*` option. Noninteractive dpkg keeps
-/// the file already on disk and writes the maintainer's version beside it as `.dpkg-dist`, so
-/// an edited config file is never overwritten. Passing `--force-confnew` would be one word
-/// that silently discards the user's work; passing `--force-confold` would make the same
-/// decision this default already makes, while looking like a policy the app chose for them.
+/// `DEBIAN_FRONTEND` answers debconf, not dpkg: what happens to a settings file the user has
+/// edited is decided by [`KEEP_EDITED_SETTINGS`].
 pub(crate) fn package_command(binary: &str) -> std::process::Command {
     let mut command = std::process::Command::new(binary);
     command
@@ -39,6 +40,17 @@ pub(crate) fn package_command(binary: &str) -> std::process::Command {
         .env("PATH", "/usr/sbin:/usr/bin:/sbin:/bin");
     command
 }
+
+/// dpkg asks before it replaces a settings file the user has edited. With no terminal the
+/// question fails, the upgrade stops and the package is left half configured.
+///
+/// These two take dpkg's own default answer, which is to keep the user's file, and keep it too
+/// where there is no default. The maintainer's version goes beside it as `.dpkg-dist`. Never
+/// `--force-confnew`, which discards the user's work.
+const KEEP_EDITED_SETTINGS: [&str; 2] = [
+    "-oDpkg::Options::=--force-confdef",
+    "-oDpkg::Options::=--force-confold",
+];
 
 /// Refreshes the package index. Downloads lists; installs nothing.
 pub(crate) fn refresh_apt_index() -> Response {
@@ -244,6 +256,7 @@ pub(crate) fn upgrade_apt(names: Option<Vec<String>>) -> Response {
 fn upgrade_arguments(names: Option<&[String]>) -> Vec<String> {
     // Options first, before the `--` barrier that may follow.
     let mut arguments = vec!["-y".to_string()];
+    arguments.extend(KEEP_EDITED_SETTINGS.map(str::to_string));
 
     match names {
         None => arguments.push("upgrade".to_string()),
@@ -340,21 +353,21 @@ fn installed_packages(stdout: &str) -> Vec<String> {
     packages
 }
 
-/// Config files where the user's version was kept and the maintainer's written beside it.
+/// The maintainer's versions written beside the settings files the user had edited.
 ///
 /// dpkg says this once, in a wall of scrolling text nobody reads. Having the output in hand
 /// and not surfacing it would be choosing not to tell the user their configuration diverged.
 fn kept_config_files(stdout: &str) -> Vec<String> {
     let mut kept = Vec::new();
+    let mut file = None;
 
     for line in stdout.lines() {
-        for token in line.split_whitespace() {
-            let candidate = token.trim_matches(|c| c == '\'' || c == '"' || c == ',' || c == '.');
-            if candidate.ends_with(".dpkg-dist") || candidate.ends_with(".dpkg-new") {
-                let candidate = candidate.to_string();
-                if !kept.contains(&candidate) {
-                    kept.push(candidate);
-                }
+        if let Some(rest) = line.strip_prefix("Configuration file '") {
+            // Of a link dpkg writes `'/etc/link' (actually '/the/file')`, and uses the second.
+            file = rest.rsplit('\'').nth(1).or(rest.strip_suffix('\''));
+        } else if line.trim() == "==> Keeping old config file as default." {
+            if let Some(file) = file.take() {
+                kept.push(format!("{file}.dpkg-dist"));
             }
         }
     }

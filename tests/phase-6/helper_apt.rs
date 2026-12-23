@@ -122,9 +122,20 @@ fn garbled_or_empty_output_yields_no_installs_and_no_removals_rather_than_panick
     }
 }
 
+/// The options of every upgrade, then REST.
+fn with_the_options<'a>(rest: &[&'a str]) -> Vec<&'a str> {
+    let mut arguments = vec![
+        "-y",
+        "-oDpkg::Options::=--force-confdef",
+        "-oDpkg::Options::=--force-confold",
+    ];
+    arguments.extend(rest);
+    arguments
+}
+
 #[test]
 fn the_argv_for_upgrade_everything_is_exactly_one_subcommand() {
-    assert_eq!(upgrade_arguments(None), vec!["-y", "upgrade"]);
+    assert_eq!(upgrade_arguments(None), with_the_options(&["upgrade"]));
 }
 
 #[test]
@@ -133,7 +144,7 @@ fn the_argv_for_a_selection_upgrades_only_and_never_installs_something_new() {
 
     assert_eq!(
         arguments,
-        vec!["-y", "install", "--only-upgrade", "--", "curl", "vim"]
+        with_the_options(&["install", "--only-upgrade", "--", "curl", "vim"])
     );
 }
 
@@ -214,6 +225,8 @@ fn the_forbidden_subcommands_and_flags_never_appear_in_any_argv() {
     ])));
 
     for arguments in every_argv {
+        let options = arguments.iter().filter(|a| a.starts_with("-o"));
+        assert!(options.eq(super::KEEP_EDITED_SETTINGS.iter()));
         for flag in forbidden {
             assert!(
                 !arguments.iter().any(|a| a == flag),
@@ -252,19 +265,6 @@ fn a_package_named_in_both_unpacking_and_setting_up_is_reported_once() {
     let stdout = "Unpacking curl (8.5.0-2) ...\nSetting up curl (8.5.0-2) ...\n";
 
     assert_eq!(installed_packages(stdout), vec!["curl"]);
-}
-
-#[test]
-fn kept_config_files_are_extracted_so_the_user_learns_their_edit_survived() {
-    let stdout = "Configuration file '/etc/ssh/sshd_config'\n \
-                  ==> Modified (by you or by a script) since installation.\n \
-                  ==> Package distributor has shipped an updated version.\n   \
-                  Keeping the old file, new version at /etc/ssh/sshd_config.dpkg-dist\n";
-
-    assert_eq!(
-        kept_config_files(stdout),
-        vec!["/etc/ssh/sshd_config.dpkg-dist"]
-    );
 }
 
 #[test]

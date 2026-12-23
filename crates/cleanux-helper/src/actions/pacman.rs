@@ -30,6 +30,21 @@ use cleanux_protocol::{validate_pacman_package_selector, ActionResult, Response,
 #[path = "../../../../tests/phase-49/helper_pacman_parsers.rs"]
 mod helper_pacman_parsers;
 
+#[cfg(test)]
+#[path = "../../../../tests/phase-67/helper_pacman_reason.rs"]
+mod helper_pacman_reason;
+
+/// Who still needs the package, which pacman writes on stdout while stderr only says that the
+/// dependencies could not be satisfied.
+fn broken_dependencies(stdout: &str) -> String {
+    stdout
+        .lines()
+        .filter_map(|line| line.strip_prefix(":: "))
+        .filter(|line| line.contains(" breaks dependency "))
+        .map(|line| format!("\n{line}"))
+        .collect()
+}
+
 /// The environment every pacman command runs in.
 ///
 /// `LC_ALL=C` so the output this binary parses is not translated out from under it.
@@ -211,7 +226,10 @@ pub(crate) fn upgrade_pacman() -> Response {
         } else if detail.is_empty() {
             format!("pacman exited with status {}", output.status)
         } else {
-            format!("pacman failed: {detail}")
+            format!(
+                "pacman failed: {detail}{}",
+                broken_dependencies(&String::from_utf8_lossy(&output.stdout))
+            )
         };
         crate::audit(&format!("FAILED {reason}"));
         return Response::Failed { reason };
@@ -373,7 +391,10 @@ pub(crate) fn uninstall_pacman_package(selector: String) -> Response {
         } else if detail.is_empty() {
             format!("pacman exited with status {}", output.status)
         } else {
-            format!("pacman failed: {detail}")
+            format!(
+                "pacman failed: {detail}{}",
+                broken_dependencies(&String::from_utf8_lossy(&output.stdout))
+            )
         };
         crate::audit(&format!("FAILED {reason}"));
         return Response::Failed { reason };
