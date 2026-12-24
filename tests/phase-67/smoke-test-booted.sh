@@ -13,7 +13,7 @@ set -euo pipefail
 }
 work="$(mktemp -d)"
 chmod 755 "$work"
-trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$work"' EXIT
+trap 'kill $(jobs -p) 2>/dev/null || true; rm -rf "$work"' EXIT
 install -m 755 "${1:?usage: $0 HELPER PROBE}" "$work/helper"
 install -m 755 "${2:?usage: $0 HELPER PROBE}" "$work/probe"
 id cleanux-qa >/dev/null 2>&1 || useradd --create-home cleanux-qa
