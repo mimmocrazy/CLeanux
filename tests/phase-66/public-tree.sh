@@ -5,7 +5,7 @@ set -euo pipefail
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 
 # The made-up people of the fixtures. A new name is added here only if it is nobody's.
-names='user|test-user|testuser|tester|ubuntu|cleanuxqa|cleanux-apt-signing-key|sam|ann|anna|me|broken|[a-z]'
+names='user|test-user|testuser|tester|ubuntu|qa|cleanuxqa|cleanux-qa|cleanux-apt-signing-key|sam|ann|anna|me|broken|[a-z]'
 
 # scan <directory with a git index> : prints each problem, returns 1 when there is one.
 scan() (
