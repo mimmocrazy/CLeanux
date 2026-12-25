@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://cleanux.pages.dev">Website</a> •
+  <a href="https://cleanux.pages.dev/?r=github">Website</a> •
   <a href="#features">Features</a> •
   <a href="#why-cleanux">Why CLeanux</a> •
   <a href="#architecture">Architecture</a> •
