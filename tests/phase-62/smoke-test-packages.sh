@@ -11,18 +11,32 @@ source /etc/os-release
 helper=/usr/libexec/cleanux/cleanux-helper
 policy=/usr/share/polkit-1/actions/org.cleanux.helper.policy
 desktop=/usr/share/applications/CLeanux.desktop # cleanux.desktop in the RPM
+card=/usr/share/metainfo/org.cleanux.app.metainfo.xml
 action=org.cleanux.helper.execute
+source=/etc/apt/sources.list.d/cleanux.sources
+key=/usr/share/keyrings/cleanux-archive-keyring.asc
 ping='{"protocol_version":2,"action":"ping","echo":"package-check"}'
 case "$ID" in
     ubuntu | debian)
         deb=(./*.deb)
         [[ $(dpkg-deb -f "$deb" Package) == cleanux ]]
+        [[ $(dpkg-deb -f "$deb" Homepage) == https://* && $(dpkg-deb -f "$deb" Section) == utils ]]
         apt-get update
-        apt-get install -y --no-install-recommends "$deb" dbus desktop-file-utils diffutils
+        apt-get install -y --no-install-recommends ca-certificates
+        # What the installer of 1.1.0 left: the same repository in the older format.
+        old=/etc/apt/sources.list.d/cleanux.list
+        echo "deb [arch=amd64 signed-by=$key] https://mimmocrazy.github.io/cleanux-apt stable main" >"$old"
+        apt-get install -y --no-install-recommends "$deb" dbus desktop-file-utils diffutils appstream
         dpkg-query -S "$helper" | grep -Fx "cleanux: $helper"
+        # The package brings its own repository, once, and APT accepts its signature.
+        [[ ! -e "$old" ]]
+        [[ $(stat -c '%u:%g:%a' "$source" "$key" | sort -u) == 0:0:644 ]]
+        apt-get update 2>&1 | tee update.txt
+        if grep -E '^[WE]:' update.txt; then exit 1; fi
+        apt-cache policy cleanux | grep -F https://mimmocrazy.github.io/cleanux-apt
         ;;
     fedora)
-        dnf -y install ./*.rpm dbus-daemon desktop-file-utils diffutils
+        dnf -y install ./*.rpm dbus-daemon desktop-file-utils diffutils appstream
         package=$(rpm -qf --qf '%{NAME}' "$helper")
         [[ $package == cleanux ]]
         rpm -V "$package"
@@ -37,6 +51,10 @@ cmp cleanux-helper "$helper"
 cmp org.cleanux.helper.policy "$policy"
 desktop-file-validate "$desktop"
 grep -Fxq Name=CLeanux "$desktop"
+# The software store reads this card, and finds the logo through the menu entry it names.
+test "$(stat -c '%u:%g:%a' "$card")" = 0:0:644
+appstreamcli validate --no-net "$card"
+grep -Fq "<launchable type=\"desktop-id\">${desktop##*/}</launchable>" "$card"
 ldd /usr/bin/cleanux > links.txt
 if grep 'not found' links.txt; then exit 1; fi
 command -v pkexec
@@ -52,11 +70,11 @@ reply=$(echo '{}' | "$helper") || rc=$?
 [[ $rc == 2 && $reply == *'"status":"rejected"'* ]]
 echo "PASS $PRETTY_NAME package, dependencies, permissions, policy and helper protocol"
 if [[ $ID != fedora ]]; then
-    apt-get purge -y cleanux
+    apt-get remove -y cleanux
 else
     rpm -e "$package"
 fi
-for f in /usr/bin/cleanux "$helper" "$policy" "$desktop"; do
+for f in /usr/bin/cleanux "$helper" "$policy" "$desktop" "$card" "$source" "$key"; do
     [[ ! -e "$f" && ! -L "$f" ]] || { echo "Left behind: $f"; exit 1; }
 done
 echo "PASS $PRETTY_NAME removal"

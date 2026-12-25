@@ -50,6 +50,11 @@ for tool in apt-get dnf sudo; do
 	cat >"$work/stubs/$tool" <<-SH
 		#!/usr/bin/env bash
 		echo "$tool \$*" >>"$work/calls"
+		if [[ "\$*" == update* && "\$(cat "$work/busy" 2>/dev/null || echo 0)" -gt 0 ]]; then
+			echo "\$((\$(cat "$work/busy") - 1))" >"$work/busy"
+			echo "E: Could not get lock /var/lib/apt/lists/lock. It is held by process 1 (packagekitd)" >&2
+			exit 100
+		fi
 		[[ "\$*" != *"\${REFUSE:-nothing refused}"* ]]
 	SH
 	chmod +x "$work/stubs/$tool"
@@ -69,7 +74,7 @@ run() {
 			source "$1"; method="$2"; policies="$3"; shift 3
 			detect_method() { echo "$method"; }
 			POLICY_DIR="$policies"
-			APT_SOURCE="$HOME/etc/cleanux.list" APT_KEY="$HOME/etc/key.asc" APT_KEY_OLD="$HOME/etc/key.gpg"
+			APT_SOURCE="$HOME/etc/cleanux.sources" APT_SOURCE_OLD="$HOME/etc/cleanux.list" APT_KEY="$HOME/etc/key.asc" APT_KEY_OLD="$HOME/etc/key.gpg"
 			HELPER="$HOME/etc/cleanux-helper" POLICY="$HOME/etc/policy"
 			dpkg-query() { return 1; }
 			rpm() { return 1; }
@@ -161,11 +166,25 @@ rm "$bin/cleanux" "$home/keep"
 # --- Package managers ----------------------------------------------------------------------------
 EXTRA='as_root() { "$@"; }' run apt
 check "apt: says where it installs from and stops without an answer" '[[ $rc != 0 ]] && said "127.0.0.1:$port/apt" && nothing_installed && [[ ! -s "$work/calls" ]]'
+mkdir "$home/etc" && echo "deb http://127.0.0.1/apt stable main" >"$home/etc/cleanux.list"
 EXTRA='as_root() { "$@"; }' run apt --yes
-check "apt: adds the signed source and installs the package" '[[ $rc == 0 ]] && grep -qF "signed-by=$home/etc/key.asc" "$home/etc/cleanux.list" && grep -q "apt-get install -y cleanux" "$work/calls"'
+check "apt: adds the signed source and installs the package" '[[ $rc == 0 ]] && grep -qxF "Signed-By: $home/etc/key.asc" "$home/etc/cleanux.sources" && grep -q "apt-get install -y cleanux" "$work/calls"'
+check "apt: the source written by 1.1.0 goes, so that there is one" '[[ ! -e "$home/etc/cleanux.list" ]]'
 rm -r "$home/etc"
 EXTRA='as_root() { "$@"; }' REFUSE=update run apt --yes
 check "apt: a refused repository does not stay behind" '[[ $rc != 0 ]] && said "APT refused" && nothing_installed && ! grep -q "install -y" "$work/calls"'
+mkdir -p "$home/etc" && echo mine >"$home/etc/cleanux.sources"
+EXTRA='as_root() { "$@"; }' REFUSE=update run apt --yes
+check "apt: when it was there already, a failed refresh does not take it away" '[[ $rc != 0 ]] && said "Nothing was installed" && [[ -s "$home/etc/cleanux.sources" && -s "$home/etc/key.asc" ]]'
+rm -r "$home/etc"
+echo 2 >"$work/busy"
+EXTRA='as_root() { "$@"; }; APT_PAUSE=1' run apt --yes
+check "apt: busy with another program, it waits and goes on" '[[ $rc == 0 && "$(grep -c "Waiting for it to finish" "$work/out")" == 1 ]] && grep -q "apt-get install -y cleanux" "$work/calls"'
+rm -r "$home/etc"
+echo 99 >"$work/busy"
+EXTRA='as_root() { "$@"; }; APT_PAUSE=1 APT_PATIENCE=2' run apt --yes
+check "apt: busy for too long, it says so and leaves nothing" '[[ $rc != 0 ]] && said "another program kept APT busy" && ! said "APT refused" && nothing_installed'
+rm "$work/busy"
 echo "<html>not found</html>" >"$work/www/apt/cleanux-archive-keyring.asc"
 EXTRA='as_root() { "$@"; }' run apt --yes
 check "apt: something that is not a key is refused" '[[ $rc != 0 ]] && said "is not a key" && nothing_installed && [[ ! -s "$work/calls" ]]'

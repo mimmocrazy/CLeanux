@@ -22,6 +22,7 @@ done <<-LIST
 	package.json|$(first '^\s*"version": "\K[^"]+' package.json)
 	package-lock.json|$(first '^\s*"version": "\K[^"]+' package-lock.json)
 	src-tauri/tauri.conf.json|$(first '^\s*"version": "\K[^"]+' src-tauri/tauri.conf.json)
+	packaging/linux/org.cleanux.app.metainfo.xml|$(first '<release version="\K[^"]+' packaging/linux/org.cleanux.app.metainfo.xml)
 LIST
 [[ "$failed" -eq 0 ]] || exit 1
 echo "$version"

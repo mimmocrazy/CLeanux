@@ -25,11 +25,19 @@ describe('tauri.conf.json (Phase 50): rpm bundle target', () => {
 		expect(config.bundle.targets).toEqual(expect.arrayContaining(['deb', 'appimage', 'rpm']));
 	});
 
-	it('gives bundle.linux.rpm the same two files as bundle.linux.deb', () => {
+	it('gives bundle.linux.rpm the same files as bundle.linux.deb', () => {
 		const deb = config.bundle.linux.deb;
 		const rpm = config.bundle.linux.rpm;
 		expect(rpm).toBeDefined();
-		expect(rpm.files).toEqual(deb.files);
+		// Debian also asks for the licence in a file of its own; an RPM has it in its header.
+		// The other two are for APT (tests/phase-68/apt-source.test.sh).
+		const debianOnly = [
+			'/usr/share/doc/cleanux/copyright',
+			'/etc/apt/sources.list.d/cleanux.sources',
+			'/usr/share/keyrings/cleanux-archive-keyring.asc'
+		];
+		const shared = Object.entries(deb.files).filter(([path]) => !debianOnly.includes(path));
+		expect(rpm.files).toEqual(Object.fromEntries(shared));
 	});
 
 	it('uses the same desktop template for rpm as for deb', () => {

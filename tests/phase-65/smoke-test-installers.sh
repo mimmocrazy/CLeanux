@@ -37,8 +37,12 @@ if [[ "${1:-}" != --guest ]]; then
 		gpg --batch --quiet --passphrase '' --quick-gen-key "CLeanux $who test <$who@example.invalid>" ed25519 sign never
 	done
 	deb="$(bash "$repo/scripts/fix-deb-package-name.sh" "$(ls "$www"/release/*.deb)" cleanux)"
-	mv "$deb" "$work/current.deb"
-	dpkg-deb -R "$work/current.deb" "$work/later"
+	mv "$deb" "$work/built.deb"
+	# Without the store card: its catalogue needs the published images, and has a test of its own
+	# (tests/phase-68/store-catalogue.test.sh).
+	dpkg-deb -R "$work/built.deb" "$work/later"
+	mv "$work/later/usr/share/metainfo/org.cleanux.app.metainfo.xml" "$work/"
+	dpkg-deb --build --root-owner-group "$work/later" "$work/current.deb" >/dev/null
 	sed -i 's/^Version: .*/&.99/' "$work/later/DEBIAN/control"
 	dpkg-deb --build --root-owner-group "$work/later" "$work/later.deb" >/dev/null
 	apt_repo() { # name deb key
@@ -120,7 +124,9 @@ ubuntu | debian)
 	apt-get update -q
 	apt-get install -yq --no-install-recommends curl ca-certificates
 	version() { dpkg-query -W -f='${Version}' cleanux 2>/dev/null; }
-	clean() { [[ ! -e /etc/apt/sources.list.d/cleanux.list && ! -e /usr/share/keyrings/cleanux-archive-keyring.asc ]]; }
+	source=/etc/apt/sources.list.d/cleanux.sources
+	key=/usr/share/keyrings/cleanux-archive-keyring.asc
+	clean() { [[ ! -e "$source" && ! -e "$key" ]]; }
 
 	check "someone else's signature is refused and nothing stays" '! installer release apt-stranger --yes && clean && [[ -z "$(version)" ]]'
 	check "apt still works afterwards" 'apt-get update -q'
@@ -129,7 +135,10 @@ ubuntu | debian)
 	leave_old_helper
 	check "answering yes installs it, over an old helper too" '! works && answers y "" && no_missing_library /usr/bin/cleanux && works'
 	before="$(version)"
-	sed -i "s#$BASE/apt #$BASE/apt-later #" /etc/apt/sources.list.d/cleanux.list
+	# The package brings its own source and key, those of the real repository. Back to this one.
+	check "one source, the package's own" '[[ "$(ls /etc/apt/sources.list.d/cleanux*)" == "$source" ]] && dpkg -S "$source" "$key" && ! grep -q "$BASE" "$source"'
+	sed -i "s#^URIs: .*#URIs: $BASE/apt-later#" "$source"
+	curl -fsSo "$key" "$BASE/apt/cleanux-archive-keyring.asc"
 	check "the system's own upgrade brings the next version" 'apt-get update -q && apt-get upgrade -yq && [[ "$(version)" == "$before.99" ]]'
 	check "removing asks, and no is no" '! answers n --uninstall && grep -q "package cleanux" /tmp/said && [[ -n "$(version)" ]]'
 	check "removing takes the app, the source and the key" 'answers y --uninstall && clean && [[ ! -e /usr/bin/cleanux && ! -e "$helper" ]]'

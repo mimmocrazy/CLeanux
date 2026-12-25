@@ -148,7 +148,7 @@ jobs:
       - name: Packaging tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y apt-utils dpkg-dev gnupg
+          sudo apt-get install -y apt-utils dpkg-dev gnupg appstream appstream-compose
 
       # The APT fixture generates its own temporary key in an isolated GNUPGHOME.
       - name: Shell tests

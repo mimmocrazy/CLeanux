@@ -1,0 +1,8 @@
+# CLeanux's own repository: its updates arrive with the system's.
+# Removing CLeanux removes this file.
+Types: deb
+URIs: https://mimmocrazy.github.io/cleanux-apt
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/cleanux-archive-keyring.asc

@@ -5,13 +5,14 @@ repo="$(cd "$(dirname "$0")/../.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 cd "$work"
-mkdir -p target/release node_modules/.bin src-tauri/icons packaging/polkit
+mkdir -p target/release node_modules/.bin src-tauri/icons packaging/{polkit,linux}
 cp "$repo/src-tauri/tauri.conf.json" src-tauri/
 cp "$repo"/src-tauri/icons/*.png src-tauri/icons/
 cp "$repo"/packaging/polkit/*.policy packaging/polkit/
+cp "$repo"/packaging/linux/* packaging/linux/
 touch target/release/{cleanux,cleanux-helper}
 chmod 775 target/release/cleanux*
-chmod 664 src-tauri/icons/*.png packaging/polkit/*.policy
+chmod 664 src-tauri/icons/*.png packaging/polkit/*.policy packaging/linux/*
 cat > node_modules/.bin/tauri <<'JS'
 #!/usr/bin/env node
 const assert = require('node:assert/strict');
@@ -28,13 +29,22 @@ assert.equal(icon.length, original.icon.length);
 function checkData(file, source) {
     assert.equal(mode(file), 0o644);
     assert.equal(mode(source), 0o664);
-    assert.deepEqual(fs.readFileSync(file), fs.readFileSync(source));
+    let expected = fs.readFileSync(source, 'latin1');
+    // An RPM's menu entry is cleanux.desktop, and its store card has to name that one.
+    if (bundles === 'rpm' && source.endsWith('.metainfo.xml')) {
+        const renamed = expected.replace('"desktop-id">CLeanux.', '"desktop-id">cleanux.');
+        assert.notEqual(renamed, expected);
+        expected = renamed;
+    }
+    assert.equal(fs.readFileSync(file, 'latin1'), expected);
 }
 process.chdir('src-tauri');
 icon.forEach((file, i) => checkData(file, original.icon[i]));
-for (const [dest, source] of Object.entries(original.linux.rpm.files)) {
-    const file = linux.rpm.files[dest];
-    if (dest.endsWith('.policy')) checkData(file, source);
+const format = bundles === 'rpm' ? 'rpm' : 'deb';
+assert.deepEqual(Object.keys(linux), [format]);
+for (const [dest, source] of Object.entries(original.linux[format].files)) {
+    const file = linux[format].files[dest];
+    if (source.startsWith('../packaging/')) checkData(file, source);
     else assert.equal(mode(file), 0o755);
 }
 fs.appendFileSync('../invoked', `${bundles} ${productName ?? 'as configured'}\n`);

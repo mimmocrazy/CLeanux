@@ -26,7 +26,11 @@ MENU_ENTRY="${DATA_DIR}/applications/cleanux.desktop"
 MENU_ICON="${DATA_DIR}/icons/hicolor/256x256/apps/cleanux.png"
 APT_KEY="/usr/share/keyrings/cleanux-archive-keyring.asc"
 APT_KEY_OLD="/usr/share/keyrings/cleanux-archive-keyring.gpg"
-APT_SOURCE="/etc/apt/sources.list.d/cleanux.list"
+APT_SOURCE="/etc/apt/sources.list.d/cleanux.sources"
+APT_SOURCE_OLD="/etc/apt/sources.list.d/cleanux.list"
+# Seconds to wait for another program that is using APT, and between one try and the next.
+APT_PATIENCE=180
+APT_PAUSE=3
 HELPER="/usr/libexec/cleanux/cleanux-helper"
 POLICY_DIR="/usr/share/polkit-1/actions"
 POLICY="${POLICY_DIR}/org.cleanux.helper.policy"
@@ -149,6 +153,23 @@ fetch_verified() { # name
 
 # --- Install --------------------------------------------------------------------------------
 
+# A desktop refreshes its own lists in the background, most of all just after it starts, and APT
+# waits for nobody when it reads them. Its messages are asked in English, to recognise that one.
+apt_was_busy() { grep -q 'Could not get lock' "$WORK/apt-said"; }
+refresh_when_free() { # apt options
+	local waited=0
+	while ! as_root env LC_ALL=C apt-get update -qq "$@" 2>"$WORK/apt-said"; do
+		if ! apt_was_busy || [[ $waited -ge $APT_PATIENCE ]]; then
+			cat "$WORK/apt-said" >&2
+			return 1
+		fi
+		[[ $waited -gt 0 ]] || say "Another program is using APT. Waiting for it to finish…"
+		sleep "$APT_PAUSE"
+		waited=$((waited + APT_PAUSE))
+	done
+	cat "$WORK/apt-said" >&2
+}
+
 install_apt() {
 	need_root
 	step "CLeanux will be installed with APT"
@@ -163,19 +184,34 @@ install_apt() {
 		die "could not download the repository's key from ${APT_URL}. Nothing was changed."
 	grep -q -- '-----BEGIN PGP PUBLIC KEY BLOCK-----' "$WORK/key.asc" ||
 		die "the repository's key is not a key. Nothing was changed."
-	printf 'deb [arch=amd64 signed-by=%s] %s stable main\n' "$APT_KEY" "$APT_URL" >"$WORK/cleanux.list"
+	# The same file the package brings, so that installing it changes nothing here.
+	cat >"$WORK/cleanux.sources" <<-EOF
+		# CLeanux's own repository: its updates arrive with the system's.
+		# Removing CLeanux removes this file.
+		Types: deb
+		URIs: ${APT_URL}
+		Suites: stable
+		Components: main
+		Architectures: amd64
+		Signed-By: ${APT_KEY}
+	EOF
 
+	local had_source=""
+	[[ ! -e "$APT_SOURCE" ]] || had_source=1
 	as_root install -D -m 0644 "$WORK/key.asc" "$APT_KEY"
-	as_root install -D -m 0644 "$WORK/cleanux.list" "$APT_SOURCE"
+	as_root install -D -m 0644 "$WORK/cleanux.sources" "$APT_SOURCE"
 	# Only this repository first: if it is refused, it must not stay behind and break apt.
-	if ! as_root apt-get update -qq -o APT::Update::Error-Mode=any -o APT::Get::List-Cleanup=0 \
+	if ! refresh_when_free -o APT::Update::Error-Mode=any -o APT::Get::List-Cleanup=0 \
 		-o Dir::Etc::sourcelist="$APT_SOURCE" -o Dir::Etc::sourceparts=-; then
+		local reason="APT refused the CLeanux repository."
+		! apt_was_busy || reason="another program kept APT busy. Try again when it has finished."
+		[[ -z "$had_source" ]] || die "$reason Nothing was installed."
 		as_root rm -f "$APT_SOURCE" "$APT_KEY"
-		die "APT refused the CLeanux repository. It was removed again and nothing was installed."
+		die "$reason The repository was removed again and nothing was installed."
 	fi
-	as_root rm -f "$APT_KEY_OLD"
-	as_root apt-get update -qq || say "Some other repository of this system could not be refreshed; going on."
-	as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y cleanux
+	as_root rm -f "$APT_SOURCE_OLD" "$APT_KEY_OLD"
+	refresh_when_free || say "Some other repository of this system could not be refreshed; going on."
+	as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y cleanux -o DPkg::Lock::Timeout="$APT_PATIENCE"
 }
 
 install_rpm() {
@@ -240,12 +276,12 @@ install_appimage() {
 		[Desktop Entry]
 		Type=Application
 		Name=CLeanux
-		Comment=Your Linux system. Clean and transparent.
+		Comment=See what fills your disk, and choose what to free
 		Exec="${APPIMAGE}"
 		Icon=cleanux
 		Terminal=false
-		Categories=System;
-		Keywords=clean;maintenance;disk;process;memory;
+		Categories=System;Monitor;
+		Keywords=cleaner;clean;cleanup;disk;space;storage;cache;uninstall;updates;process;memory;monitor;ports;docker;
 		StartupWMClass=cleanux
 	EOF
 
@@ -273,7 +309,7 @@ uninstall() {
 		done
 	fi
 	if have rpm && name="$(rpm -qf --qf '%{NAME}' /usr/bin/cleanux 2>/dev/null)"; then packages+=("$name"); fi
-	for path in "$APT_SOURCE" "$APT_KEY" "$APT_KEY_OLD"; do
+	for path in "$APT_SOURCE" "$APT_SOURCE_OLD" "$APT_KEY" "$APT_KEY_OLD"; do
 		[[ ! -e "$path" ]] || system+=("$path")
 	done
 	if [[ ${#packages[@]} -eq 0 ]]; then # Otherwise they belong to the package, which takes them away.

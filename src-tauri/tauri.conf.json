@@ -1,7 +1,7 @@
 {
 	"$schema": "https://schema.tauri.app/config/2",
 	"productName": "CLeanux",
-	"version": "1.1.0",
+	"version": "1.1.1",
 	"identifier": "org.cleanux.app",
 	"build": {
 		"beforeDevCommand": "npm run dev",
@@ -31,8 +31,11 @@
 		"active": true,
 		"targets": ["deb", "appimage", "rpm"],
 		"category": "Utility",
-		"shortDescription": "Your Linux system. Clean and transparent.",
-		"longDescription": "CLeanux brings a readable process manager, transparent cleanup, service management and package auditing into one app, and never deletes anything without a preview and explicit confirmation.",
+		"publisher": "The CLeanux project",
+		"homepage": "https://cleanux.pages.dev",
+		"license": "Apache-2.0",
+		"shortDescription": "See what fills your disk, and choose what to free",
+		"longDescription": "CLeanux is a system manager and cleaner that shows you everything before it touches anything. Each number is measured on your computer, and nothing is deleted until you have seen it in a list and confirmed.\n\nIt shows where the space went, what can be cleaned, which applications are running and installed, the updates from APT, DNF, Pacman, Snap and Flatpak, the open ports, and Docker.\n\nThe window never runs as root. When an action needs administrator rights, a small separate program does that one action, after your password.\n\nOn Ubuntu and Debian the package adds CLeanux's own signed repository, so that updates arrive with the system's. Removing CLeanux removes it.",
 		"icon": [
 			"icons/128x128.png",
 			"icons/16x16.png",
@@ -45,18 +48,25 @@
 		],
 		"linux": {
 			"deb": {
+				"section": "utils",
 				"depends": ["pkexec | policykit-1"],
 				"files": {
 					"/usr/libexec/cleanux/cleanux-helper": "../target/release/cleanux-helper",
-					"/usr/share/polkit-1/actions/org.cleanux.helper.policy": "../packaging/polkit/org.cleanux.helper.policy"
+					"/usr/share/polkit-1/actions/org.cleanux.helper.policy": "../packaging/polkit/org.cleanux.helper.policy",
+					"/usr/share/metainfo/org.cleanux.app.metainfo.xml": "../packaging/linux/org.cleanux.app.metainfo.xml",
+					"/usr/share/doc/cleanux/copyright": "../packaging/linux/copyright",
+					"/etc/apt/sources.list.d/cleanux.sources": "../packaging/linux/cleanux.sources",
+					"/usr/share/keyrings/cleanux-archive-keyring.asc": "../packaging/linux/cleanux-archive-keyring.asc"
 				},
+				"postInstallScript": "../packaging/linux/postinst.sh",
 				"desktopTemplate": "../packaging/linux/cleanux.desktop.hbs"
 			},
 			"rpm": {
 				"depends": ["polkit"],
 				"files": {
 					"/usr/libexec/cleanux/cleanux-helper": "../target/release/cleanux-helper",
-					"/usr/share/polkit-1/actions/org.cleanux.helper.policy": "../packaging/polkit/org.cleanux.helper.policy"
+					"/usr/share/polkit-1/actions/org.cleanux.helper.policy": "../packaging/polkit/org.cleanux.helper.policy",
+					"/usr/share/metainfo/org.cleanux.app.metainfo.xml": "../packaging/linux/org.cleanux.app.metainfo.xml"
 				},
 				"desktopTemplate": "../packaging/linux/cleanux.desktop.hbs"
 			}

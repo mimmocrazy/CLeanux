@@ -14,6 +14,7 @@
 </p>
 
 <p align="center">
+  <a href="https://cleanux.pages.dev">Website</a> •
   <a href="#features">Features</a> •
   <a href="#why-cleanux">Why CLeanux</a> •
   <a href="#architecture">Architecture</a> •
@@ -134,7 +135,7 @@ It says what it will install and from where, asks, and only then needs your pass
 | **Fedora** | RPM package | Run the command again | `CLeanux-*.x86_64.rpm` |
 | **Arch and others** | AppImage, menu entry and administrator helper | Run the command again | `CLeanux_*_amd64.AppImage` |
 
-The files are on the [Releases page](https://github.com/mimmocrazy/CLeanux/releases/latest). The DEB and the RPM are complete. An AppImage on its own can look at everything; cleaning system files and installing updates also need the helper, which the command above installs.
+The files are on the [Releases page](https://github.com/mimmocrazy/CLeanux/releases/latest). The DEB and the RPM are complete. The DEB also adds the signed APT repository, so its updates arrive with the system's; removing CLeanux removes the repository too. An AppImage on its own can look at everything; cleaning system files and installing updates also need the helper, which the command above installs.
 
 To remove CLeanux, see the list of what goes and confirm:
 
@@ -148,8 +149,14 @@ curl -fsSL https://github.com/mimmocrazy/CLeanux/releases/latest/download/instal
 ```sh
 sudo curl -fsSLo /usr/share/keyrings/cleanux-archive-keyring.asc \
   https://mimmocrazy.github.io/cleanux-apt/cleanux-archive-keyring.asc
-echo "deb [arch=amd64 signed-by=/usr/share/keyrings/cleanux-archive-keyring.asc] https://mimmocrazy.github.io/cleanux-apt stable main" \
-  | sudo tee /etc/apt/sources.list.d/cleanux.list
+sudo tee /etc/apt/sources.list.d/cleanux.sources <<'EOF'
+Types: deb
+URIs: https://mimmocrazy.github.io/cleanux-apt
+Suites: stable
+Components: main
+Architectures: amd64
+Signed-By: /usr/share/keyrings/cleanux-archive-keyring.asc
+EOF
 sudo apt update && sudo apt install cleanux
 ```
 

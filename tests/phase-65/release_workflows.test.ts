@@ -109,6 +109,7 @@ describe("check-release-version.sh", () => {
     "package.json",
     "package-lock.json",
     "src-tauri/tauri.conf.json",
+    "packaging/linux/org.cleanux.app.metainfo.xml",
   ];
   for (const file of [...files, "scripts/check-release-version.sh"])
     cpSync(join(root, file), join(copy, file));

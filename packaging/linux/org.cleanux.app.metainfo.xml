@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.cleanux.app</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <name>CLeanux</name>
+  <summary>See what fills your disk, and choose what to free</summary>
+  <developer id="org.cleanux">
+    <name>The CLeanux project</name>
+  </developer>
+  <description>
+    <p>CLeanux is a system manager and cleaner that shows you everything before it touches anything. Each number is measured on your computer, and nothing is deleted until you have seen it in a list and confirmed.</p>
+    <ul>
+      <li>Disk usage: where the space went, folder by folder</li>
+      <li>Cleaner: caches, Trash, package downloads, old Snap revisions, unused Flatpak runtimes, large files and forgotten build folders</li>
+      <li>Applications: what is running and how much memory it takes, what is installed, what starts at login, and services</li>
+      <li>Updates: APT, DNF, Pacman, Snap and Flatpak in one place, with the reason when one is held back</li>
+      <li>Ports: which programs are listening, and which can be reached from outside</li>
+      <li>Docker: containers, logs, and the space that images and volumes can give back</li>
+    </ul>
+    <p>The window never runs as root. When an action needs administrator rights, a small separate program does that one action, after your password.</p>
+  </description>
+  <launchable type="desktop-id">CLeanux.desktop</launchable>
+  <provides>
+    <id>CLeanux.desktop</id>
+    <id>cleanux.desktop</id>
+  </provides>
+  <icon type="stock">cleanux</icon>
+  <screenshots>
+    <screenshot type="default">
+      <caption>What fills the disk, and how much of it can be freed</caption>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/mimmocrazy/CLeanux/main/assets/store/home.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Running applications, by the memory they use</caption>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/mimmocrazy/CLeanux/main/assets/store/running.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Every folder drawn as large as its size</caption>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/mimmocrazy/CLeanux/main/assets/store/disk.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Each item with its path and size, before anything is deleted</caption>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/mimmocrazy/CLeanux/main/assets/store/cleaner.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Updates from every package manager in one list</caption>
+      <image type="source" width="1600" height="1000">https://raw.githubusercontent.com/mimmocrazy/CLeanux/main/assets/store/updates.png</image>
+    </screenshot>
+  </screenshots>
+  <branding>
+    <color type="primary" scheme_preference="light">#dcdaff</color>
+    <color type="primary" scheme_preference="dark">#2f2b6b</color>
+  </branding>
+  <categories>
+    <category>System</category>
+    <category>Monitor</category>
+  </categories>
+  <keywords>
+    <keyword>cleaner</keyword>
+    <keyword>clean</keyword>
+    <keyword>cleanup</keyword>
+    <keyword>disk</keyword>
+    <keyword>space</keyword>
+    <keyword>storage</keyword>
+    <keyword>cache</keyword>
+    <keyword>uninstall</keyword>
+    <keyword>updates</keyword>
+    <keyword>process</keyword>
+    <keyword>memory</keyword>
+    <keyword>monitor</keyword>
+    <keyword>ports</keyword>
+    <keyword>docker</keyword>
+  </keywords>
+  <url type="homepage">https://cleanux.pages.dev</url>
+  <url type="bugtracker">https://github.com/mimmocrazy/CLeanux/issues</url>
+  <url type="vcs-browser">https://github.com/mimmocrazy/CLeanux</url>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <requires>
+    <display_length compare="ge">800</display_length>
+  </requires>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="1.1.1" date="2026-12-25">
+      <url type="details">https://github.com/mimmocrazy/CLeanux/releases/tag/v1.1.1</url>
+      <description>
+        <p>CLeanux now has a full page in the software store: logo, screenshots, description and licence. On Ubuntu and Debian, new versions arrive with the system's updates.</p>
+      </description>
+    </release>
+    <release version="1.1.0" date="2026-12-24">
+      <url type="details">https://github.com/mimmocrazy/CLeanux/releases/tag/v1.1.0</url>
+      <description>
+        <p>First public release, for Ubuntu, Debian, Fedora and Arch Linux.</p>
+      </description>
+    </release>
+  </releases>
+</component>
