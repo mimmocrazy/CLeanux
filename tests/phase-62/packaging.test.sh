@@ -8,7 +8,7 @@ trap 'rm -rf "$work"' EXIT
 cd "$work"
 mkdir -p target/release/bundle/{deb,appimage,rpm} packaging/polkit scripts
 for f in target/release/bundle/deb/test.deb target/release/bundle/appimage/test.AppImage \
-    target/release/bundle/rpm/test.rpm target/release/cleanux-helper \
+    target/release/bundle/rpm/test.rpm target/release/{cleanux-helper,THIRD-PARTY-NOTICES} \
     scripts/install.sh packaging/install-helper.sh packaging/polkit/org.cleanux.helper.policy
 do
     printf 'fixture for %s\n' "$f" > "$f"
@@ -19,8 +19,8 @@ awk '/name: Generate checksums/ {step=1; next}
      body && /^      [^ ]/ {exit}
      body {sub(/^          /,""); print}' "$repo/.github/workflows/release.yml" > generate.sh
 bash -e generate.sh
-cp target/release/cleanux-helper scripts/install.sh packaging/install-helper.sh packaging/polkit/*.policy .
-for f in cleanux-helper install.sh install-helper.sh org.cleanux.helper.policy; do
+cp target/release/{cleanux-helper,THIRD-PARTY-NOTICES} scripts/install.sh packaging/install-helper.sh packaging/polkit/*.policy .
+for f in cleanux-helper THIRD-PARTY-NOTICES install.sh install-helper.sh org.cleanux.helper.policy; do
     grep -Fxq "$(sha256sum "$f")" SHA256SUMS || { echo "Missing checksum for $f"; exit 1; }
 done
 

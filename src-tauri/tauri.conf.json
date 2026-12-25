@@ -55,18 +55,25 @@
 					"/usr/share/polkit-1/actions/org.cleanux.helper.policy": "../packaging/polkit/org.cleanux.helper.policy",
 					"/usr/share/metainfo/org.cleanux.app.metainfo.xml": "../packaging/linux/org.cleanux.app.metainfo.xml",
 					"/usr/share/doc/cleanux/copyright": "../packaging/linux/copyright",
+					"/usr/share/doc/cleanux/THIRD-PARTY-NOTICES": "../target/release/THIRD-PARTY-NOTICES",
 					"/etc/apt/sources.list.d/cleanux.sources": "../packaging/linux/cleanux.sources",
 					"/usr/share/keyrings/cleanux-archive-keyring.asc": "../packaging/linux/cleanux-archive-keyring.asc"
 				},
 				"postInstallScript": "../packaging/linux/postinst.sh",
 				"desktopTemplate": "../packaging/linux/cleanux.desktop.hbs"
 			},
+			"appimage": {
+				"files": {
+					"/usr/share/doc/cleanux/THIRD-PARTY-NOTICES": "../target/release/THIRD-PARTY-NOTICES"
+				}
+			},
 			"rpm": {
 				"depends": ["polkit"],
 				"files": {
 					"/usr/libexec/cleanux/cleanux-helper": "../target/release/cleanux-helper",
 					"/usr/share/polkit-1/actions/org.cleanux.helper.policy": "../packaging/polkit/org.cleanux.helper.policy",
-					"/usr/share/metainfo/org.cleanux.app.metainfo.xml": "../packaging/linux/org.cleanux.app.metainfo.xml"
+					"/usr/share/metainfo/org.cleanux.app.metainfo.xml": "../packaging/linux/org.cleanux.app.metainfo.xml",
+					"/usr/share/doc/cleanux/THIRD-PARTY-NOTICES": "../target/release/THIRD-PARTY-NOTICES"
 				},
 				"desktopTemplate": "../packaging/linux/cleanux.desktop.hbs"
 			}

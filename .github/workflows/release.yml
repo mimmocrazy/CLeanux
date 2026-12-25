@@ -66,6 +66,7 @@ jobs:
             target/release/bundle/appimage/*.AppImage \
             target/release/bundle/rpm/*.rpm \
             target/release/cleanux-helper \
+            target/release/THIRD-PARTY-NOTICES \
             scripts/install.sh \
             packaging/install-helper.sh \
             packaging/polkit/org.cleanux.helper.policy; do
@@ -84,6 +85,7 @@ jobs:
             target/release/bundle/appimage/*.AppImage \
             target/release/bundle/rpm/*.rpm \
             target/release/cleanux-helper \
+            target/release/THIRD-PARTY-NOTICES \
             scripts/install.sh \
             packaging/install-helper.sh \
             packaging/polkit/org.cleanux.helper.policy \

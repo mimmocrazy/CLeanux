@@ -7,3 +7,6 @@ Copyright: 2026 CLeanux contributors
 License: Apache-2.0
  On Debian systems, the full text of the Apache License, Version 2.0 is in
  /usr/share/common-licenses/Apache-2.0.
+Comment:
+ The programs contain software by others: /usr/share/doc/cleanux/THIRD-PARTY-NOTICES
+ lists it, with its licences.

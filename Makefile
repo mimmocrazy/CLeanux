@@ -96,6 +96,7 @@ compile-release: node_modules
 
 .PHONY: bundle-release
 bundle-release:
+	node scripts/third-party-notices.mjs target/release/THIRD-PARTY-NOTICES
 	node scripts/bundle-linux.mjs
 
 .PHONY: normalize-appimage

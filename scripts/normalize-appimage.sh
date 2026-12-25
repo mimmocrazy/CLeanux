@@ -18,6 +18,18 @@ app="$work/squashfs-root"
 test -x "$app/usr/bin/cleanux"
 find "$app/usr/lib" -name 'libwayland-*.so*' \( -type f -o -type l \) -delete
 
+# The notices of the packaged libraries name the full licences by their path on Debian and
+# Ubuntu, and other systems have nothing there.
+licences=usr/share/common-licenses
+mkdir -p "$app/$licences"
+grep -rhoE "/$licences/[A-Za-z0-9.+-]*[A-Za-z0-9]" "$app/usr/share/doc" | sort -u |
+    while read -r licence; do
+        # A notice can misspell a name, and then there is no such text on any system.
+        [[ -f $licence ]] || { echo "No $licence on this system" >&2; continue; }
+        install -m 644 "$licence" "$app/$licences/"
+    done
+test -s "$app/$licences/LGPL-2.1"
+
 # Current GTK hooks already isolate the packaged modules. Older hooks
 # only extend the search path and can load incompatible host GVfs modules.
 hook="$app/apprun-hooks/linuxdeploy-plugin-gtk.sh"

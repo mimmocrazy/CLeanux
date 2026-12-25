@@ -15,6 +15,9 @@ case "$1" in
     --appimage-extract)
         mkdir -p squashfs-root/{apprun-hooks,usr/bin,usr/lib}
         cd squashfs-root
+        mkdir -p usr/share/doc/lib{one,two}
+        echo 'The full text is in /usr/share/common-licenses/LGPL-2.1.' > usr/share/doc/libone/copyright
+        echo '(/usr/share/common-licenses/GPL, /usr/share/common-licenses/NONE)' > usr/share/doc/libtwo/copyright
         touch usr/lib/{libwayland-client.so.0,libwayland-egl.so.1,libgtk-3.so.0}
         touch usr/bin/cleanux AppRun.wrapped
         chmod 755 usr/bin/cleanux
@@ -36,6 +39,9 @@ if [[ $GTK_VAR == GIO_MODULE_DIR ]]; then
 else
     grep -Fq 'export GIO_MODULE_DIR="$GIO_EXTRA_MODULES"' "$2/AppRun"
 fi
+# The licences the packaged notices name travel with them, as files and not as links.
+(cd "$2/usr/share/common-licenses" && [[ $(echo *) == 'GPL LGPL-2.1' && ! -L GPL ]] &&
+    cmp GPL /usr/share/common-licenses/GPL && cmp LGPL-2.1 /usr/share/common-licenses/LGPL-2.1)
 [[ $(stat -c %s "$LDAI_RUNTIME_FILE") == 21 ]]
 printf '#!/bin/sh\necho 21\n' > "$LDAI_OUTPUT"
 chmod 755 "$LDAI_OUTPUT"

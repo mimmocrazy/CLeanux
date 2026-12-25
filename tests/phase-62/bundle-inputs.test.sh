@@ -11,8 +11,9 @@ cp "$repo"/src-tauri/icons/*.png src-tauri/icons/
 cp "$repo"/packaging/polkit/*.policy packaging/polkit/
 cp "$repo"/packaging/linux/* packaging/linux/
 touch target/release/{cleanux,cleanux-helper}
+echo notices > target/release/THIRD-PARTY-NOTICES
 chmod 775 target/release/cleanux*
-chmod 664 src-tauri/icons/*.png packaging/polkit/*.policy packaging/linux/*
+chmod 664 target/release/THIRD-PARTY-NOTICES src-tauri/icons/*.png packaging/polkit/*.policy packaging/linux/*
 cat > node_modules/.bin/tauri <<'JS'
 #!/usr/bin/env node
 const assert = require('node:assert/strict');
@@ -40,12 +41,15 @@ function checkData(file, source) {
 }
 process.chdir('src-tauri');
 icon.forEach((file, i) => checkData(file, original.icon[i]));
-const format = bundles === 'rpm' ? 'rpm' : 'deb';
-assert.deepEqual(Object.keys(linux), [format]);
-for (const [dest, source] of Object.entries(original.linux[format].files)) {
-    const file = linux[format].files[dest];
-    if (source.startsWith('../packaging/')) checkData(file, source);
-    else assert.equal(mode(file), 0o755);
+assert.deepEqual(Object.keys(linux), bundles.split(','));
+for (const format of Object.keys(linux)) {
+    const { files } = original.linux[format];
+    assert.deepEqual(Object.keys(linux[format].files), Object.keys(files));
+    for (const [dest, source] of Object.entries(files)) {
+        const file = linux[format].files[dest];
+        if (source.endsWith('/cleanux-helper')) assert.equal(mode(file), 0o755);
+        else checkData(file, source);
+    }
 }
 fs.appendFileSync('../invoked', `${bundles} ${productName ?? 'as configured'}\n`);
 if (bundles === 'rpm') {

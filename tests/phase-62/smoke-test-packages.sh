@@ -15,6 +15,7 @@ card=/usr/share/metainfo/org.cleanux.app.metainfo.xml
 action=org.cleanux.helper.execute
 source=/etc/apt/sources.list.d/cleanux.sources
 key=/usr/share/keyrings/cleanux-archive-keyring.asc
+notices=/usr/share/doc/cleanux/THIRD-PARTY-NOTICES
 ping='{"protocol_version":2,"action":"ping","echo":"package-check"}'
 case "$ID" in
     ubuntu | debian)
@@ -27,6 +28,8 @@ case "$ID" in
         old=/etc/apt/sources.list.d/cleanux.list
         echo "deb [arch=amd64 signed-by=$key] https://mimmocrazy.github.io/cleanux-apt stable main" >"$old"
         apt-get install -y --no-install-recommends "$deb" dbus desktop-file-utils diffutils appstream
+        # These minimal images do not unpack documentation, so it is read from the package.
+        dpkg-deb --fsys-tarfile "$deb" | tar -xO ".$notices" | cmp - THIRD-PARTY-NOTICES
         dpkg-query -S "$helper" | grep -Fx "cleanux: $helper"
         # The package brings its own repository, once, and APT accepts its signature.
         [[ ! -e "$old" ]]
@@ -40,6 +43,14 @@ case "$ID" in
         package=$(rpm -qf --qf '%{NAME}' "$helper")
         [[ $package == cleanux ]]
         rpm -V "$package"
+        test "$(stat -c '%u:%g:%a' "$notices")" = 0:0:644
+        cmp THIRD-PARTY-NOTICES "$notices"
+        # The AppImage needs only itself to be opened. Every licence a notice names is inside.
+        ./*.AppImage --appimage-extract >/dev/null
+        cmp THIRD-PARTY-NOTICES "squashfs-root$notices"
+        for name in GPL-2 GPL-3 LGPL-2 LGPL-2.1 LGPL-3; do
+            test -s "squashfs-root/usr/share/common-licenses/$name"
+        done
         desktop=/usr/share/applications/cleanux.desktop
         ;;
     *) exit 1 ;;
@@ -74,7 +85,7 @@ if [[ $ID != fedora ]]; then
 else
     rpm -e "$package"
 fi
-for f in /usr/bin/cleanux "$helper" "$policy" "$desktop" "$card" "$source" "$key"; do
+for f in /usr/bin/cleanux "$helper" "$policy" "$desktop" "$card" "$source" "$key" "$notices"; do
     [[ ! -e "$f" && ! -L "$f" ]] || { echo "Left behind: $f"; exit 1; }
 done
 echo "PASS $PRETTY_NAME removal"

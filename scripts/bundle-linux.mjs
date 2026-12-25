@@ -43,11 +43,15 @@ try {
 		Object.fromEntries(
 			Object.entries(files).map(([destination, source]) => [
 				destination,
-				source.startsWith('../packaging/') ? stage(source) : source
+				source.endsWith('/cleanux-helper') ? source : stage(source)
 			])
 		);
-	const { deb, rpm } = bundle.linux;
-	run('deb,appimage', { bundle: { icon, linux: { deb: { files: stageData(deb.files) } } } });
+	const { deb, appimage, rpm } = bundle.linux;
+	const linux = {
+		deb: { files: stageData(deb.files) },
+		appimage: { files: stageData(appimage.files) }
+	};
+	run('deb,appimage', { bundle: { icon, linux } });
 
 	// The bundler names the package after the product and splits its capitals, so "CLeanux" becomes
 	// `c-leanux`, and that is what `dnf remove` would ask for. The deb is renamed once it is built

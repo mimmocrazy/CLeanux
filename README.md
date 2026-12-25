@@ -203,4 +203,4 @@ Found a security problem? Please report it privately: [SECURITY.md](SECURITY.md)
 
 ## License
 
-Distributed under the [Apache License 2.0](LICENSE).
+Distributed under the [Apache License 2.0](LICENSE). Every package carries the licences of the software it is built from, in `/usr/share/doc/cleanux/THIRD-PARTY-NOTICES`.
