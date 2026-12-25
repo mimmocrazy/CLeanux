@@ -39,7 +39,7 @@ describe("the notices of the real build", () => {
     const tree = execFileSync(
       "cargo",
       // prettier-ignore
-      ["tree", "--locked", "--workspace", "-e", "normal", "--prefix", "none", "--target",
+      ["tree", "--color", "never", "--locked", "--workspace", "-e", "normal", "--prefix", "none", "--target",
        "x86_64-unknown-linux-gnu", "--format", "{p}|{l}"],
       { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 },
     );
