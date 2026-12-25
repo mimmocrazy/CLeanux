@@ -46,6 +46,7 @@ case "$ID" in
         test "$(stat -c '%u:%g:%a' "$notices")" = 0:0:644
         cmp THIRD-PARTY-NOTICES "$notices"
         # The AppImage needs only itself to be opened. Every licence a notice names is inside.
+        chmod +x ./*.AppImage # GitHub hands files from one job to the next without this bit.
         ./*.AppImage --appimage-extract >/dev/null
         cmp THIRD-PARTY-NOTICES "squashfs-root$notices"
         for name in GPL-2 GPL-3 LGPL-2 LGPL-2.1 LGPL-3; do
