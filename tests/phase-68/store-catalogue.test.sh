@@ -125,6 +125,8 @@ for file in "$dep11"/*; do
 done
 ok 'the signed list covers the catalogue'
 
+# Both are asked for by name: a desktop wants the catalogue, but a server image, such as the one
+# GitHub runs this on, can have it switched off.
 apt="$work/client"
 mkdir -p "$apt"/{lists/partial,cache/archives/partial,etc}
 touch "$apt/status"
@@ -133,6 +135,7 @@ apt-get -o "Dir::Etc::sourcelist=$apt/sources.list" -o "Dir::Etc::sourceparts=$a
 	-o "Dir::State::lists=$apt/lists" -o "Dir::State::status=$apt/status" \
 	-o "Dir::Cache=$apt/cache" -o APT::Sandbox::User= -o APT::Architecture=amd64 \
 	-o APT::Update::Post-Invoke-Success::=true \
+	-o Acquire::IndexTargets::deb::DEP-11::DefaultEnabled=true \
 	-o Acquire::IndexTargets::deb::DEP-11-icons::DefaultEnabled=true \
 	update >"$work/log" 2>&1 || fail 'apt refuses the repository'
 if grep -q '^[WE]:' "$work/log"; then fail 'apt complains about the repository'; fi
