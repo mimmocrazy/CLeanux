@@ -61,7 +61,7 @@ describe("release.yml", () => {
 describe("publish-apt.yml", () => {
   it("adds the RPM of the release, checked, and commits both repositories", () => {
     const at = [
-      "--pattern '*.rpm'",
+      "--pattern 'CLeanux-[0-9]*.rpm'",
       "sha256sum --check",
       "rpm/x86_64/",
       "build-rpm-repo.sh",

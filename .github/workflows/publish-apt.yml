@@ -41,13 +41,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y apt-utils dpkg-dev gnupg appstream appstream-compose rpm cpio createrepo-c
 
+      # The release holds each package twice, with and without the version: the first is the one.
       - name: Download and check the release packages
         run: |
           set -euo pipefail
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" == false ]]
           mkdir download
-          gh release download "$TAG" --pattern '*.deb' --pattern '*.rpm' --pattern SHA256SUMS --dir download
+          gh release download "$TAG" --pattern 'CLeanux_[0-9]*.deb' --pattern 'CLeanux-[0-9]*.rpm' --pattern SHA256SUMS --dir download
           cd download
           sha256sum --check --strict --ignore-missing SHA256SUMS
 
