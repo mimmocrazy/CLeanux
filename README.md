@@ -29,9 +29,15 @@ Most "system cleaners" on Linux ask for blind trust: a single button, full root 
 
 CLeanux is an open-source system manager and cleaner built on zero trust and complete transparency. It inspects what is actually consuming your storage and resources, shows verified byte-level metrics with instant previews, and asks for confirmation before touching anything. The user interface **never runs as root**.
 
+<p align="center">
+  <a href="https://cleanux.pages.dev/?r=github#trailer"><img src="assets/trailer.webp" alt="Ten seconds of the trailer: the Cleaner selects 6.3 GB, asks before deleting, and frees the space"></a>
+  <br>
+  <a href="https://cleanux.pages.dev/?r=github#trailer">Watch the full trailer</a> (51 seconds, with sound)
+</p>
+
 <img src="assets/screenshots/home-light.webp" alt="Home: the disk drawn to scale, with the 6.3 GB that can be freed lifted out of it, and live CPU, memory, disk and network">
 
-<sub>The screenshots use sample data.</sub>
+<sub>The screenshots and the trailer use sample data.</sub>
 
 ## Features
 
