@@ -5,6 +5,7 @@
 	import { formatBytes } from './format';
 	import ProgressBar from './ProgressBar.svelte';
 	import StatusCallout from './StatusCallout.svelte';
+	import { keyed } from './keyed';
 
 	/**
 	 * Lists Flatpak runtimes no installed application still needs.
@@ -115,7 +116,7 @@
 						</button>
 					{/snippet}
 				<ul>
-					{#each group.refs as entry (displayRef(entry))}
+					{#each keyed(group.refs, (entry) => displayRef(entry)) as { key, item: entry } (key)}
 						<li>
 							<code class="ref">{displayRef(entry)}</code>
 							<span class="size-bar" aria-hidden="true">

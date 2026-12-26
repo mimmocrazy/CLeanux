@@ -16,6 +16,8 @@
 	import { ensureScanned, installedAppsScan, packageManagers, refreshFilesystems } from './stores/scans.svelte';
 	import { toasts } from './toasts.svelte';
 	import type { InstalledApp, ManagerAvailability, RemovalCheck, RemovalPlan } from './types';
+	import { gradual } from './gradual.svelte';
+	import { keyed } from './keyed';
 
 	/**
 	 * Phase 61C — Applications › Installed: every application apt, snap, Flatpak, dnf and pacman
@@ -51,6 +53,7 @@
 			sortBy === 'size' ? (b.size_bytes ?? -1) - (a.size_bytes ?? -1) : a.name.localeCompare(b.name)
 		)
 	);
+	const rows = gradual(() => shown.length);
 	const anyManager = $derived(
 		packageManagers.dpkg || packageManagers.dnf || packageManagers.pacman || packageManagers.snap || packageManagers.flatpak
 	);
@@ -219,7 +222,7 @@
 					</tr>
 				</thead>
 				<tbody>
-					{#each shown as app (app.id)}
+					{#each keyed(shown.slice(0, rows.room), (app) => app.id) as { key, item: app } (key)}
 						<tr
 							data-app={app.id}
 							class:hot={hot === app.id}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { aptPreviewIssue, type UpdateChange } from './types';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
+	import { keyed } from './keyed';
 
 	/**
 	 * The confirmation step before anything is upgraded, refreshed or updated.
@@ -49,10 +50,10 @@
 	const issue = $derived(aptPreviewIssue(change));
 	const removals = $derived(simulation ? Math.max(simulation.to_remove, simulation.remove.length) : 0);
 
+	/** `libc6:i386` is the 32-bit copy of `libc6`: one row in the list, so one choice. */
+	const picked = (name: string) => change.names.includes(name.split(':')[0]);
 	/** Packages apt would install that the user never picked. */
-	const extras = $derived(
-		(simulation?.install ?? []).filter((name) => !change.names.includes(name))
-	);
+	const extras = $derived((simulation?.install ?? []).filter((name) => !picked(name)));
 </script>
 
 <ConfirmDialogShell title={TITLES[change.kind]} size="wide" {onCancel}>
@@ -94,10 +95,10 @@
 				summary:
 			</p>
 			<ul class="dialog-list">
-				{#each simulation.install as name (name)}
+				{#each keyed(simulation.install, (name) => name) as { key, item: name } (key)}
 					<li>
 						<span class="dialog-name">{name}</span>
-						{#if !change.names.includes(name) && change.kind === 'apt_selected'}
+						{#if !picked(name) && change.kind === 'apt_selected'}
 							<span class="dialog-figure">pulled in as a dependency</span>
 						{/if}
 					</li>
@@ -117,7 +118,7 @@
 			{change.names.length === 1 ? 'This will be updated' : 'These will be updated'}:
 		</p>
 		<ul class="dialog-list">
-			{#each change.names as name (name)}
+			{#each keyed(change.names, (name) => name) as { key, item: name } (key)}
 				<li><span class="dialog-name">{name}</span></li>
 			{/each}
 		</ul>

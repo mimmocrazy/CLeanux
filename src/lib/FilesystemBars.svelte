@@ -2,6 +2,7 @@
 	import type { Filesystem, FilesystemCapacity } from './types';
 	import { formatBytes } from './format';
 	import { diskColor } from './diskColor';
+	import { keyed } from './keyed';
 
 	/**
 	 * How full each real filesystem is.
@@ -39,7 +40,7 @@
 	</div>
 
 	<ul>
-		{#each filesystems as fs (fs.mount_point)}
+		{#each keyed(filesystems, (fs) => fs.mount_point) as { key, item: fs } (key)}
 			<li class="row">
 				<div class="mount-cell">
 					<span class="mount">{fs.mount_point}</span>

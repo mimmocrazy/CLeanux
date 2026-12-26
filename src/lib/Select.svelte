@@ -3,6 +3,7 @@
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import { scale } from 'svelte/transition';
 	import { easeStandard } from './motion';
+	import { keyed } from './keyed';
 
 	/**
 	 * A select that does not look like it came from GTK.
@@ -166,7 +167,7 @@
 			onkeydown={onListKeydown}
 			transition:scale={{ duration: 140, start: 0.95, easing: easeStandard }}
 		>
-			{#each options as option, index (option.value)}
+			{#each keyed(options, (option) => option.value) as { key, item: option }, index (key)}
 				<!--
 					The listbox owns the keyboard, which is the ARIA listbox pattern rather than a
 					shortcut: options are not focus stops, the `<ul>` keeps the focus and

@@ -25,6 +25,8 @@
 	import AppFlow from './AppFlow.svelte';
 	import AppIcon from './AppIcon.svelte';
 	import FootnoteBand, { type Footnote } from './FootnoteBand.svelte';
+	import { gradual } from './gradual.svelte';
+	import { keyed } from './keyed';
 	import { heldOrder } from './heldOrder';
 	import { loadTier } from './load';
 	import { reducedMotion } from './spring';
@@ -286,6 +288,18 @@
 	const userRows = $derived(grouped ? [] : inPlace.userRows(rowsOf(userGroups), holding, sorting));
 	const systemRows = $derived(grouped ? [] : inPlace.systemRows(rowsOf(systemGroups), holding, sorting));
 
+	/** Below the fold the rows arrive over the next frames, the system's after the user's. */
+	const list = gradual(() => (grouped ? userGroups.length : userRows.length) + (showSystem ? systemCount : 0));
+	const drawn = $derived.by(() => {
+		const left = Math.max(0, list.room - (grouped ? userGroups.length : userRows.length));
+		return {
+			user: userGroups.slice(0, grouped ? list.room : 0),
+			userRows: userRows.slice(0, list.room),
+			system: showSystem && grouped ? systemGroups.slice(0, left) : [],
+			systemRows: showSystem ? systemRows.slice(0, left) : []
+		};
+	});
+
 	const systemCount = $derived(grouped ? systemGroups.length : systemRows.length);
 	/** Name, the figures, and the actions column — the system band spans all of them. */
 	const columnCount = 6;
@@ -431,10 +445,12 @@
 	 */
 	let table = $state<HTMLTableElement | null>(null);
 	const layout = $derived(
-		[...userGroups, ...(showSystem ? systemGroups : [])].map((g) => `${g.key}${expanded.has(g.key) ? '+' : ''}`).join('\n') +
-			[...userRows, ...(showSystem ? systemRows : [])].map((row) => row.process.pid).join(' ')
+		[...drawn.user, ...drawn.system].map((g) => `${g.key}${expanded.has(g.key) ? '+' : ''}`).join('\n') +
+			[...drawn.userRows, ...drawn.systemRows].map((row) => row.process.pid).join(' ')
 	);
 	let places = new Map<string, number>();
+	/** Rows that were allowed the last time: more of them is the list still being drawn, not a move. */
+	let allowed = 0;
 	const rowsNow = () => [...(table?.querySelectorAll<HTMLTableRowElement>('tr[data-row]') ?? [])];
 
 	$effect.pre(() => {
@@ -444,12 +460,17 @@
 
 	$effect(() => {
 		void layout;
-		if (places.size === 0 || reducedMotion()) return;
+		const growing = list.room !== allowed;
+		allowed = list.room;
+		if (places.size === 0 || growing || reducedMotion()) return;
 		for (const row of rowsNow()) {
 			if (!row.animate) return;
 			const before = places.get(row.dataset.row!);
 			const by = before === undefined ? -10 : before - row.offsetTop;
 			if (by === 0) continue;
+			// Every cell that moves is a layer of its own: only for rows that can be seen moving.
+			const { top, bottom } = row.getBoundingClientRect();
+			if (Math.min(top, top + by) > window.innerHeight || Math.max(bottom, bottom + by) < 0) continue;
 			const from = { transform: `translateY(${by}px)`, ...(before === undefined && { opacity: 0 }) };
 			for (const cell of row.cells) cell.animate([from, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.2,.9,.25,1)' });
 		}
@@ -517,7 +538,7 @@
 {/snippet}
 
 {#snippet groupRows(groups: AppGroup[])}
-	{#each groups as group (group.key)}
+	{#each keyed(groups, (group) => group.key) as { key, item: group } (key)}
 		{@const io = groupIo(group)}
 		{@const open = expanded.has(group.key)}
 		<tr
@@ -598,7 +619,7 @@
 		</tr>
 
 		{#if isExpandable(group) && open}
-			{#each group.processes as process (process.pid)}
+			{#each keyed(group.processes, (process) => process.pid) as { key, item: process } (key)}
 				<tr class="process" data-row="pid:{process.pid}">
 					<td class="name-cell">
 						<span class="name nested">
@@ -628,7 +649,7 @@
 {/snippet}
 
 {#snippet processRows(rows: Row[])}
-	{#each rows as { group, process } (process.pid)}
+	{#each keyed(rows, (row) => row.process.pid) as { key, item: { group, process } } (key)}
 		{@const id = `pid:${process.pid}`}
 		<tr
 			class="group"
@@ -732,9 +753,9 @@
 
 			<tbody>
 				{#if grouped}
-					{@render groupRows(userGroups)}
+					{@render groupRows(drawn.user)}
 				{:else}
-					{@render processRows(userRows)}
+					{@render processRows(drawn.userRows)}
 				{/if}
 			</tbody>
 
@@ -754,9 +775,9 @@
 					</tr>
 					{#if showSystem}
 						{#if grouped}
-							{@render groupRows(systemGroups)}
+							{@render groupRows(drawn.system)}
 						{:else}
-							{@render processRows(systemRows)}
+							{@render processRows(drawn.systemRows)}
 						{/if}
 					{/if}
 				</tbody>

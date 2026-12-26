@@ -11,6 +11,7 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { basename, join, relative } from 'node:path';
+import { storeEntry } from './store-entry.mjs';
 
 process.umask(0o022);
 const { bundle, productName, version } = JSON.parse(
@@ -21,6 +22,7 @@ const staging = mkdtempSync(join(release, 'bundle-inputs-'));
 
 const rpmName = productName.toLowerCase();
 const cardPath = '/usr/share/metainfo/org.cleanux.app.metainfo.xml';
+const entryPath = '/usr/share/swcatalog/xml/org.cleanux.app.xml';
 
 function run(bundles, config) {
 	const args = ['bundle', '--bundles', bundles, '--config', JSON.stringify(config)];
@@ -32,6 +34,14 @@ function stage(source) {
 	copyFileSync(join('src-tauri', source), output);
 	chmodSync(output, 0o644);
 	return relative('src-tauri', output);
+}
+
+// The entry is made from the card that goes in the same package, menu entry's name included.
+function addStoreEntry(files, origin) {
+	const output = join(staging, `org.cleanux.app.${origin}.xml`);
+	writeFileSync(output, storeEntry(readFileSync(join('src-tauri', files[cardPath]), 'utf8'), origin));
+	chmodSync(output, 0o644);
+	files[entryPath] = relative('src-tauri', output);
 }
 
 try {
@@ -47,8 +57,10 @@ try {
 			])
 		);
 	const { deb, appimage, rpm } = bundle.linux;
+	const debFiles = stageData(deb.files);
+	addStoreEntry(debFiles, 'cleanux-stable-main');
 	const linux = {
-		deb: { files: stageData(deb.files) },
+		deb: { files: debFiles },
 		appimage: { files: stageData(appimage.files) }
 	};
 	run('deb,appimage', { bundle: { icon, linux } });
@@ -64,6 +76,7 @@ try {
 	const text = readFileSync(card, 'utf8');
 	if (!text.includes(entry(productName))) throw new Error('The store card names no menu entry');
 	writeFileSync(card, text.replace(entry(productName), entry(rpmName)));
+	addStoreEntry(files, 'cleanux');
 	run('rpm', { productName: rpmName, bundle: { icon, linux: { rpm: { files } } } });
 	const file = `-${version}-1.x86_64.rpm`;
 	renameSync(

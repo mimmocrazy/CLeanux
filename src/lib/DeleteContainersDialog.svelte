@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Container } from './types';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
+	import { keyed } from './keyed';
 
 	/**
 	 * The confirmation before several containers are removed at once — `DeleteContainerDialog`'s
@@ -30,7 +31,7 @@
 	</p>
 
 	<ul class="dialog-list">
-		{#each containers as container (container.id)}
+		{#each keyed(containers, (container) => container.id) as { key, item: container } (key)}
 			<li>
 				<span class="dialog-name" title={container.image}>{container.name}</span>
 				<span class="dialog-figure">{container.status}</span>

@@ -11,6 +11,7 @@
 	import { portFlowFor, programOf } from './viz/portFlow';
 	import { REST } from './viz/appMosaic';
 	import type { Holder, Socket } from './types';
+	import { keyed } from './keyed';
 
 	/**
 	 * What is open on this machine, who holds it, and who can reach it.
@@ -198,7 +199,7 @@
 				<span class="comm">{holders[0].comm}</span>
 				<span class="several">{holders.length} processes</span>
 			{:else}
-				{#each holders as holder, index (holder.pid)}
+				{#each keyed(holders, (holder) => holder.pid) as { key, item: holder }, index (key)}
 					{#if index === 0 || holder.comm !== holders[0].comm}<span class="comm">{holder.comm}</span>{/if}
 					<span class="pid">{holder.pid}{index < holders.length - 1 ? ',' : ''}</span>
 				{/each}
@@ -286,7 +287,7 @@
 		<span class="process">
 			{#if whose}
 				<span class="line1">
-					{#each holdersOf(held) as holder (holder.pid)}<span class="pid">{holder.pid}</span>{/each}
+					{#each keyed(holdersOf(held), (holder) => holder.pid) as { key, item: holder } (key)}<span class="pid">{holder.pid}</span>{/each}
 				</span>
 			{/if}
 		</span>
@@ -340,7 +341,7 @@
 				{#if linked}
 					{#each entry.sockets as socket, index (index)}{@render insideRow([socket], entry.holders.length > 1)}{/each}
 				{:else}
-					{#each entry.ports as port (port.key)}{@render insideRow(port.sockets, entry.holders.length > 1)}{/each}
+					{#each keyed(entry.ports, (port) => port.key) as { key, item: port } (key)}{@render insideRow(port.sockets, entry.holders.length > 1)}{/each}
 				{/if}
 			</ul>
 		</li>
@@ -372,7 +373,7 @@
 				<FoldGroup id="ports/main" title="Main ports" count={groups.main.length} held={searching} captionStays caption="Services waiting for a connection, each on a number of its own.">
 					{@render legend('Port', 'Reachable from')}
 					<ul class="sockets">
-						{#each groups.main as entry (entry.key)}{@render portRow(entry, true)}{/each}
+						{#each keyed(groups.main, (entry) => entry.key) as { key, item: entry } (key)}{@render portRow(entry, true)}{/each}
 					</ul>
 				</FoldGroup>
 			{/if}
@@ -382,7 +383,7 @@
 			<FoldGroup id="ports/{id}" {title} count={countOf(id)} initially={false} held={searching} captionStays caption={about} folded={whoIn(groups[id])}>
 				{#if id === 'connections'}{@render legend('Connections', 'Connected to')}{:else}{@render legend('Port', 'Reachable from')}{/if}
 				<ul class="sockets">
-					{#each groups[id] as entry (entry.key)}
+					{#each keyed(groups[id], (entry) => entry.key) as { key, item: entry } (key)}
 						{#if id !== 'connections' && entry.ports.length === 1}{@render portRow(entry.ports[0])}{:else}{@render programRow(id, entry)}{/if}
 					{/each}
 				</ul>

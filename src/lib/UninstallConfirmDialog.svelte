@@ -3,6 +3,7 @@
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
 	import { formatBytes } from './format';
 	import { needsRemovalCheck } from './installedApps';
+	import { keyed } from './keyed';
 
 	/**
 	 * The confirmation step before Phase 33 uninstalls anything.
@@ -75,7 +76,7 @@
 				: `${others.length} other packages need it and go with it:`}
 		</p>
 		<ul class="dialog-list" aria-label="Packages removed with it">
-			{#each others as name (name)}
+			{#each keyed(others, (name) => name) as { key, item: name } (key)}
 				<li><span class="dialog-name dialog-mono">{name}</span></li>
 			{/each}
 		</ul>
@@ -90,7 +91,7 @@
 			along with it:
 		</p>
 		<ul class="dialog-list">
-			{#each app.shares_package_with as name (name)}
+			{#each keyed(app.shares_package_with, (name) => name) as { key, item: name } (key)}
 				<li><span class="dialog-name">{name}</span></li>
 			{/each}
 		</ul>

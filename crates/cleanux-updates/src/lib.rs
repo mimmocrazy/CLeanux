@@ -578,6 +578,38 @@ pub fn parse_phasing(policy_text: &str) -> Option<u8> {
     rest[..end].trim().parse().ok()
 }
 
+/// One row per package, however many architectures of it are installed.
+///
+/// A computer with 32-bit libraries (Steam, Wine) has `libc6` for amd64 *and* for i386, and
+/// `apt list --upgradable` prints both. They move together, are asked for by one name and are
+/// chosen with one checkbox, so they are one upgrade: the first row stays, with every
+/// architecture named on it, and it is a security update if any of them is.
+#[must_use]
+pub fn one_row_per_package(upgrades: Vec<Upgrade>) -> Vec<Upgrade> {
+    let mut rows: Vec<Upgrade> = Vec::with_capacity(upgrades.len());
+    let mut seen: HashMap<String, usize> = HashMap::new();
+
+    for upgrade in upgrades {
+        let Some(&index) = seen.get(&upgrade.name) else {
+            seen.insert(upgrade.name.clone(), rows.len());
+            rows.push(upgrade);
+            continue;
+        };
+        let row = &mut rows[index];
+        row.security |= upgrade.security;
+        if !row
+            .architecture
+            .split(", ")
+            .any(|known| known == upgrade.architecture)
+        {
+            row.architecture.push_str(", ");
+            row.architecture.push_str(&upgrade.architecture);
+        }
+    }
+
+    rows
+}
+
 /// Marks each upgrade with what the simulation actually decided about it.
 ///
 /// The upgradable list says what *could* move; the simulation says what *will*. Anything in
@@ -820,7 +852,7 @@ pub fn pacman_available() -> bool {
 /// Returns an error if `apt`, `apt-get` or `apt-cache` cannot be run or exits non-zero.
 pub fn scan_apt() -> Result<Vec<Upgrade>, String> {
     let listing = run(APT, &["list", "--upgradable"])?;
-    let mut upgrades = parse_upgradable(&listing);
+    let mut upgrades = one_row_per_package(parse_upgradable(&listing));
 
     let simulation = parse_apt_simulation(&run(APT_GET, &["-s", "upgrade"])?);
     apply_simulation(&mut upgrades, &simulation);
@@ -991,8 +1023,8 @@ pub fn scan_dnf_updates() -> Result<Vec<Upgrade>, String> {
         .map_err(|e| format!("could not run {DNF}: {e}"))?;
 
     match output.status.code() {
-        Some(0) | Some(100) => Ok(parse_dnf_check_update(&String::from_utf8_lossy(
-            &output.stdout,
+        Some(0) | Some(100) => Ok(one_row_per_package(parse_dnf_check_update(
+            &String::from_utf8_lossy(&output.stdout),
         ))),
         _ => {
             let stderr = String::from_utf8_lossy(&output.stderr);

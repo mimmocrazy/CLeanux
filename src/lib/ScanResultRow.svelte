@@ -3,6 +3,7 @@
 	import Badge from './Badge.svelte';
 	import Checkbox from './Checkbox.svelte';
 	import { formatBytes } from './format';
+	import { keyed } from './keyed';
 
 	/**
 	 * Shared row for every cleanup-adjacent list (dpkg residuals, Docker volumes/images,
@@ -67,7 +68,7 @@
 						<span class="primary">{label}</span>
 					{:else}
 						<span class="primary">{label.primary}</span>
-						{#each label.parts as part (part)}
+						{#each keyed(label.parts, (part) => part) as { key, item: part } (key)}
 							<span class="part">{part}</span>
 						{/each}
 					{/if}
@@ -82,7 +83,7 @@
 					<span class="primary">{label}</span>
 				{:else}
 					<span class="primary">{label.primary}</span>
-					{#each label.parts as part (part)}
+					{#each keyed(label.parts, (part) => part) as { key, item: part } (key)}
 						<span class="part">{part}</span>
 					{/each}
 				{/if}

@@ -3,6 +3,7 @@
 	import { formatBytes } from './format';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
 	import HoldToDeleteButton from './HoldToDeleteButton.svelte';
+	import { keyed } from './keyed';
 
 	/**
 	 * The confirmation step before Phase 3 purges anything.
@@ -55,7 +56,7 @@
 					: `You edited ${modified.length} of these configuration files. Purging deletes your versions.`}
 			</p>
 			<ul class="dialog-mono">
-				{#each modified as entry (entry.path)}
+				{#each keyed(modified, (entry) => entry.path) as { key, item: entry } (key)}
 					<li>{entry.path}</li>
 				{/each}
 			</ul>
@@ -63,7 +64,7 @@
 	{/if}
 
 	<ul class="dialog-list">
-		{#each packages as pkg (pkg.selector)}
+		{#each keyed(packages, (pkg) => pkg.selector) as { key, item: pkg } (key)}
 			<li class="package">
 				<div class="package-row">
 					<span class="dialog-name name">{pkg.name}<span class="architecture">:{pkg.architecture}</span></span>
@@ -74,7 +75,7 @@
 
 				{#if pkg.conffiles.length > 0 || pkg.info_files.length > 0}
 					<ul class="files dialog-mono">
-						{#each pkg.conffiles as conffile (conffile.path)}
+						{#each keyed(pkg.conffiles, (conffile) => conffile.path) as { key, item: conffile } (key)}
 							<li class:flagged={conffile.state === 'locally_modified'}>
 								{conffile.path}
 								{#if conffile.state === 'already_deleted'}
@@ -86,7 +87,7 @@
 								{/if}
 							</li>
 						{/each}
-						{#each pkg.info_files as info (info)}
+						{#each keyed(pkg.info_files, (info) => info) as { key, item: info } (key)}
 							<li class="bookkeeping">{info}</li>
 						{/each}
 					</ul>

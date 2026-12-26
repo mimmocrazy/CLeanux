@@ -12,6 +12,8 @@
 	import StatusCallout from './StatusCallout.svelte';
 	import explanations from './data/explanations.json';
 	import { KeyedSelection } from './selectionSet.svelte';
+	import { gradual } from './gradual.svelte';
+	import { keyed } from './keyed';
 
 	/**
 	 * Lists packages that were removed but never purged, and what each one still holds.
@@ -52,6 +54,7 @@
 	let expanded = $state(new Set<string>());
 
 	const list = $derived(packages ?? []);
+	const rows = gradual(() => list.length);
 	$effect(() => {
 		// Not while the list is being read for the first time: there is nothing to compare with yet.
 		if (packages !== null) selection.keepOnly('all', list);
@@ -132,7 +135,7 @@
 				}}
 			>
 			<ul>
-				{#each list as pkg (pkg.selector)}
+				{#each keyed(list.slice(0, rows.room), (pkg) => pkg.selector) as { key, item: pkg } (key)}
 					{@const warning = warningFor(pkg)}
 					{@const open = expanded.has(pkg.selector)}
 					<li class:selected={selected.has(pkg.selector)}>
@@ -184,7 +187,7 @@
 								{#if pkg.conffiles.length > 0}
 									<h3>Configuration files</h3>
 									<ul class="files">
-										{#each pkg.conffiles as conffile (conffile.path)}
+										{#each keyed(pkg.conffiles, (conffile) => conffile.path) as { key, item: conffile } (key)}
 											<li class:flagged={conffile.state === 'locally_modified'}>
 												<span class="path" title={conffile.path}>{conffile.path}</span>
 												<span class="state">{explanations.dpkg.conffileStates[conffile.state]}</span>
@@ -204,7 +207,7 @@
 								{#if pkg.info_files.length > 0}
 									<h3>dpkg bookkeeping</h3>
 									<ul class="files">
-										{#each pkg.info_files as info (info)}
+										{#each keyed(pkg.info_files, (info) => info) as { key, item: info } (key)}
 											<li>
 												<span class="path" title={info}>{fileName(info)}</span>
 												<span class="state">

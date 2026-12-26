@@ -2,6 +2,7 @@
 	import type { DanglingVolume, UnusedImage } from './types';
 	import { formatBytes } from './format';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
+	import { keyed } from './keyed';
 
 	/**
 	 * The confirmation step before anything is removed from Docker.
@@ -70,7 +71,7 @@
 					: 'them'} cannot be undone.
 			</p>
 			<ul class="dialog-list">
-				{#each volumes as volume (volume.name)}
+				{#each keyed(volumes, (volume) => volume.name) as { key, item: volume } (key)}
 					<li>
 						<span class="dialog-name" title={volume.mountpoint}>{volume.name}</span>
 						<span class="dialog-figure">
@@ -83,7 +84,7 @@
 
 		{#if images.length > 0}
 			<ul class="dialog-list">
-				{#each images as image (image.id)}
+				{#each keyed(images, (image) => image.id) as { key, item: image } (key)}
 					<li>
 						<span class="dialog-name" title={image.id}>
 							{image.tags.length > 0 ? image.tags.join(', ') : `${image.id.slice(0, 19)} (untagged)`}

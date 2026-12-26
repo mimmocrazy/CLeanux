@@ -25,6 +25,7 @@
 	import { cleanerStage } from './stores/cleanerStage.svelte';
 	import { toneOfGroup } from './viz/diskModel';
 	import { afterDeleting, type CleanupGroup } from './cleanerItems';
+	import { keyed } from './keyed';
 
 	/**
 	 * Previews what the Cleaner's categories hold, letting the user pick exactly which items to
@@ -486,7 +487,7 @@
 					}}
 				>
 				<ul>
-					{#each group.items as item (item.path)}
+					{#each keyed(group.items, (item) => item.path) as { key, item } (key)}
 						{@const line = secondary(group, item)}
 						{@const id = `${group.key}:${item.path}`}
 						<li

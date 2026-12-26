@@ -3,6 +3,7 @@
 	import { formatBytes } from './format';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
 	import HoldToDeleteButton from './HoldToDeleteButton.svelte';
+	import { keyed } from './keyed';
 
 	/**
 	 * The confirmation step before the disk viewer deletes anything.
@@ -43,7 +44,7 @@
 	</p>
 
 	<ul class="dialog-list">
-		{#each entries as entry (entry.path)}
+		{#each keyed(entries, (entry) => entry.path) as { key, item: entry } (key)}
 			<li>
 				<span class="dialog-name dialog-mono path" title={entry.path}><bdi>{entry.path}</bdi></span>
 				<span class="dialog-figure">{formatBytes(entry.disk_bytes)}</span>

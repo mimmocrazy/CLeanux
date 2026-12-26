@@ -50,7 +50,9 @@ const PREFERRED_SIZES: &[&str] = &[
     "128x128", "64x64", "48x48", "32x32", "scalable", "24x24", "16x16",
 ];
 
-const EXTENSIONS: &[&str] = &["png", "svg", "xpm"];
+/// The formats the webview can draw. The icon theme specification also allows XPM; WebKit does not
+/// read it, and shows a broken picture where the application's initial would have done better.
+const EXTENSIONS: &[&str] = &["png", "svg"];
 
 /// Finds the file backing an icon name, or `None` when nothing matches.
 #[must_use]
@@ -129,7 +131,6 @@ pub fn to_data_uri(path: &Path) -> Option<String> {
     let mime = match path.extension()?.to_str()? {
         "png" => "image/png",
         "svg" => "image/svg+xml",
-        "xpm" => "image/x-xpixmap",
         _ => return None,
     };
 

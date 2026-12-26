@@ -4,6 +4,7 @@
 	import { toneOfGroup } from './viz/diskModel';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
 	import HoldToDeleteButton from './HoldToDeleteButton.svelte';
+	import { keyed } from './keyed';
 
 	/**
 	 * The confirmation step before the Cleaner deletes anything.
@@ -67,7 +68,7 @@
 					</h3>
 				{/if}
 				<ul class:under={groups.length > 1}>
-					{#each group.items as item (item.path)}
+					{#each keyed<{ path: string; name: string; size_bytes: number }>(group.items, (item) => item.path) as { key, item } (key)}
 						<li>
 							<span class="dialog-name">{item.name}</span>
 							<span class="dialog-figure">{formatBytes(item.size_bytes)}</span>

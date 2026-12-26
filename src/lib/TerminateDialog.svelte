@@ -4,6 +4,7 @@
 	import Badge from './Badge.svelte';
 	import Checkbox from './Checkbox.svelte';
 	import { formatMemory } from './format';
+	import { keyed } from './keyed';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
 
 	/**
@@ -51,7 +52,7 @@
 	</p>
 
 	<ul class="dialog-list">
-		{#each targets as process (process.pid)}
+		{#each keyed(targets, (process) => process.pid) as { key, item: process } (key)}
 			<li>
 				<span class="pid dialog-mono">{process.pid}</span>
 				<span class="dialog-name">{process.label}</span>

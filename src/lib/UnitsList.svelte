@@ -4,6 +4,8 @@
 	import StatusCallout from './StatusCallout.svelte';
 	import { filterUnits, isChangeable, stateLabel } from './startupItems';
 	import type { Unit } from './types';
+	import { gradual } from './gradual.svelte';
+	import { keyed } from './keyed';
 
 	/**
 	 * One systemd scope's units, as ruled rows — the same component for the user manager and the
@@ -81,6 +83,7 @@
 	}
 
 	const shown = $derived(filterUnits(units, search, showUnchangeable));
+	const rows = gradual(() => shown.length);
 
 	/** What the bars are drawn against: the slowest of the whole scope, so searching for one unit
 	 *  does not make it look slow. */
@@ -106,7 +109,7 @@
 					</tr>
 				</thead>
 				<tbody>
-					{#each shown as unit (unit.id)}
+					{#each keyed(shown.slice(0, rows.room), (unit) => unit.id) as { key, item: unit } (key)}
 						{@const reason = unavailableReason(unit)}
 						<tr>
 							<td class="name-cell">

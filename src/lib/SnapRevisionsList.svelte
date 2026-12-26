@@ -9,6 +9,7 @@
 	import ProgressBar from './ProgressBar.svelte';
 	import StatusCallout from './StatusCallout.svelte';
 	import { KeyedSelection } from './selectionSet.svelte';
+	import { keyed } from './keyed';
 
 	/**
 	 * Lists snap revisions that are on disk but not in use.
@@ -107,7 +108,7 @@
 			}}
 		>
 			<ul>
-				{#each list as revision (revision.selector)}
+				{#each keyed(list, (revision) => revision.selector) as { key, item: revision } (key)}
 					<li class:selected={selected.has(revision.selector)}>
 						<label class="pick">
 							<Checkbox

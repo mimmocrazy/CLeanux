@@ -156,6 +156,18 @@ export function placed(drawn: readonly [number, number], shown: readonly [number
 	return { scale: (drawn[1] - drawn[0]) / span, shift: (width * (drawn[0] - shown[0])) / span };
 }
 
+/** Milliseconds between two steps of the stream: never more often than this, nor less. */
+const [QUICKEST, SLOWEST] = [33, 100];
+
+/**
+ * How long the picture may stand still before anyone could tell: the time it takes to move by one
+ * pixel. Phase 70. Every frame that shows something new has the whole window copied by the toolkit,
+ * and a picture that creeps by a dozen pixels a second gains nothing from sixty of them.
+ */
+export function paceOf(pixels: number, duration: number): number {
+	return Math.min(SLOWEST, Math.max(QUICKEST, duration / Math.max(1, Math.abs(pixels))));
+}
+
 /**
  * The slope of a smooth line at each of its points. Level at a peak, at a trough and at both ends,
  * and never steep enough to pass the readings it joins.

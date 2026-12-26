@@ -7,6 +7,6 @@
 	"description": "WebDriver checks against the CLeanux release binary with tauri-driver and WebKitGTK.",
 	"engines": { "node": ">=22.13" },
 	"scripts": {
-		"test": "node specs/performance-hangs.spec.mjs"
+		"test": "node specs/every-screen.spec.mjs && node specs/performance-hangs.spec.mjs"
 	}
 }

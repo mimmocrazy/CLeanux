@@ -2,6 +2,7 @@
 	import type { SnapRevision, UnusedRef } from './types';
 	import { formatBytes } from './format';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
+	import { keyed } from './keyed';
 
 	/**
 	 * The confirmation step before Phase 4 removes anything.
@@ -58,7 +59,7 @@
 		<p class="dialog-warning">This cannot be undone.</p>
 
 		<ul class="dialog-list">
-			{#each revisions as revision (revision.selector)}
+			{#each keyed(revisions, (revision) => revision.selector) as { key, item: revision } (key)}
 				<li>
 					<span class="name">{revision.name}</span>
 					<span class="dialog-name dialog-note dialog-mono">
@@ -86,7 +87,7 @@
 		</p>
 
 		<ul class="dialog-list">
-			{#each refs as entry (displayRef(entry))}
+			{#each keyed(refs, (entry) => displayRef(entry)) as { key, item: entry } (key)}
 				<li>
 					<span class="dialog-name dialog-mono">{displayRef(entry)}</span>
 					<span class="dialog-figure">

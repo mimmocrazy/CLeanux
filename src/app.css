@@ -119,10 +119,13 @@
 	/* Inter (variable, optical size axis) for everything you read; JetBrains Mono only for the
 	   facts you might copy — a path, a version, a PID, a unit id. Inter's optical sizes do what SF
 	   Pro's Text and Display cuts do: open and sturdy at 12–14px, tighter and finer from ~20px up,
-	   chosen by the browser from the rendered size (`font-optical-sizing: auto` on :root). */
-	--font-display: 'Inter Variable', 'Inter', system-ui, 'Ubuntu', 'Roboto', sans-serif;
-	--font-body: 'Inter Variable', 'Inter', system-ui, 'Ubuntu', 'Roboto', sans-serif;
-	--font-data: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+	   chosen by the browser from the rendered size (`font-optical-sizing: auto` on :root).
+
+	   Both come with the application, so one fallback is enough. Every further name is searched
+	   for among the installed fonts, once per size and weight, and each search takes about 10 ms. */
+	--font-display: 'Inter Variable', sans-serif;
+	--font-body: 'Inter Variable', sans-serif;
+	--font-data: 'JetBrains Mono', monospace;
 
 	/* One scale, 12px floor. rem is pinned to exactly 16px by the root font-size below, so these
 	   are 12 / 13 / 14 / 16.5 / 20 / 24 / 28 / 34 / 42px — ~1.2 a step from the body size up. 5xl is the one focal figure a screen may

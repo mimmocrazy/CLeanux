@@ -39,11 +39,24 @@ function checkData(file, source) {
     }
     assert.equal(fs.readFileSync(file, 'latin1'), expected);
 }
+function checkEntry(file, [origin, menuEntry]) {
+    assert.equal(mode(file), 0o644);
+    const entry = fs.readFileSync(file, 'utf8');
+    assert.ok(entry.includes(`<components version="1.0" origin="${origin}">`));
+    assert.ok(entry.includes(`"desktop-id">${menuEntry}.desktop<`));
+    assert.ok(entry.includes('<pkgname>cleanux</pkgname>'));
+}
 process.chdir('src-tauri');
 icon.forEach((file, i) => checkData(file, original.icon[i]));
 assert.deepEqual(Object.keys(linux), bundles.split(','));
 for (const format of Object.keys(linux)) {
     const { files } = original.linux[format];
+    // Only an installed package has a page in the store: an AppImage carries no catalogue.
+    const entryPath = '/usr/share/swcatalog/xml/org.cleanux.app.xml';
+    const entry = linux[format].files[entryPath];
+    delete linux[format].files[entryPath];
+    if (format === 'appimage') assert.equal(entry, undefined);
+    else checkEntry(entry, format === 'rpm' ? ['cleanux', 'cleanux'] : ['cleanux-stable-main', 'CLeanux']);
     assert.deepEqual(Object.keys(linux[format].files), Object.keys(files));
     for (const [dest, source] of Object.entries(files)) {
         const file = linux[format].files[dest];

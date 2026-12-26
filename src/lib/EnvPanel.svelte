@@ -3,6 +3,7 @@
 	import StatusCallout from './StatusCallout.svelte';
 	import { invoke } from '@tauri-apps/api/core';
 	import type { Container, EnvironmentReport } from './types';
+	import { keyed } from './keyed';
 
 	/**
 	 * A container's environment, with the values whose names look like secrets kept back.
@@ -120,7 +121,7 @@
 			{/if}
 
 			<ul class="well">
-				{#each report.variables as variable (variable.key)}
+				{#each keyed(report.variables, (variable) => variable.key) as { key, item: variable } (key)}
 					<li data-testid="env-row" data-key={variable.key} data-masked={variable.masked}>
 						<span class="key">{variable.key}</span>
 

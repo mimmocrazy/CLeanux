@@ -5,6 +5,7 @@
 	import { loadTier } from './load';
 	import type { Container, StatsSample } from './types';
 	import type { AppTone } from './viz/appTone';
+	import { keyed } from './keyed';
 	import {
 		containerExitCode,
 		containerSince,
@@ -247,7 +248,7 @@
 
 	<div class="ports" class:none={published.length === 0 && unpublished === 0}>
 		{#if published.length > 0}
-			{#each published as label (label)}
+			{#each keyed(published, (label) => label) as { key, item: label } (key)}
 				<span class="port">{label}</span>
 			{/each}
 		{/if}

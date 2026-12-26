@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { StackAction, StackMembers } from './types';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
+	import { keyed } from './keyed';
 
 	/**
 	 * The confirmation for a stack-wide start, stop or restart.
@@ -58,7 +59,7 @@
 	{/if}
 
 	<ul class="dialog-list">
-		{#each members.names as name (name)}
+		{#each keyed(members.names, (name) => name) as { key, item: name } (key)}
 			<li><span class="dialog-name">{name}</span></li>
 		{/each}
 	</ul>

@@ -7,6 +7,7 @@
 	import Badge from './Badge.svelte';
 	import Checkbox from './Checkbox.svelte';
 	import DiskMosaic from './DiskMosaic.svelte';
+	import { keyed } from './keyed';
 	import { KeyedSelection } from './selectionSet.svelte';
 	import { isOpenable, tonesOf, within, type MosaicTone } from './viz/mosaicModel';
 
@@ -308,7 +309,7 @@
 	<div class="tree-header">
 		{@render lead?.()}
 		<nav class="path" aria-label="Location">
-			{#each level.breadcrumb as crumb, index (crumb.path)}
+			{#each keyed(level.breadcrumb, (crumb) => crumb.path) as { key, item: crumb }, index (key)}
 				{#if index > 0}
 					<span class="separator" aria-hidden="true"><ChevronRight size={13} strokeWidth={1.5} /></span>
 				{/if}
@@ -378,7 +379,7 @@
 
 		{#key level.entry.path}
 		<ul class="entries">
-			{#each items as row, i (row.kind === 'entry' ? row.entry.path : `more:${row.parent}`)}
+			{#each keyed(items, (row) => (row.kind === 'entry' ? row.entry.path : `more:${row.parent}`)) as { key, item: row }, i (key)}
 				{#if row.kind === 'more'}
 					<!-- Not an entry: no checkbox, nothing to select. A count and a size, honest about
 					     what is not drawn, and the way to draw it. -->

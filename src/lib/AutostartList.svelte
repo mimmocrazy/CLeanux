@@ -4,6 +4,7 @@
 	import StatusCallout from './StatusCallout.svelte';
 	import { appliesToDesktop, filterAutostart } from './startupItems';
 	import type { AutostartEntry, AutostartSource } from './types';
+	import { keyed } from './keyed';
 
 	/**
 	 * The `.desktop` entries the desktop environment runs at login, as ruled rows.
@@ -62,7 +63,7 @@
 				</tr>
 			</thead>
 			<tbody>
-				{#each shown as entry (entry.id)}
+				{#each keyed(shown, (entry) => entry.id) as { key, item: entry } (key)}
 					{@const applies = appliesToDesktop(entry, desktop)}
 					<tr class="entry" class:off={entry.hidden}>
 						<td class="name-cell">

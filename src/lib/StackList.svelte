@@ -5,6 +5,7 @@
 	import RowMenu from './RowMenu.svelte';
 	import type { Container, Stack, StackAction, StatsSample } from './types';
 	import type { AppTone } from './viz/appTone';
+	import { keyed } from './keyed';
 
 	/**
 	 * The container list, grouped the way Compose grouped it: one set of columns down the page,
@@ -108,7 +109,7 @@
 		<span class="header actions"><span class="visually-hidden">Actions</span></span>
 	</div>
 
-	{#each stacks as stack (stack.project ?? ' standalone')}
+	{#each keyed(stacks, (stack) => stack.project ?? ' standalone') as { key, item: stack } (key)}
 		{@const name = stack.project ?? 'Not part of a stack'}
 		<div class="stack">
 			<FoldGroup id="stacks/{stack.project ?? ' standalone'}" title={name} qualifier="{running(stack)} of {stack.containers.length} running">
@@ -133,7 +134,7 @@
 						/>
 					</span>
 				{/snippet}
-			{#each stack.containers as container (container.id)}
+			{#each keyed(stack.containers, (container) => container.id) as { key, item: container } (key)}
 				<ContainerRow
 					{container}
 					sample={samples[container.id] ?? null}

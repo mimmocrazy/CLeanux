@@ -29,6 +29,9 @@
 
 	const { src = null, name, colorKey, size = 32 }: Props = $props();
 
+	/** A picture that turned out unreadable: the monogram is better than a broken image. */
+	let unreadable = $state<string | null>(null);
+
 	// A curated palette rather than a random hue: picked so every colour reads clearly against
 	// the dark background and none of them clash with the red destructive states.
 	const PALETTE = [
@@ -57,8 +60,15 @@
 	const tint = $derived(color(colorKey ?? name));
 </script>
 
-{#if src}
-	<img class="app-icon" src={src} alt="" style:width="{size}px" style:height="{size}px" />
+{#if src && src !== unreadable}
+	<img
+		class="app-icon"
+		{src}
+		alt=""
+		style:width="{size}px"
+		style:height="{size}px"
+		onerror={() => (unreadable = src)}
+	/>
 {:else}
 	<span
 		class="app-icon initial"

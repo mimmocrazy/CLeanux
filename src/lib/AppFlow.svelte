@@ -6,7 +6,7 @@
 	import { APP_TONES, type AppTone } from './viz/appTone';
 	import { contrast, css, parseColor, type Rgb } from './viz/color';
 	import { watchColors } from './viz/surface';
-	import { OPENING, REST, SPAN_MS, along, ceilingFor, nearest, pictured, placed, slopesOf, swell, totalOf, valueOf, windowAt, type FlowMetric, type Reading } from './viz/flow';
+	import { OPENING, REST, SPAN_MS, along, ceilingFor, nearest, paceOf, pictured, placed, slopesOf, swell, totalOf, valueOf, windowAt, type FlowMetric, type Reading } from './viz/flow';
 
 	/**
 	 * Phase 64 — the machine's last two minutes as a stream, one band per application.
@@ -14,10 +14,10 @@
 	 * It is full from the first reading: the width stands for the time measured so far, and it is
 	 * that time that grows, up to two minutes. The bands open as a swell rising from the left.
 	 *
-	 * It moves as one thing, at one pace. The picture is drawn once per reading and the compositor
-	 * carries it from where it is to where it belongs, a little slower than readings arrive, so it
-	 * never gets there and never stops. That is also why there is no drawing loop: a screen that
-	 * shows what is using the processor must not be the answer.
+	 * It moves as one thing, at one pace. The picture is drawn once per reading and carried from
+	 * where it is to where it belongs, a little slower than readings arrive, so it never gets there
+	 * and never stops. It is carried by one pixel at a time, names included, and not on every frame:
+	 * a screen that shows what is using the processor must not be the answer (Phase 70).
 	 *
 	 * The names do not travel. They stand in one column at the right, where the present is, and only
 	 * rise and fall with their band. One too thin for its name goes without.
@@ -140,7 +140,14 @@
 	/** The stretch of time the picture is drawn for, and the one on screen while it gets there. */
 	let drawn: [number, number] = [0, 1];
 	let glide: { from: number; to: number; first: number; beat: number; start: number; duration: number } | null = null;
-	let gliding: Animation | null = null;
+	/** How far each name travels during the glide. */
+	let names: { node: HTMLElement; from: number; to: number }[] = [];
+	/** Milliseconds between two steps of the glide, and the one being waited for. */
+	let pace = 100;
+	let next: ReturnType<typeof setTimeout> | undefined;
+	let asked = 0;
+	/** False while the picture is scrolled out of sight. */
+	let inSight = true;
 	const seenAt = (g: NonNullable<typeof glide>, t: number) => windowAt(mix(g.from, g.to, t), g.first, g.beat);
 	const onScreen = (): [number, number] => (glide ? seenAt(glide, clamp((performance.now() - glide.start) / glide.duration)) : drawn);
 	const across = (at: number, [left, right]: readonly [number, number]) => ((at - left) / (right - left)) * size.w;
@@ -276,9 +283,12 @@
 		return { destroy: () => void (tags.get(key) === node && tags.delete(key)) };
 	}
 
-	/** Puts each name on its band where the picture is going, to arrive there with it. */
-	function settle(duration: number, easing: string) {
+	const lift = (y: number) => `translateY(${y.toFixed(1)}px) translateY(-50%)`;
+
+	/** Puts each name on its band where the picture is going: at once, eased, or along with it. */
+	function settle(how: 'now' | 'eased' | 'along') {
 		if (size.w <= 0) return;
+		names = [];
 		const run = columns(true);
 		if (run.length === 0) return;
 		for (const [key, node] of tags) {
@@ -295,9 +305,13 @@
 			const was = node.dataset.on === 'true';
 			const on = band >= 0 && opened === null && (roof - floor) * size.h >= (was ? ENOUGH : ROOM);
 			if (on) {
-				node.style.transitionDuration = `${was && !reducedMotion() ? Math.round(duration) : 0}ms, 350ms`;
-				node.style.transitionTimingFunction = `${easing}, ease`;
-				node.style.transform = `translateY(${(size.h * (1 - (roof + floor) / 2)).toFixed(1)}px) translateY(-50%)`;
+				const to = size.h * (1 - (roof + floor) / 2);
+				const from = Number(node.dataset.y ?? to);
+				const travels = was && how === 'along' && glide !== null;
+				node.style.transitionDuration = `${was && how === 'eased' && !reducedMotion() ? 700 : 0}ms, 350ms`;
+				if (travels) names.push({ node, from, to });
+				else node.style.transform = lift(to);
+				node.dataset.y = String(travels ? from : to);
 				const color = colorOf(key);
 				node.style.color = css(contrast(color, WHITE) >= 4.5 ? WHITE : BLACK);
 			}
@@ -305,37 +319,65 @@
 		}
 	}
 
+	/** Bands easing to a new reading move by a few pixels: every other frame is enough for that. */
+	const EASING = 40;
+	let painted = 0;
+
 	function frame() {
-		if (dirty || moving() || opened !== null) {
+		const now = performance.now();
+		const easing = moving() && opened === null && !anyHover.moving && !shape.moving;
+		if (easing && now - painted < EASING) dirty = true;
+		else if (dirty || moving() || opened !== null) {
 			dirty = false;
-			if (opened !== null && performance.now() - opened >= OPENING * 1000) {
+			painted = now;
+			if (opened !== null && now - opened >= OPENING * 1000) {
 				opened = null;
-				settle(0, 'linear');
+				settle('now');
 			}
 			// A band that has shrunk to nothing gives its place back.
 			stack = stack.filter((key) => key === REST || named.includes(key) || bandOf(key).here.moving);
 			draw();
 		}
+		return opened !== null;
+	}
+
+	/** Puts the picture and the names where they are due now, then waits until that shows. */
+	function step() {
+		asked = 0;
+		if (!glide || !canvas) return;
+		const t = clamp((performance.now() - glide.start) / glide.duration);
+		const { scale, shift } = placed(drawn, seenAt(glide, t), size.w);
+		canvas.style.transform = `translate3d(${shift}px,0,0) scaleX(${scale})`;
+		for (const { node, from, to } of names) {
+			const y = mix(from, to, t);
+			node.dataset.y = String(y);
+			node.style.transform = lift(y);
+		}
 		// The picture passes under a pointer that is not moving.
 		if (pointer) point();
-		return opened !== null || (pointer !== null && glide !== null);
+		if (t < 1 && inSight) next = setTimeout(() => (asked = requestAnimationFrame(step)), pace);
+	}
+
+	function halt() {
+		clearTimeout(next);
+		cancelAnimationFrame(asked);
 	}
 
 	/** Carries the picture from the stretch of time on screen to the one ending at `to`. */
 	function carry(from: number, to: number, duration: number) {
 		const [first, beat] = [shown[0].at, every * 1000];
-		gliding?.cancel();
-		gliding = glide = null;
+		halt();
+		glide = null;
+		names = [];
 		drawn = windowAt(to, first, beat);
-		if (reducedMotion() || !canvas?.animate || from >= to) return;
+		if (canvas) canvas.style.transform = '';
+		if (reducedMotion() || !canvas || from >= to) return;
 		// Never further back than there is picture for.
 		const start = Math.max(from, to - PAD * 0.98 * (drawn[1] - drawn[0]));
 		glide = { from: start, to, first, beat, start: performance.now(), duration };
-		const steps = Array.from({ length: 9 }, (_, n) => {
-			const { scale, shift } = placed(drawn, seenAt(glide!, n / 8), size.w);
-			return { transform: `translate3d(${shift}px,0,0) scaleX(${scale})` };
-		});
-		gliding = canvas.animate(steps, { duration, easing: 'linear' });
+		const { scale, shift } = placed(drawn, seenAt(glide, 0), size.w);
+		pace = paceOf(Math.max(Math.abs(shift), Math.abs(shift + size.w * (scale - 1))), duration);
+		step();
 	}
 
 	/** The app being pointed at, by the band that carries it. */
@@ -403,7 +445,7 @@
 		canvas.height = Math.round(size.h * ratio);
 		dirty = false;
 		draw();
-		settle(0, 'linear');
+		settle('now');
 	}
 
 	let seen = 0;
@@ -449,7 +491,7 @@
 			}
 			// A name keeps pace with the picture, unless its band is moving faster than that.
 			const quick = [shape, tops.cpu, tops.memory].some((s) => s.moving) || arriving === 0;
-			settle(quick ? 700 : arriving, quick ? 'cubic-bezier(.3,.7,.2,1)' : 'linear');
+			settle(quick ? 'eased' : 'along');
 			dirty = true;
 			wake();
 			point();
@@ -477,10 +519,17 @@
 			const off = onFrame(frame);
 			const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
 			resized?.observe(host!);
+			const watched = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([entry]) => {
+				inSight = entry.isIntersecting;
+				halt();
+				if (inSight) step();
+			});
+			watched?.observe(host!);
 			return () => {
 				off();
 				resized?.disconnect();
-				gliding?.cancel();
+				watched?.disconnect();
+				halt();
 			};
 		});
 	});
@@ -700,6 +749,7 @@
 		line-height: 1.3;
 		opacity: 0;
 		transition-property: transform, opacity;
+		transition-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1), ease;
 	}
 
 	.name:global([data-on='true']) {

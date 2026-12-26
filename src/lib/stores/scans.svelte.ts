@@ -354,7 +354,8 @@ export async function refreshFilesystems(): Promise<void> {
  * These are module-level singletons, which is the whole point — they outlive the components
  * that read them. A test file imports the module once, so without this a scan stored by one
  * test would still be there for the next, and "does a revisit issue no IPC?" would pass for
- * the wrong reason. Called from `beforeEach`.
+ * the wrong reason. Called from `beforeEach`, and by "Try again" on a screen that could not be
+ * drawn (Phase 70), which would otherwise be handed the same data.
  */
 export function resetScanStores() {
 	for (const store of [

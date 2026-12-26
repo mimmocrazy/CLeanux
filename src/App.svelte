@@ -73,6 +73,7 @@
 		installedAppsScan,
 		packageManagers,
 		portsScan,
+		resetScanStores,
 		snapScan,
 		startupAvailability,
 		startupScan,
@@ -96,6 +97,7 @@
 	import { exportSystemReport } from './lib/systemReport';
 	import { toasts } from './lib/toasts.svelte';
 	import type { Distro, ManagerAvailability, Preferences, SortColumn, TabId } from './lib/types';
+	import ScreenFailure from './lib/ScreenFailure.svelte';
 
 	let tab = $state<TabId>('home');
 
@@ -836,106 +838,119 @@
 					<main>
 						{#key tab}
 							<div class="tab-panel" in:fade={{ duration: 150 }} onintrostart={nudgeRepaint}>
-								{#if tab === 'home'}
-									<HomeView
-										bind:this={homeView}
-										onScanningChange={(scanning) => (homeScanning = scanning)}
-										actions={homeActions}
-										pollMs={preferences.current.vitals_poll_ms}
-										onNavigate={(id) => {
-											if (id === 'cleaner') cleanerTab = 'cache';
-											if (id === 'applications') applicationsTab = 'live';
-											tab = id;
-										}}
-										onIntervalChange={(milliseconds) =>
-											updatePreferences({ vitals_poll_ms: milliseconds })}
-									/>
-								{:else if tab === 'applications'}
-									{#if applicationsTab === 'live'}
-										{#if processRefresh.listing}
-											<ProcessList
-												listing={processRefresh.listing}
-												metrics={processRefresh.metrics}
-												{search}
-												sortColumn={preferences.current.sort_column}
-												sortDescending={preferences.current.sort_descending}
-												showSystem={preferences.current.show_system}
-												systemOverrides={preferences.current.system_overrides}
-												onSort={sortBy}
-												onShowSystemChange={(show) => updatePreferences({ show_system: show })}
-												onToggleSystemOverride={(key, override_) =>
-													preferences.setSystemOverride(key, override_)}
-												onTerminate={(targets, force) => processRefresh.terminate(targets, force)}
-												onDialogOpenChange={setDialogOpen}
-												grouped={groupByApp}
-												readings={appHistory.readings}
-												every={preferences.current.refresh_seconds}
-												onEvery={(seconds) => updatePreferences({ refresh_seconds: seconds })}
-											/>
-										{:else}
-											<Loader label="Reading your applications" />
-										{/if}
-									{:else if applicationsTab === 'installed'}
-										<InstalledView bind:this={installedView} search={installedSearch} source={installedSource} />
-									{:else if applicationsTab === 'startup'}
-										<StartupView bind:this={startupView} section="startup" search={startupSearch} />
-									{:else}
-										<StartupView bind:this={startupView} section="services" search={servicesSearch} {showUnchangeable} />
-									{/if}
-								{:else if tab === 'cleaner'}
-									{#if cleanerTab === 'packages'}
-										<PackagesView bind:this={packagesView} />
-									{:else if cleanerTab === 'configs'}
-										{#if configsUnsupported}
-											<EmptyState
-												icon={Construction}
-												title="Coming soon for Fedora/Arch"
-												description="Residual-config cleanup is Debian/Ubuntu-only today — it purges the leftover configuration dpkg keeps after a package is removed. Fedora's .rpmnew/.rpmsave and Arch's .pacnew/.pacsave files are a different mechanism, and support for them is planned for a later version."
-											/>
-										{:else}
-											<DpkgView
-												bind:this={dpkgView}
-												packages={cleanupOrchestration.residualPackages}
-												loading={cleanupOrchestration.dpkgLoading}
-												error={cleanupOrchestration.residualError}
-												onScan={() => cleanupOrchestration.scanResidualConfigs()}
-												onRequestPurge={(packages) =>
-													cleanupOrchestration.requestPurge(packages)}
-											/>
-										{/if}
-									{:else}
-										<CleanupView
-											bind:this={cleanupView}
-											section={cleanerTab}
-											report={cleanupOrchestration.cleanupReport}
-											loading={cleanupOrchestration.cleanupLoading}
-											error={cleanupOrchestration.cleanupError}
-											onScan={() => cleanupOrchestration.scanCleanup()}
-											onRequestDelete={(groups) => cleanupOrchestration.requestCleanupDelete(groups)}
-											devCacheReport={cleanupOrchestration.devCacheReport}
-											devCacheLoading={cleanupOrchestration.devCacheLoading}
-											devCacheError={cleanupOrchestration.devCacheError}
-											onScanDevCaches={() => cleanupOrchestration.scanDevCaches()}
-											leftoversReport={cleanupOrchestration.leftoversReport}
-											leftoversLoading={cleanupOrchestration.leftoversLoading}
-											leftoversError={cleanupOrchestration.leftoversError}
-											onScanLeftovers={() => cleanupOrchestration.scanLeftovers()}
-											largeFilesReport={cleanupOrchestration.largeFilesReport}
-											largeFilesLoading={cleanupOrchestration.largeFilesLoading}
-											largeFilesError={cleanupOrchestration.largeFilesError}
-											onScanLargeFiles={rescanLargeFiles}
-											minSizeBytes={preferences.current.big_files_min_size_bytes}
+								<svelte:boundary onerror={(error) => console.error(error)}>
+									{#if tab === 'home'}
+										<HomeView
+											bind:this={homeView}
+											onScanningChange={(scanning) => (homeScanning = scanning)}
+											actions={homeActions}
+											pollMs={preferences.current.vitals_poll_ms}
+											onNavigate={(id) => {
+												if (id === 'cleaner') cleanerTab = 'cache';
+												if (id === 'applications') applicationsTab = 'live';
+												tab = id;
+											}}
+											onIntervalChange={(milliseconds) =>
+												updatePreferences({ vitals_poll_ms: milliseconds })}
 										/>
+									{:else if tab === 'applications'}
+										{#if applicationsTab === 'live'}
+											{#if processRefresh.listing}
+												<ProcessList
+													listing={processRefresh.listing}
+													metrics={processRefresh.metrics}
+													{search}
+													sortColumn={preferences.current.sort_column}
+													sortDescending={preferences.current.sort_descending}
+													showSystem={preferences.current.show_system}
+													systemOverrides={preferences.current.system_overrides}
+													onSort={sortBy}
+													onShowSystemChange={(show) => updatePreferences({ show_system: show })}
+													onToggleSystemOverride={(key, override_) =>
+														preferences.setSystemOverride(key, override_)}
+													onTerminate={(targets, force) => processRefresh.terminate(targets, force)}
+													onDialogOpenChange={setDialogOpen}
+													grouped={groupByApp}
+													readings={appHistory.readings}
+													every={preferences.current.refresh_seconds}
+													onEvery={(seconds) => updatePreferences({ refresh_seconds: seconds })}
+												/>
+											{:else}
+												<Loader label="Reading your applications" />
+											{/if}
+										{:else if applicationsTab === 'installed'}
+											<InstalledView bind:this={installedView} search={installedSearch} source={installedSource} />
+										{:else if applicationsTab === 'startup'}
+											<StartupView bind:this={startupView} section="startup" search={startupSearch} />
+										{:else}
+											<StartupView bind:this={startupView} section="services" search={servicesSearch} {showUnchangeable} />
+										{/if}
+									{:else if tab === 'cleaner'}
+										{#if cleanerTab === 'packages'}
+											<PackagesView bind:this={packagesView} />
+										{:else if cleanerTab === 'configs'}
+											{#if configsUnsupported}
+												<EmptyState
+													icon={Construction}
+													title="Coming soon for Fedora/Arch"
+													description="Residual-config cleanup is Debian/Ubuntu-only today — it purges the leftover configuration dpkg keeps after a package is removed. Fedora's .rpmnew/.rpmsave and Arch's .pacnew/.pacsave files are a different mechanism, and support for them is planned for a later version."
+												/>
+											{:else}
+												<DpkgView
+													bind:this={dpkgView}
+													packages={cleanupOrchestration.residualPackages}
+													loading={cleanupOrchestration.dpkgLoading}
+													error={cleanupOrchestration.residualError}
+													onScan={() => cleanupOrchestration.scanResidualConfigs()}
+													onRequestPurge={(packages) =>
+														cleanupOrchestration.requestPurge(packages)}
+												/>
+											{/if}
+										{:else}
+											<CleanupView
+												bind:this={cleanupView}
+												section={cleanerTab}
+												report={cleanupOrchestration.cleanupReport}
+												loading={cleanupOrchestration.cleanupLoading}
+												error={cleanupOrchestration.cleanupError}
+												onScan={() => cleanupOrchestration.scanCleanup()}
+												onRequestDelete={(groups) => cleanupOrchestration.requestCleanupDelete(groups)}
+												devCacheReport={cleanupOrchestration.devCacheReport}
+												devCacheLoading={cleanupOrchestration.devCacheLoading}
+												devCacheError={cleanupOrchestration.devCacheError}
+												onScanDevCaches={() => cleanupOrchestration.scanDevCaches()}
+												leftoversReport={cleanupOrchestration.leftoversReport}
+												leftoversLoading={cleanupOrchestration.leftoversLoading}
+												leftoversError={cleanupOrchestration.leftoversError}
+												onScanLeftovers={() => cleanupOrchestration.scanLeftovers()}
+												largeFilesReport={cleanupOrchestration.largeFilesReport}
+												largeFilesLoading={cleanupOrchestration.largeFilesLoading}
+												largeFilesError={cleanupOrchestration.largeFilesError}
+												onScanLargeFiles={rescanLargeFiles}
+												minSizeBytes={preferences.current.big_files_min_size_bytes}
+											/>
+										{/if}
+									{:else if tab === 'updates'}
+										<UpdatesView bind:this={updatesView} activeTab={updatesTab} />
+									{:else if tab === 'ports'}
+										<PortsView bind:this={portsView} search={portsSearch} />
+									{:else if tab === 'disk'}
+										<DiskView bind:this={diskView} onReport={(report) => (diskReport = report)} />
+									{:else if tab === 'docker'}
+										<DockerView bind:this={dockerView} view={dockerTab} />
 									{/if}
-								{:else if tab === 'updates'}
-									<UpdatesView bind:this={updatesView} activeTab={updatesTab} />
-								{:else if tab === 'ports'}
-									<PortsView bind:this={portsView} search={portsSearch} />
-								{:else if tab === 'disk'}
-									<DiskView bind:this={diskView} onReport={(report) => (diskReport = report)} />
-								{:else if tab === 'docker'}
-									<DockerView bind:this={dockerView} view={dockerTab} />
-								{/if}
+									{#snippet failed(error, reset)}
+										<!-- What was read may be what broke it: trying again reads it again. -->
+										<ScreenFailure
+											section={current.label}
+											{error}
+											onRetry={() => {
+												resetScanStores();
+												reset();
+											}}
+										/>
+									{/snippet}
+								</svelte:boundary>
 							</div>
 						{/key}
 					</main>

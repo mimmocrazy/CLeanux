@@ -115,3 +115,7 @@ path = "../../tests/phase-62/cpu.rs"
 [[test]]
 name = "phase63_process_name"
 path = "../../tests/phase-63/process_name.rs"
+
+[[test]]
+name = "phase70_drawable_icons"
+path = "../../tests/phase-70/drawable_icons.rs"

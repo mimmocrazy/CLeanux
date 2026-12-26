@@ -30,6 +30,7 @@
 	import Checkbox from './Checkbox.svelte';
 	import FoldGroup from './FoldGroup.svelte';
 	import { splitVersion } from './versions';
+	import { keyed } from './keyed';
 
 	/**
 	 * What a package manager would update: the same list for apt, dnf, pacman, snap and Flatpak.
@@ -125,7 +126,7 @@
 					}}
 				>
 					<ul>
-						{#each group.lines as line (line.id)}
+						{#each keyed(group.lines, (line) => line.id) as { key, item: line } (key)}
 							{@render row(line)}
 						{/each}
 					</ul>

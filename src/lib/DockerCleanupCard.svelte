@@ -10,6 +10,7 @@
 	import { KeyedSelection } from './selectionSet.svelte';
 	import { folds } from './stores/folds.svelte';
 	import { freedModelFor, toneOfGroup } from './viz/diskModel';
+	import { keyed } from './keyed';
 
 	/**
 	 * What Docker is holding on to, item by item.
@@ -254,7 +255,7 @@
 				}}
 			>
 				<ul>
-					{#each images as image (image.id)}
+					{#each keyed(images, (image) => image.id) as { key, item: image } (key)}
 						<ScanResultRow
 							checked={selectedImages.has(image.id)}
 							onCheckedChange={() => imageSelection.toggle('all', image.id)}
@@ -289,7 +290,7 @@
 				}}
 			>
 				<ul>
-					{#each volumes as volume (volume.name)}
+					{#each keyed(volumes, (volume) => volume.name) as { key, item: volume } (key)}
 						<ScanResultRow
 							checked={selectedVolumes.has(volume.name)}
 							onCheckedChange={() => volumeSelection.toggle('all', volume.name)}

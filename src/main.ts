@@ -21,4 +21,8 @@ const app = mount(App, { target });
 // The loading screen in index.html stays up past this point: App.svelte takes it away once
 // preferences are in and the shell behind it has been painted (src/lib/boot.ts).
 
+// The second face is first needed when a list opens. Asked for now, it is there by then, and the
+// list is not laid out twice.
+for (const weight of [400, 500, 600]) void document.fonts?.load(`${weight} 13px "JetBrains Mono"`);
+
 export default app;

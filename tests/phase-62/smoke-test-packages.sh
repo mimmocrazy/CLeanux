@@ -12,6 +12,7 @@ helper=/usr/libexec/cleanux/cleanux-helper
 policy=/usr/share/polkit-1/actions/org.cleanux.helper.policy
 desktop=/usr/share/applications/CLeanux.desktop # cleanux.desktop in the RPM
 card=/usr/share/metainfo/org.cleanux.app.metainfo.xml
+entry=/usr/share/swcatalog/xml/org.cleanux.app.xml
 action=org.cleanux.helper.execute
 source=/etc/apt/sources.list.d/cleanux.sources
 key=/usr/share/keyrings/cleanux-archive-keyring.asc
@@ -71,6 +72,11 @@ grep -Fxq Name=CLeanux "$desktop"
 # The software store reads this card, and finds the logo through the menu entry it names.
 test "$(stat -c '%u:%g:%a' "$card")" = 0:0:644
 appstreamcli validate --no-net "$card"
+# The store finds the package by name in this catalogue, before any repository is refreshed.
+test "$(stat -c '%u:%g:%a' "$entry")" = 0:0:644
+appstreamcli validate --no-net "$entry"
+appstreamcli refresh-cache --force
+appstreamcli dump org.cleanux.app | grep -F '<pkgname>cleanux</pkgname>'
 grep -Fq "<launchable type=\"desktop-id\">${desktop##*/}</launchable>" "$card"
 ldd /usr/bin/cleanux > links.txt
 if grep 'not found' links.txt; then exit 1; fi
@@ -91,7 +97,7 @@ if [[ $ID != fedora ]]; then
 else
     rpm -e "$package"
 fi
-for f in /usr/bin/cleanux "$helper" "$policy" "$desktop" "$card" "$source" "$key" "$notices"; do
+for f in /usr/bin/cleanux "$helper" "$policy" "$desktop" "$card" "$entry" "$source" "$key" "$notices"; do
     [[ ! -e "$f" && ! -L "$f" ]] || { echo "Left behind: $f"; exit 1; }
 done
 if [[ $ID == fedora && -e ${notices%/*} ]]; then echo "Left behind: ${notices%/*}"; exit 1; fi
