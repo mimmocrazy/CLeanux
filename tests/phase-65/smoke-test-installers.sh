@@ -15,20 +15,20 @@ if [[ "${1:-}" != --guest ]]; then
 	packages="$(cd "${1:?usage: $0 PACKAGES_DIR [image...]}" && pwd)"
 	shift
 	images=("$@")
-	[[ $# -gt 0 ]] || images=(ubuntu:24.04 debian:13 fedora:44 archlinux:latest)
+	[[ $# -gt 0 ]] || images=(ubuntu:24.04 debian:13 fedora:44 fedora:45 archlinux:latest)
 	work="$(mktemp -d)"
 	server=""
 	trap '[[ -z "$server" ]] || kill "$server" 2>/dev/null || true; rm -rf -- "$work"' EXIT
 	www="$work/www"
 
-	# --- The release, and one with an altered RPM and AppImage
+	# --- The release, and one with an altered AppImage
 	mkdir -p "$www/release"
 	cp "$packages"/CLeanux_*.deb "$packages"/CLeanux-*.rpm "$packages"/CLeanux_*.AppImage \
 		"$packages"/cleanux-helper "$packages"/org.cleanux.helper.policy "$www/release/"
 	cp "$repo/packaging/install-helper.sh" "$repo/scripts/install.sh" "$www/release/"
 	(cd "$www/release" && sha256sum -- * >"$work/sums" && mv "$work/sums" SHA256SUMS)
 	cp -r "$www/release" "$www/release-altered"
-	for file in "$www"/release-altered/*.{rpm,AppImage}; do printf 'x' >>"$file"; done
+	for file in "$www"/release-altered/*.AppImage; do printf 'x' >>"$file"; done
 
 	# --- APT repositories: this version, a later one, an altered package, someone else's key
 	export GNUPGHOME="$work/gnupg"
@@ -58,6 +58,13 @@ if [[ "${1:-}" != --guest ]]; then
 	# Same size, other content: only the signed checksum can tell.
 	printf 'x' | dd of="$(ls "$www"/apt-altered/pool/main/c/cleanux/*.deb)" bs=1 seek=200000 conv=notrunc status=none
 
+	# --- And the same for DNF, in the same places, as they are published
+	SHARE="$work" bash "$repo/tests/support/with-repo-tools.sh" \
+		bash "$repo/tests/support/make-rpm-repos.sh" "$(ls "$www"/release/*.rpm)" "$www"
+	mkdir -p "$www/apt-unsigned"
+	cp "$www/apt/cleanux-archive-keyring.asc" "$www/apt-unsigned/"
+	key="$(gpg --batch --list-secret-keys --with-colons release@example.invalid | awk -F: '/^fpr/ {print $10; exit}')"
+
 	(cd "$www" && exec python3 -I -u -m http.server --bind 127.0.0.1 0) >"$work/server.log" 2>&1 &
 	server=$!
 	port=""
@@ -69,7 +76,7 @@ if [[ "${1:-}" != --guest ]]; then
 
 	pids=()
 	for image in "${images[@]}"; do
-		docker run --rm --network host -e BASE="http://127.0.0.1:$port" -v "$here:/test:ro" "$image" \
+		docker run --rm --network host -e BASE="http://127.0.0.1:$port" -e CLEANUX_KEY_FINGERPRINT="$key" -v "$here:/test:ro" "$image" \
 			bash /test/smoke-test-installers.sh --guest >"$work/${image//[:\/]/-}.log" 2>&1 &
 		pids+=($!)
 	done
@@ -144,11 +151,43 @@ ubuntu | debian)
 	check "removing takes the app, the source and the key" 'answers y --uninstall && clean && [[ ! -e /usr/bin/cleanux && ! -e "$helper" ]]'
 	;;
 fedora)
-	check "an altered package is refused" '! installer release-altered apt --yes && ! rpm -qf /usr/bin/cleanux'
+	source=/etc/yum.repos.d/cleanux.repo
+	key=/etc/pki/rpm-gpg/RPM-GPG-KEY-cleanux
+	version() { rpm -q --qf '%{VERSION}' cleanux 2>/dev/null || true; }
+	trusted() { rpm -q gpg-pubkey --qf '%{PACKAGER} %{SUMMARY}\n' 2>/dev/null | grep -q example.invalid; }
+	clean() { [[ ! -e "$source" && ! -e "$key" && ! -e "${helper%/*}" && ! -e /usr/share/doc/cleanux && ! -e /usr/bin/cleanux ]]; }
+	# The package brings its own source and key, those of the real repository. Back to this one.
+	point_at() {
+		sed -i "s#^baseurl=.*#baseurl=$BASE/$1/rpm/\$basearch#" "$source"
+		curl -fsSo "$key" "$BASE/apt/cleanux-archive-keyring.asc"
+	}
+	dnf install -yq /usr/bin/script
+
+	check "someone else's signature is refused and nothing stays" '! installer release apt-stranger --yes && clean && ! trusted'
+	check "a package without one is refused too" '! installer release apt-unsigned --yes && clean && ! trusted'
+	check "and so is an altered one" '! installer release apt-altered --yes && clean && ! trusted'
+	check "dnf still works afterwards" 'dnf -q repolist && ! dnf -q repolist | grep -i cleanux'
+	check "answering no changes nothing" '! answers n "" && grep -q "Nothing was changed" /tmp/said && clean'
 	leave_old_helper
-	check "installs it, over an old helper too" '! works && installer release apt --yes && no_missing_library /usr/bin/cleanux && works'
-	check "running it again is harmless" 'installer release apt --yes && works'
-	check "removes it" 'installer release apt --uninstall --yes && [[ ! -e /usr/bin/cleanux && ! -e "${helper%/*}" ]]'
+	check "answering yes installs it, over an old helper too" '! works && answers y "" && no_missing_library /usr/bin/cleanux && works && trusted'
+	check "one source, the package's own" '[[ "$(rpm -qf "$source" "$key" | sort -u)" == cleanux-* ]] && ! grep -q "$BASE" "$source" && rpm -V cleanux'
+	before="$(version)"
+	check "running it again is harmless" 'installer release apt --yes && works && [[ "$(version)" == "$before" ]]'
+	point_at apt-later
+	check "the system's own upgrade brings the next version" 'dnf upgrade -y --refresh cleanux && [[ "$(version)" == "$before.99" ]] && works && [[ -d /usr/share/doc/cleanux ]]'
+	check "removing asks, and no is no" '! answers n --uninstall && grep -q "package cleanux" /tmp/said && [[ -n "$(version)" ]]'
+	check "removing takes the app, the source, the key and the folders" 'answers y --uninstall && clean && ! trusted'
+
+	for old in 1.1.0 1.1.1; do
+		package="https://github.com/mimmocrazy/CLeanux/releases/download/v$old/CLeanux-$old-1.x86_64.rpm"
+		check "from $old, which had no repository, the same command updates it" 'dnf install -y "$package" && [[ "$(version)" == "$old" && ! -e "$source" ]] && installer release apt --yes && [[ "$(version)" == "$before" ]] && works'
+		check "and dnf's own removal leaves nothing either" 'dnf remove -y --noautoremove cleanux && clean'
+	done
+	rpm -q gpg-pubkey --qf '%{NAME}-%{VERSION}-%{RELEASE} %{PACKAGER}\n' | awk '/example.invalid/ {print $1}' | xargs -r rpm -e
+	# What a double click does: the file alone, with a key that DNF has never seen.
+	check "the downloaded file installs by itself, and brings the repository" 'dnf install -y "$BASE/apt/rpm/x86_64/cleanux.rpm" && works && [[ -s "$source" ]] && ! trusted'
+	point_at apt-later
+	check "and is updated from there" 'dnf upgrade -y --refresh cleanux && [[ "$(version)" == "$before.99" ]]'
 	;;
 *)
 	if [[ $EUID -eq 0 ]]; then

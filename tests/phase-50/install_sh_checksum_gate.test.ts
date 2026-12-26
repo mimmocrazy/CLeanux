@@ -37,12 +37,15 @@ describe("install.sh (Phase 50): fail-closed checksum gate", () => {
     }
   });
 
-  it("verifies the RPM before dnf sees it", () => {
+  // Since phase 69 the RPM comes from the signed repository, and DNF is the one that checks it.
+  it("has DNF verify the RPM against the repository's key", () => {
     const install = body("install_rpm");
-    expect(install.indexOf('fetch_verified "$name"')).toBeGreaterThan(-1);
-    expect(install.indexOf("dnf install")).toBeGreaterThan(
-      install.indexOf('fetch_verified "$name"'),
-    );
+    expect(install).toContain("\n\t\tgpgcheck=1\n");
+    const key = install.indexOf('"$WORK/key.asc" "$RPM_KEY"');
+    expect(key).toBeGreaterThan(-1);
+    // "$verb" is install, or upgrade when CLeanux is there already.
+    expect(install.indexOf('dnf "$verb" -y cleanux')).toBeGreaterThan(key);
+    expect(install).not.toMatch(/nogpgcheck|no-gpgchecks/);
   });
 
   it("deletes the file and stops on a mismatch", () => {

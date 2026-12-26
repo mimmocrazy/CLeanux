@@ -29,10 +29,11 @@ describe("release.yml", () => {
     expect(release).not.toMatch(/gh release (edit|upload)|action-gh-release/);
   });
 
-  it("checks the version, then builds, installs in clean systems, and only then drafts", () => {
+  it("checks the version, then builds, signs, installs in clean systems, and only then drafts", () => {
     const order = [
       "check-release-version.sh",
       "make build-release",
+      "scripts/sign-rpm.sh",
       "smoke-test-packages.sh",
       "smoke-test-installers.sh",
       "gh release create",
@@ -40,7 +41,8 @@ describe("release.yml", () => {
     const at = order.map((step) => release.indexOf(step));
     expect(at).not.toContain(-1);
     expect(at).toEqual([...at].sort((a, b) => a - b));
-    expect(release).toMatch(/verify:[\s\S]*?needs: build/);
+    expect(release).toMatch(/\n {2}sign:[\s\S]*?needs: build/);
+    expect(release).toMatch(/\n {2}verify:[\s\S]*?needs: sign/);
     expect(release).toMatch(/draft:[\s\S]*?needs: verify/);
   });
 

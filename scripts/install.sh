@@ -4,16 +4,19 @@
 #   curl -fsSL https://github.com/mimmocrazy/CLeanux/releases/latest/download/install.sh | bash
 #   … | bash -s -- --uninstall
 #
-# Debian and Ubuntu get the signed APT repository, Fedora the RPM, every other distribution the
-# AppImage with its menu entry. What is downloaded from the release is checked against its
-# SHA256SUMS before it is run or installed. It says what it will do before it asks for a
-# password, and removing shows the exact list first.
+# Debian, Ubuntu and Fedora get CLeanux's signed repository, every other distribution the AppImage
+# with its menu entry. What comes from the repository is checked by APT and DNF, against its key;
+# what comes from the release, against its SHA256SUMS before it is run or installed. It says what
+# it will do before it asks for a password, and removing shows the exact list first.
 set -euo pipefail
 
 REPO="mimmocrazy/CLeanux"
-# The three CLEANUX_* addresses and the destination exist for the tests.
+# The CLEANUX_* addresses, key and destination exist for the tests.
 RELEASE_URL="${CLEANUX_RELEASE_URL:-https://github.com/${REPO}/releases/latest/download}"
 APT_URL="${CLEANUX_APT_URL:-https://mimmocrazy.github.io/cleanux-apt}"
+RPM_URL="${APT_URL}/rpm"
+# The key both repositories are signed with.
+KEY_FINGERPRINT="${CLEANUX_KEY_FINGERPRINT:-1154BF18046AA3DA5A491F2388EE70E9C152E4A9}"
 BIN_DIR="${CLEANUX_INSTALL_DEST_DIR:-${HOME:-/root}/.local/bin}"
 DATA_DIR="${XDG_DATA_HOME:-${HOME:-/root}/.local/share}"
 
@@ -28,10 +31,13 @@ APT_KEY="/usr/share/keyrings/cleanux-archive-keyring.asc"
 APT_KEY_OLD="/usr/share/keyrings/cleanux-archive-keyring.gpg"
 APT_SOURCE="/etc/apt/sources.list.d/cleanux.sources"
 APT_SOURCE_OLD="/etc/apt/sources.list.d/cleanux.list"
+RPM_KEY="/etc/pki/rpm-gpg/RPM-GPG-KEY-cleanux"
+RPM_REPO="/etc/yum.repos.d/cleanux.repo"
 # Seconds to wait for another program that is using APT, and between one try and the next.
 APT_PATIENCE=180
 APT_PAUSE=3
 HELPER="/usr/libexec/cleanux/cleanux-helper"
+DOC_DIR="/usr/share/doc/cleanux"
 POLICY_DIR="/usr/share/polkit-1/actions"
 POLICY="${POLICY_DIR}/org.cleanux.helper.policy"
 
@@ -170,6 +176,13 @@ refresh_when_free() { # apt options
 	cat "$WORK/apt-said" >&2
 }
 
+fetch_key() {
+	fetch "${APT_URL}/cleanux-archive-keyring.asc" "$WORK/key.asc" ||
+		die "could not download the repository's key from ${APT_URL}. Nothing was changed."
+	grep -q -- '-----BEGIN PGP PUBLIC KEY BLOCK-----' "$WORK/key.asc" ||
+		die "the repository's key is not a key. Nothing was changed."
+}
+
 install_apt() {
 	need_root
 	step "CLeanux will be installed with APT"
@@ -180,10 +193,7 @@ install_apt() {
 	say "  Updates  arrive with the system's own updates"
 	confirm "Install? It asks for your administrator password."
 
-	fetch "${APT_URL}/cleanux-archive-keyring.asc" "$WORK/key.asc" ||
-		die "could not download the repository's key from ${APT_URL}. Nothing was changed."
-	grep -q -- '-----BEGIN PGP PUBLIC KEY BLOCK-----' "$WORK/key.asc" ||
-		die "the repository's key is not a key. Nothing was changed."
+	fetch_key
 	# The same file the package brings, so that installing it changes nothing here.
 	cat >"$WORK/cleanux.sources" <<-EOF
 		# CLeanux's own repository: its updates arrive with the system's.
@@ -214,18 +224,61 @@ install_apt() {
 	as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y cleanux -o DPkg::Lock::Timeout="$APT_PATIENCE"
 }
 
+# The name under which RPM remembers the key once DNF has accepted it: RPM 6 uses the whole
+# fingerprint, older ones its last eight digits.
+accepted_rpm_key() {
+	local version name
+	while read -r version name; do
+		if [[ ${#version} -ge 8 && "${KEY_FINGERPRINT,,}" == *"${version,,}" ]]; then printf '%s' "$name"; fi
+	done < <(rpm -q gpg-pubkey --qf '%{VERSION} %{NAME}-%{VERSION}-%{RELEASE}\n' 2>/dev/null)
+}
+
 install_rpm() {
 	need_root
-	fetch_checksums
-	local name
-	name="$(asset_named 'CLeanux-[0-9][0-9A-Za-z.]*-[0-9]+[.]x86_64[.]rpm')"
 	step "CLeanux will be installed with DNF"
-	say "  From     ${RELEASE_URL}/${name}"
-	say "  Installs the package and the system libraries it needs"
-	say "  Updates  run this command again"
+	say "  From     ${RPM_URL}"
+	say "  Adds     ${RPM_REPO}"
+	say "           ${RPM_KEY}, which DNF will trust for CLeanux"
+	say "  Installs the package cleanux and the system libraries it needs"
+	say "  Updates  arrive with the system's own updates"
 	confirm "Install? It asks for your administrator password."
-	fetch_verified "$name"
-	as_root dnf install -y "$WORK/$name"
+
+	fetch_key
+	# The same file the package brings, so that installing it changes nothing here.
+	cat >"$WORK/cleanux.repo" <<-EOF
+		# CLeanux's own repository: its updates arrive with the system's.
+		# Removing CLeanux removes this file.
+		[cleanux]
+		name=CLeanux
+		baseurl=${RPM_URL}/\$basearch
+		enabled=1
+		gpgcheck=1
+		repo_gpgcheck=0
+		gpgkey=file://${RPM_KEY}
+		skip_if_unavailable=1
+	EOF
+
+	local had_repo="" had_key verb=install
+	# DNF does not update what it is asked to install and finds installed already.
+	if have rpm && rpm -q cleanux >/dev/null 2>&1; then verb=upgrade; fi
+	[[ ! -e "$RPM_REPO" ]] || had_repo=1
+	had_key="$(accepted_rpm_key)"
+	as_root install -D -m 0644 "$WORK/key.asc" "$RPM_KEY"
+	as_root install -D -m 0644 "$WORK/cleanux.repo" "$RPM_REPO"
+	# Asked on its own first, so that an address that does not answer is not passed over.
+	if ! as_root dnf -q --repo=cleanux --setopt=cleanux.skip_if_unavailable=0 --refresh makecache ||
+		! as_root dnf "$verb" -y cleanux; then
+		[[ -z "$had_repo" ]] || die "DNF could not install CLeanux from its repository. Nothing was installed."
+		as_root rm -f "$RPM_REPO" "$RPM_KEY"
+		if [[ -z "$had_key" ]]; then forget_rpm_key; fi
+		die "DNF could not install CLeanux from its repository. The repository was removed again and nothing was installed."
+	fi
+}
+
+forget_rpm_key() {
+	local name
+	name="$(accepted_rpm_key)"
+	[[ -z "$name" ]] || as_root rpm -e --allmatches "$name"
 }
 
 install_appimage() {
@@ -302,14 +355,14 @@ install_appimage() {
 # --- Remove ---------------------------------------------------------------------------------
 
 uninstall() {
-	local packages=() system=() user=() name path
+	local packages=() system=() user=() name path rpm_key=""
 	if have dpkg-query; then
 		for name in cleanux c-leanux; do
 			[[ "$(dpkg-query -W -f='${db:Status-Status}' "$name" 2>/dev/null)" != installed ]] || packages+=("$name")
 		done
 	fi
 	if have rpm && name="$(rpm -qf --qf '%{NAME}' /usr/bin/cleanux 2>/dev/null)"; then packages+=("$name"); fi
-	for path in "$APT_SOURCE" "$APT_SOURCE_OLD" "$APT_KEY" "$APT_KEY_OLD"; do
+	for path in "$APT_SOURCE" "$APT_SOURCE_OLD" "$APT_KEY" "$APT_KEY_OLD" "$RPM_REPO" "$RPM_KEY"; do
 		[[ ! -e "$path" ]] || system+=("$path")
 	done
 	if [[ ${#packages[@]} -eq 0 ]]; then # Otherwise they belong to the package, which takes them away.
@@ -323,15 +376,18 @@ uninstall() {
 	# Only our own link: another program may be called cleanux.
 	if [[ -L "$COMMAND_LINK" && "$(readlink "$COMMAND_LINK")" == "$APPIMAGE" ]]; then user+=("$COMMAND_LINK"); fi
 
-	if [[ $((${#packages[@]} + ${#system[@]} + ${#user[@]})) -eq 0 ]]; then
+	if have rpm; then rpm_key="$(accepted_rpm_key)"; fi
+
+	if [[ -z "$rpm_key" && $((${#packages[@]} + ${#system[@]} + ${#user[@]})) -eq 0 ]]; then
 		say "CLeanux is not installed. Nothing to remove."
 		return 0
 	fi
-	if [[ $((${#packages[@]} + ${#system[@]})) -gt 0 ]]; then need_root; fi
+	if [[ -n "$rpm_key" || $((${#packages[@]} + ${#system[@]})) -gt 0 ]]; then need_root; fi
 
 	step "This will be removed"
 	for name in "${packages[@]}"; do say "  package ${name}"; done
 	for path in "${system[@]}" "${user[@]}"; do say "  ${path}"; done
+	[[ -z "$rpm_key" ]] || say "  the key of CLeanux's repository, from the ones DNF trusts"
 	say "Your settings and everything else stay."
 	confirm "Remove?"
 
@@ -345,8 +401,10 @@ uninstall() {
 	if [[ ${#system[@]} -gt 0 ]]; then
 		as_root rm -f -- "${system[@]}"
 	fi
-	# An RPM leaves its own folder behind, empty.
+	[[ -z "$rpm_key" ]] || forget_rpm_key
+	# The RPM of 1.1.1 and older leaves its folders behind, empty.
 	if [[ $((${#packages[@]} + ${#system[@]})) -gt 0 && -d "${HELPER%/*}" ]]; then as_root rmdir --ignore-fail-on-non-empty "${HELPER%/*}"; fi
+	if [[ ${#packages[@]} -gt 0 && -d "$DOC_DIR" ]]; then as_root rmdir --ignore-fail-on-non-empty "$DOC_DIR"; fi
 	[[ ${#user[@]} -eq 0 ]] || rm -f -- "${user[@]}"
 	step "CLeanux was removed."
 }

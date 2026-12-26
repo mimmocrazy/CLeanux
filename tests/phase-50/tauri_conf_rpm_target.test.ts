@@ -37,7 +37,10 @@ describe('tauri.conf.json (Phase 50): rpm bundle target', () => {
 			'/usr/share/keyrings/cleanux-archive-keyring.asc'
 		];
 		const shared = Object.entries(deb.files).filter(([path]) => !debianOnly.includes(path));
-		expect(rpm.files).toEqual(Object.fromEntries(shared));
+		// And the RPM has two for DNF (tests/phase-69/rpm-source.test.sh).
+		const fedoraOnly = ['/etc/yum.repos.d/cleanux.repo', '/etc/pki/rpm-gpg/RPM-GPG-KEY-cleanux'];
+		const own = Object.entries(rpm.files).filter(([path]) => !fedoraOnly.includes(path));
+		expect(Object.fromEntries(own)).toEqual(Object.fromEntries(shared));
 	});
 
 	it('uses the same desktop template for rpm as for deb', () => {

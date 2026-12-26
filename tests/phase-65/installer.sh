@@ -75,6 +75,7 @@ run() {
 			detect_method() { echo "$method"; }
 			POLICY_DIR="$policies"
 			APT_SOURCE="$HOME/etc/cleanux.sources" APT_SOURCE_OLD="$HOME/etc/cleanux.list" APT_KEY="$HOME/etc/key.asc" APT_KEY_OLD="$HOME/etc/key.gpg"
+			RPM_REPO="$HOME/etc/cleanux.repo" RPM_KEY="$HOME/etc/rpm-key" DOC_DIR="$HOME/etc/doc"
 			HELPER="$HOME/etc/cleanux-helper" POLICY="$HOME/etc/policy"
 			dpkg-query() { return 1; }
 			rpm() { return 1; }
@@ -189,10 +190,35 @@ echo "<html>not found</html>" >"$work/www/apt/cleanux-archive-keyring.asc"
 EXTRA='as_root() { "$@"; }' run apt --yes
 check "apt: something that is not a key is refused" '[[ $rc != 0 ]] && said "is not a key" && nothing_installed && [[ ! -s "$work/calls" ]]'
 EXTRA='as_root() { "$@"; }' run rpm --yes
-check "dnf: installs the checked file" '[[ $rc == 0 ]] && grep -q "dnf install -y .*/CLeanux-9.9.9-1.x86_64.rpm" "$work/calls"'
-echo altered >>"$release/CLeanux-9.9.9-1.x86_64.rpm"
+check "dnf: the same for the key of its repository" '[[ $rc != 0 ]] && said "is not a key" && nothing_installed && [[ ! -s "$work/calls" ]]'
+printf -- '-----BEGIN PGP PUBLIC KEY BLOCK-----\n' >"$work/www/apt/cleanux-archive-keyring.asc"
+EXTRA='as_root() { "$@"; }' run rpm
+check "dnf: says what it adds and stops without an answer" '[[ $rc != 0 ]] && said "127.0.0.1:$port/apt/rpm" && said "$home/etc/cleanux.repo" && said "$home/etc/rpm-key" && nothing_installed && [[ ! -s "$work/calls" ]]'
 EXTRA='as_root() { "$@"; }' run rpm --yes
-check "dnf: an altered file never reaches it" '[[ $rc != 0 ]] && said "does not match its checksum" && [[ ! -s "$work/calls" ]]'
+check "dnf: adds the signed repository and installs the package" '[[ $rc == 0 ]] && grep -qxF "gpgkey=file://$home/etc/rpm-key" "$home/etc/cleanux.repo" && grep -qxF gpgcheck=1 "$home/etc/cleanux.repo" && [[ "$(tail -n1 "$work/calls")" == "dnf install -y cleanux" ]]'
+rm -r "$home/etc"
+EXTRA='as_root() { "$@"; }; rpm() { [[ "$*" == "-q cleanux" ]]; }' run rpm --yes
+check "dnf: over an older version it asks for the update, which an install would not do" '[[ $rc == 0 && "$(tail -n1 "$work/calls")" == "dnf upgrade -y cleanux" ]]'
+rm -r "$home/etc"
+for refused in makecache install; do
+	EXTRA='as_root() { "$@"; }' REFUSE="$refused" run rpm --yes
+	check "dnf: when it refuses to $refused, the repository does not stay behind" '[[ $rc != 0 ]] && said "removed again" && nothing_installed'
+done
+mkdir -p "$home/etc" && echo mine >"$home/etc/cleanux.repo"
+EXTRA='as_root() { "$@"; }' REFUSE=makecache run rpm --yes
+check "dnf: when it was there already, a failure does not take it away" '[[ $rc != 0 ]] && said "Nothing was installed" && [[ -s "$home/etc/cleanux.repo" && -s "$home/etc/rpm-key" ]]'
+rm -r "$home/etc"
+# The names RPM gives to an accepted key: other people's, ours in RPM 6, ours in older ones.
+keys='rpm() {
+	[[ "$1" != -e ]] || { echo "rpm $*" >>"$HOME/../calls"; return 0; }
+	[[ "$2" == gpg-pubkey ]] || return 1
+	echo "aaaabbbb gpg-pubkey-aaaabbbb-1"
+	echo "OURS gpg-pubkey-OURS-2"
+}; as_root() { "$@"; };'
+for ours in 1154bf18046aa3da5a491f2388ee70e9c152e4a9 c152e4a9; do
+	EXTRA="${keys//OURS/$ours}" run none --uninstall --yes
+	check "removing forgets the key DNF accepted (${#ours} digits), and only that" '[[ $rc == 0 ]] && said "the key of CLeanux" && [[ "$(grep -c "^rpm" "$work/calls")" == 1 ]] && grep -q "gpg-pubkey-$ours-2" "$work/calls"'
+done
 
 run none --nonsense
 check "an unknown option changes nothing" '[[ $rc != 0 ]] && said "unknown option"'

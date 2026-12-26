@@ -45,6 +45,11 @@ case "$ID" in
         rpm -V "$package"
         test "$(stat -c '%u:%g:%a' "$notices")" = 0:0:644
         cmp THIRD-PARTY-NOTICES "$notices"
+        # The package brings its own repository, with the key that signed it.
+        source=/etc/yum.repos.d/cleanux.repo
+        key=/etc/pki/rpm-gpg/RPM-GPG-KEY-cleanux
+        [[ $(stat -c '%u:%g:%a' "$source" "$key" | sort -u) == 0:0:644 ]]
+        dnf repolist --enabled | grep -E '^cleanux +CLeanux'
         # The AppImage needs only itself to be opened. Every licence a notice names is inside.
         chmod +x ./*.AppImage # GitHub hands files from one job to the next without this bit.
         ./*.AppImage --appimage-extract >/dev/null
@@ -89,4 +94,5 @@ fi
 for f in /usr/bin/cleanux "$helper" "$policy" "$desktop" "$card" "$source" "$key" "$notices"; do
     [[ ! -e "$f" && ! -L "$f" ]] || { echo "Left behind: $f"; exit 1; }
 done
+if [[ $ID == fedora && -e ${notices%/*} ]]; then echo "Left behind: ${notices%/*}"; exit 1; fi
 echo "PASS $PRETTY_NAME removal"

@@ -1,0 +1,10 @@
+# CLeanux's own repository: its updates arrive with the system's.
+# Removing CLeanux removes this file.
+[cleanux]
+name=CLeanux
+baseurl=https://mimmocrazy.github.io/cleanux-apt/rpm/$basearch
+enabled=1
+gpgcheck=1
+repo_gpgcheck=0
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-cleanux
+skip_if_unavailable=1

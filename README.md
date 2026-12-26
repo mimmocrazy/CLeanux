@@ -127,15 +127,15 @@ CLeanux is engineered around **zero-trust privilege separation**. The graphical 
 curl -fsSL https://github.com/mimmocrazy/CLeanux/releases/latest/download/install.sh | bash
 ```
 
-It says what it will install and from where, asks, and only then needs your password. Every file it takes from the release is checked against the release's checksums first. It needs an x86-64 system with glibc 2.39 or newer: Ubuntu 24.04, Debian 13, Fedora 40 and later.
+It says what it will install and from where, asks, and only then needs your password. What it installs is checked first: against the key of CLeanux's signed repository on Ubuntu, Debian and Fedora, against the release's checksums everywhere else. It needs an x86-64 system with glibc 2.39 or newer: Ubuntu 24.04, Debian 13, Fedora 40 and later.
 
 | Your system | What you get | Updates | Or download it yourself |
 |---|---|---|---|
 | **Ubuntu, Debian** and derivatives | Signed APT repository | With the system's own | `CLeanux_*_amd64.deb` |
-| **Fedora** | RPM package | Run the command again | `CLeanux-*.x86_64.rpm` |
+| **Fedora** | Signed DNF repository | With the system's own | `CLeanux-*.x86_64.rpm` |
 | **Arch and others** | AppImage, menu entry and administrator helper | Run the command again | `CLeanux_*_amd64.AppImage` |
 
-The files are on the [Releases page](https://github.com/mimmocrazy/CLeanux/releases/latest). The DEB and the RPM are complete. The DEB also adds the signed APT repository, so its updates arrive with the system's; removing CLeanux removes the repository too. An AppImage on its own can look at everything; cleaning system files and installing updates also need the helper, which the command above installs.
+The files are on the [Releases page](https://github.com/mimmocrazy/CLeanux/releases/latest). The DEB and the RPM are complete. They also add CLeanux's signed repository, so updates arrive with the system's; removing CLeanux removes the repository too. An AppImage on its own can look at everything; cleaning system files and installing updates also need the helper, which the command above installs.
 
 To remove CLeanux, see the list of what goes and confirm:
 
@@ -159,6 +159,29 @@ Signed-By: /usr/share/keyrings/cleanux-archive-keyring.asc
 EOF
 sudo apt update && sudo apt install cleanux
 ```
+
+</details>
+
+<details>
+<summary>Add the Fedora repository by hand</summary>
+
+```sh
+sudo curl -fsSLo /etc/pki/rpm-gpg/RPM-GPG-KEY-cleanux \
+  https://mimmocrazy.github.io/cleanux-apt/cleanux-archive-keyring.asc
+sudo tee /etc/yum.repos.d/cleanux.repo <<'EOF'
+[cleanux]
+name=CLeanux
+baseurl=https://mimmocrazy.github.io/cleanux-apt/rpm/$basearch
+enabled=1
+gpgcheck=1
+repo_gpgcheck=0
+gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-cleanux
+skip_if_unavailable=1
+EOF
+sudo dnf install cleanux
+```
+
+DNF shows the key and asks whether to trust it. Its fingerprint is `1154 BF18 046A A3DA 5A49 1F23 88EE 70E9 C152 E4A9`. After installing from the `.rpm` file, the first `dnf upgrade` in a terminal asks the same, once; the software store does not ask.
 
 </details>
 
