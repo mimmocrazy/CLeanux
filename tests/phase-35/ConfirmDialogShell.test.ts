@@ -1,8 +1,8 @@
 /**
- * Phase 35 — ConfirmDialogShell's keyboard navigation, shared by all 13 confirm dialogs built
+ * Phase 35 — ConfirmDialogShell's keyboard navigation, shared by all the confirm dialogs built
  * on this shell (`DeleteContainerDialog`, `CleanupConfirmDialog`, `DiskDeleteConfirmDialog`,
  * `DockerCleanupConfirmDialog`, `PackageCleanupConfirmDialog`, `PurgeConfirmDialog`,
- * `FreePortDialog`, `StartupConfirmDialog`, `RamCacheConfirmDialog`, `TerminateDialog`,
+ * `FreePortDialog`, `StartupConfirmDialog`, `TerminateDialog`,
  * `StackActionDialog`, `UpdateConfirmDialog`, `UninstallConfirmDialog`).
  *
  * No test file for the shell itself existed before this phase — each dialog's own test file

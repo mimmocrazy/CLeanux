@@ -30,7 +30,6 @@
 		updatesCountFor
 	} from './homeMetrics';
 	import DiskSlab from './DiskSlab.svelte';
-	import RamCacheConfirmDialog from './RamCacheConfirmDialog.svelte';
 	import RefreshControl from './RefreshControl.svelte';
 	import RefreshInterval from './RefreshInterval.svelte';
 	import Silhouette from './Silhouette.svelte';
@@ -111,9 +110,6 @@
 	let updatesStatus = $state<PillarStatus>('idle');
 	let updatesError = $state<string | null>(null);
 
-	/** Whether the page-cache confirmation dialog is open. */
-	let ramCacheDialogOpen = $state(false);
-
 	/**
 	 * The focal figures read the *shared* scan stores, not local copies: a number on Home has
 	 * to be the number the screen it summarises would show. Before any scan, `null` — rendered
@@ -158,7 +154,6 @@
 	/** `summary` must degrade to zeroes rather than throw when a response does not shape up. */
 	const summary = $derived(vitals?.summary ?? null);
 	const memoryTotalKb = $derived(summary?.memory_total_kilobytes ?? 0);
-	const memoryCachedKb = $derived(summary?.memory_cached_kilobytes ?? 0);
 	const memoryAvailableKb = $derived(summary?.memory_available_kilobytes ?? 0);
 	/**
 	 * `total - available`, the kernel's own honest figure for "what would have to be evicted to
@@ -396,23 +391,6 @@
 		void runSmartScan();
 	}
 
-	/**
-	 * Clears the kernel's reclaimable page cache — the one action on Home that changes the
-	 * machine. The dialog closes on confirm (the polkit prompt is its own native dialog), and
-	 * `vitalsRefresh.refresh({ requireFollowUp: true })` re-reads the figure afterwards so the
-	 * cell shows what actually happened, not what was hoped for.
-	 */
-	async function confirmDropPageCache() {
-		ramCacheDialogOpen = false;
-		try {
-			const message = await invoke<string>('drop_page_cache');
-			toasts.success(message);
-			await vitalsRefresh.refresh({ requireFollowUp: true });
-		} catch (cause) {
-			toasts.error(String(cause));
-		}
-	}
-
 	onMount(() => {
 		// One reading regardless of the interval — including when the dashboard opens paused.
 		void vitalsRefresh.refresh();
@@ -577,14 +555,6 @@
 		</button>
 	</section>
 
-	{#if ramCacheDialogOpen}
-		<RamCacheConfirmDialog
-			reclaimableLabel={formatMemory(memoryCachedKb)}
-			onCancel={() => (ramCacheDialogOpen = false)}
-			onConfirm={confirmDropPageCache}
-		/>
-	{/if}
-
 	<section class="now" aria-labelledby="now-title">
 		<div class="now-head">
 			<h2 id="now-title" class="now-title">Right now</h2>
@@ -697,9 +667,6 @@
 					<div>
 						<dt><i class="key s2"></i>Cache</dt>
 						<dd>
-							<button type="button" class="drop-cache" title="The kernel frees this on demand" onclick={() => (ramCacheDialogOpen = true)}>
-								Drop cache…
-							</button>
 							<span data-figure>{memoryComposition ? formatMemory(memoryComposition.cacheKb) : '—'}</span>
 						</dd>
 					</div>
@@ -1302,24 +1269,6 @@
 	}
 
 	/* The one verb inside a column: above the column's own link. */
-	.drop-cache {
-		margin-right: var(--space-2);
-		padding: 0;
-		border: 0;
-		background: none;
-		font: inherit;
-		color: var(--color-ink-muted);
-		text-decoration: underline;
-		text-decoration-color: var(--color-ink-faint);
-		text-underline-offset: 3px;
-		cursor: pointer;
-		pointer-events: auto;
-	}
-
-	.drop-cache:hover {
-		color: var(--color-ink);
-	}
-
 	.card-empty {
 		margin: var(--space-2) 0 0;
 		font-size: var(--text-sm);

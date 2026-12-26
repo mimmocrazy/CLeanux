@@ -23,8 +23,8 @@ const handlers = [...(/generate_handler!\[([\s\S]*?)\]/.exec(backend)?.[1] ?? ''
 	(match) => match[1]
 );
 
-/** Commands the interface does not use today. */
-const UNUSED = ['started_at_epoch'];
+/** Commands the interface does not use today. The second left Home in phase 71. */
+const UNUSED = ['started_at_epoch', 'drop_page_cache'];
 /** Structs that carry another name in the backend. */
 const RENAMED: Record<string, string> = { DiskEntry: 'EntryView', Filesystem: 'FilesystemView' };
 

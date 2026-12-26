@@ -14,7 +14,6 @@ import DockerServiceConfirmDialog from '../../src/lib/DockerServiceConfirmDialog
 import FreePortDialog from '../../src/lib/FreePortDialog.svelte';
 import PackageCleanupConfirmDialog from '../../src/lib/PackageCleanupConfirmDialog.svelte';
 import PurgeConfirmDialog from '../../src/lib/PurgeConfirmDialog.svelte';
-import RamCacheConfirmDialog from '../../src/lib/RamCacheConfirmDialog.svelte';
 import StackActionDialog from '../../src/lib/StackActionDialog.svelte';
 import StartupConfirmDialog from '../../src/lib/StartupConfirmDialog.svelte';
 import TerminateDialog from '../../src/lib/TerminateDialog.svelte';
@@ -247,7 +246,6 @@ export function dialogCases(): DialogCase[] {
 			installation: 'user'
 		}),
 		c('Purge', 'PurgeConfirmDialog', PurgeConfirmDialog, { packages: [RESIDUAL] }),
-		c('RamCache', 'RamCacheConfirmDialog', RamCacheConfirmDialog, { reclaimableLabel: '2.1 GB' }),
 		...(['start', 'stop', 'restart'] as const).map((action) =>
 			c(`StackAction — ${action}`, 'StackActionDialog', StackActionDialog, {
 				members: { project: 'shop', names: ['web', 'db'], affected: 2 },
@@ -291,7 +289,7 @@ export function dialogCases(): DialogCase[] {
 	];
 }
 
-/** The 15 dialog files built on `ConfirmDialogShell`. */
+/** The 14 dialog files built on `ConfirmDialogShell`. */
 export const DIALOG_FILES = [
 	'CleanupConfirmDialog',
 	'DeleteContainerDialog',
@@ -302,7 +300,6 @@ export const DIALOG_FILES = [
 	'FreePortDialog',
 	'PackageCleanupConfirmDialog',
 	'PurgeConfirmDialog',
-	'RamCacheConfirmDialog',
 	'StackActionDialog',
 	'StartupConfirmDialog',
 	'TerminateDialog',

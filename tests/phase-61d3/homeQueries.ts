@@ -22,7 +22,6 @@ export function cardText(container: HTMLElement, metric: string): string {
 
 /**
  * The figure an instrument labels `label`, its parts joined with a space ("488 MB of 1.9 GB").
- * A verb in the same cell ("Drop cache…") is not part of the figure.
  * `null` when the instrument carries no such label.
  */
 export function figureFor(container: HTMLElement, metric: string, label: string): string | null {
@@ -32,7 +31,6 @@ export function figureFor(container: HTMLElement, metric: string, label: string)
 		const dd = dt.nextElementSibling;
 		if (!dd) return '';
 		return Array.from(dd.childNodes)
-			.filter((node) => node.nodeName !== 'BUTTON')
 			.map((node) => node.textContent ?? '')
 			.join(' ')
 			.replace(/\s+/g, ' ')

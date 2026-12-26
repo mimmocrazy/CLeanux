@@ -442,7 +442,6 @@ export function registerApp(): void {
 	registerCleaner();
 	registerApps();
 	register('system_vitals', vitals);
-	register('drop_page_cache', () => 'Page cache cleared.');
 	register('package_managers_available', () => ({ flatpak: true, snap: true, dnf: false, pacman: false, dpkg: true }));
 	register('detect_distro', () => ({ family: 'Debian' }));
 	register('save_preferences', () => null);

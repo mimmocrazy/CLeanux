@@ -2,7 +2,7 @@
  * Phase 43 — `vitalsRefresh.svelte.ts` in isolation.
  *
  * `VitalsRefreshController` is Phase 43's extraction of `HomeView.svelte`'s `pollVitals()` (Phase
- * 42's overlap guard, the coalesced post-`drop_page_cache` follow-up, and the chart/rate/peak/
+ * 42's overlap guard and the chart/rate/peak/
  * totals bookkeeping) into a module singleton. `tests/phase-42/poll-vitals-generation.test.ts`
  * already proves the same behaviour end-to-end through `HomeView`'s DOM, including the Phase 43
  * unmount/remount cases; this file exercises the controller directly, without a rendered
@@ -119,70 +119,6 @@ describe('vitalsRefresh (Phase 43): refresh()', () => {
 		expect(vitalsRefresh.vitals?.network?.down_bytes_per_second).toBe(3000);
 	});
 
-	it('requireFollowUp does not start a parallel call — it queues behind the in-flight one', async () => {
-		let callCount = 0;
-		let resolveOrdinary: (value: SystemVitals) => void = () => {};
-		let resolveFollowUp: (value: SystemVitals) => void = () => {};
-		invoke.mockImplementation(() => {
-			callCount += 1;
-			if (callCount === 1) {
-				return new Promise<SystemVitals>((resolve) => {
-					resolveOrdinary = resolve;
-				});
-			}
-			return new Promise<SystemVitals>((resolve) => {
-				resolveFollowUp = resolve;
-			});
-		});
-
-		const ordinary = vitalsRefresh.refresh();
-		// The post-`drop_page_cache` read collides with the poll already in flight — it must queue
-		// a single guaranteed follow-up, never open a second `system_vitals` call in parallel.
-		void vitalsRefresh.refresh({ requireFollowUp: true });
-		expect(callCount).toBe(1);
-
-		resolveOrdinary(netSample(1000, 1000));
-		await vi.advanceTimersByTimeAsync(0);
-		// The follow-up starts only once the in-flight call has genuinely settled.
-		expect(callCount).toBe(2);
-
-		resolveFollowUp(netSample(2000, 2000));
-		await ordinary;
-
-		expect(callCount).toBe(2); // exactly one follow-up, never two
-		expect(vitalsRefresh.vitals?.network?.down_bytes_per_second).toBe(2000);
-	});
-
-	it('resolving the in-flight call triggers exactly one follow-up even with multiple requireFollowUp requests queued', async () => {
-		let callCount = 0;
-		let resolveOrdinary: (value: SystemVitals) => void = () => {};
-		let resolveFollowUp: (value: SystemVitals) => void = () => {};
-		invoke.mockImplementation(() => {
-			callCount += 1;
-			if (callCount === 1) {
-				return new Promise<SystemVitals>((resolve) => {
-					resolveOrdinary = resolve;
-				});
-			}
-			return new Promise<SystemVitals>((resolve) => {
-				resolveFollowUp = resolve;
-			});
-		});
-
-		const ordinary = vitalsRefresh.refresh();
-		// Several requests collide while the same call is in flight — coalesced into one.
-		void vitalsRefresh.refresh({ requireFollowUp: true });
-		void vitalsRefresh.refresh({ requireFollowUp: true });
-		void vitalsRefresh.refresh();
-
-		resolveOrdinary(netSample(500, 500));
-		await vi.advanceTimersByTimeAsync(0);
-		expect(callCount).toBe(2); // one follow-up, not three
-
-		resolveFollowUp(netSample(600, 600));
-		await ordinary;
-		expect(callCount).toBe(2);
-	});
 });
 
 describe('vitalsRefresh (Phase 43): totals/history/peak never double-count across overlapping calls', () => {

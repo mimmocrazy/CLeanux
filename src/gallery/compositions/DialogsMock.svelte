@@ -5,7 +5,6 @@
 	import UpdateConfirmDialog from '../../lib/UpdateConfirmDialog.svelte';
 	import PurgeConfirmDialog from '../../lib/PurgeConfirmDialog.svelte';
 	import FreePortDialog from '../../lib/FreePortDialog.svelte';
-	import RamCacheConfirmDialog from '../../lib/RamCacheConfirmDialog.svelte';
 	import WelcomeModal from '../../lib/WelcomeModal.svelte';
 	import type { CleanupGroup } from '../../lib/cleanerItems';
 	import type { AppGroup, GroupedProcess, PortRelease, ResidualPackage } from '../../lib/types';
@@ -105,8 +104,6 @@
 	<PurgeConfirmDialog packages={RESIDUAL} onCancel={noop} onConfirm={noop} />
 {:else if which === 'port'}
 	<FreePortDialog release={RELEASE} onCancel={noop} onConfirm={noop} />
-{:else if which === 'ram'}
-	<RamCacheConfirmDialog reclaimableLabel="3.4 GB" onCancel={noop} onConfirm={noop} />
 {:else if which === 'welcome'}
 	<WelcomeModal onComplete={noop} />
 {/if}

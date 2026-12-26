@@ -33,7 +33,6 @@
 	"src/lib/ProcessList.svelte": 0,
 	"src/lib/ProgressBar.svelte": 3,
 	"src/lib/PurgeConfirmDialog.svelte": 0,
-	"src/lib/RamCacheConfirmDialog.svelte": 0,
 	"src/lib/ScanResultRow.svelte": 0,
 	"src/lib/SearchField.svelte": 2,
 	"src/lib/Select.svelte": 0,

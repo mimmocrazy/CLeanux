@@ -11,7 +11,7 @@
  * same as `tests/phase-42/poll-vitals-generation.test.ts`). HomeView polls once on mount, so a
  * history seeded before rendering is one sample longer by the time it is asserted.
  */
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import { fireEvent, render, waitFor } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import HomeView from '../../src/lib/HomeView.svelte';
 import { resetScanStores } from '../../src/lib/stores/scans.svelte';
@@ -191,7 +191,6 @@ describe('the Memory card', () => {
 		const { container } = await renderHome();
 		// 16 000 000 kB total, 10 000 000 available, 2 000 000 free.
 		expect(memoryParts(container)).toEqual({ 'In use': '5.7 GB 38%', Cache: '7.6 GB', Free: '1.9 GB' });
-		expect(screen.getByRole('button', { name: 'Drop cache…' })).toHaveAttribute('title', 'The kernel frees this on demand');
 	});
 
 	it('draws the bar against the total, so its segments add up to the whole', async () => {
@@ -203,14 +202,6 @@ describe('the Memory card', () => {
 		expect(100 - widths[0] - widths[1]).toBe(12.5);
 	});
 
-	it('opens the Drop cache confirmation without leaving Home', async () => {
-		const onNavigate = vi.fn();
-		const { container } = await renderHome({ onNavigate });
-
-		await fireEvent.click(within(card(container, 'memory')!).getByRole('button', { name: 'Drop cache…' }));
-		expect(screen.getByRole('heading', { name: 'Clear the RAM page cache?' })).toBeInTheDocument();
-		expect(onNavigate).not.toHaveBeenCalled();
-	});
 });
 
 describe('each card is one click target', () => {

@@ -191,10 +191,8 @@ describe('HomeView Smart Scan', () => {
 		// The cleanup and updates figures wait on a scan. The page cache reads the vitals poll
 		// already in flight, so it never shows this placeholder at all.
 		expect(screen.getAllByText('Scanning…')).toHaveLength(2);
-		// The cache is one of the parts of Memory, beside its "Drop cache…" verb, and it is there
-		// before either scan has answered.
+		// The cache is one of the parts of Memory, there before either scan has answered.
 		expect(figureFor(container, 'memory', 'Cache')).toBe('7.6 GB');
-		expect(cell(container, 'memory')).toMatch(/Drop cache…/);
 	});
 
 	it('runs Smart Scan, each of the two scan-driven cards showing its own result', async () => {

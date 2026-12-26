@@ -4,22 +4,17 @@
  * Phase 42 gave `pollVitals()` a generation guard: each call captures it at the start, and a
  * response is applied only if that generation is still current when it arrives — closing the
  * case where a slower older call's response lands *after* a faster newer one and overwrites
- * `vitals`/the network totals with stale data. That alone never stopped `onMount`'s own call,
- * the `$effect`'s `setInterval` tick, and the post-`drop_page_cache` refresh from being
- * outstanding *on the wire* at the same time — worse here than the equivalent guard on
- * `App.svelte::refresh()`, because `networkDownTotal`/`networkUpTotal`/`networkDownPeak`
+ * `vitals`/the network totals with stale data. That alone never stopped `onMount`'s own call
+ * and the `$effect`'s `setInterval` tick from being outstanding *on the wire* at the same time —
+ * worse here than the equivalent guard on `App.svelte::refresh()`, because `networkDownTotal`/`networkUpTotal`/`networkDownPeak`
  * *accumulate* rather than merely display: two overlapping polls would not just show a stale
  * reading, they would double-count real bytes into the running session totals.
  *
  * Phase 43 closes that: `pollVitals()` now allows at most one `system_vitals` call in flight.
  * A plain timer tick colliding with one already running is simply skipped — the next tick tries
- * again on its own. The refresh `confirmDropPageCache()` fires right after dropping the page
- * cache exists specifically to show what that action did, so it cannot be silently skipped the
- * same way — it queues a single guaranteed follow-up instead, run once the in-flight poll
- * settles. See `src/lib/HomeView.svelte`.
+ * again on its own. See `src/lib/stores/vitalsRefresh.svelte.ts`.
  */
 import { render, waitFor } from '@testing-library/svelte';
-import { fireEvent, screen } from '@testing-library/dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import HomeView from '../../src/lib/HomeView.svelte';
 import { resetScanStores } from '../../src/lib/stores/scans.svelte';
@@ -164,72 +159,6 @@ describe('HomeView (Phase 42/43): pollVitals() never overlaps, and never applies
 		expect(cardText(container, 'article[data-metric=network] .plot')).toContain('last 2 readings');
 	});
 
-	it('the refresh queued after dropping the page cache runs exactly once, after the poll already in flight', async () => {
-		let systemVitalsCallCount = 0;
-		let resolveOnMount: (value: SystemVitals) => void = () => {};
-		let resolveTick: (value: SystemVitals) => void = () => {};
-		let resolveFollowUp: (value: SystemVitals) => void = () => {};
-
-		invoke.mockImplementation((command: string) => {
-			if (command === 'system_vitals') {
-				systemVitalsCallCount += 1;
-				if (systemVitalsCallCount === 1) {
-					return new Promise<SystemVitals>((resolve) => {
-						resolveOnMount = resolve;
-					});
-				}
-				if (systemVitalsCallCount === 2) {
-					return new Promise<SystemVitals>((resolve) => {
-						resolveTick = resolve;
-					});
-				}
-				return new Promise<SystemVitals>((resolve) => {
-					resolveFollowUp = resolve;
-				});
-			}
-			if (command === 'drop_page_cache') return Promise.resolve('Freed 2.1 GB of page cache.');
-			if (command === 'list_filesystems') return Promise.resolve([]);
-			return Promise.resolve(null);
-		});
-
-		const { container } = render(HomeView, { props: { pollMs: 1000 } });
-		await settle();
-		resolveOnMount(netSample(0, 0));
-		await settle();
-		await screen.findByText('42%');
-		expect(systemVitalsCallCount).toBe(1);
-
-		// A tick starts a second poll and is held pending — this is the poll that will still be
-		// in flight when the page cache is dropped below.
-		await vi.advanceTimersByTimeAsync(1000);
-		expect(systemVitalsCallCount).toBe(2);
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Drop cache…' }));
-		await screen.findByRole('heading', { name: 'Clear the RAM page cache?' });
-		await fireEvent.click(screen.getByRole('button', { name: 'Clear cache' }));
-		await settle();
-
-		// drop_page_cache has resolved and confirmDropPageCache's own pollVitals(true) has run —
-		// but the tick from above is still in flight, so this must have queued rather than
-		// started a third parallel call.
-		expect(invoke).toHaveBeenCalledWith('drop_page_cache');
-		expect(systemVitalsCallCount).toBe(2);
-
-		// The in-flight tick resolves — its own trailing logic now sees the queued follow-up and
-		// runs it, exactly once.
-		resolveTick(netSample(1000, 1000));
-		await settle();
-		expect(systemVitalsCallCount).toBe(3);
-
-		resolveFollowUp(netSample(2000, 2000));
-		await settle();
-
-		await waitFor(() =>
-			expect(cardText(container, 'article[data-metric=network] .reading')).toContain('2.0 kB/s')
-		);
-		// Exactly one follow-up ran — a second one would have bumped the call count to 4.
-		expect(systemVitalsCallCount).toBe(3);
-	});
 
 	it('after unmount, no pending poll or timer tick updates state or calls system_vitals again', async () => {
 		let systemVitalsCallCount = 0;
@@ -319,69 +248,5 @@ describe('HomeView (Phase 43): vitalsRefresh survives an unmount/remount as one 
 		expect(systemVitalsCallCount).toBe(2);
 
 		second.unmount();
-	});
-
-	it('a follow-up requested just before unmount still runs exactly once, with no duplicate IPC', async () => {
-		let systemVitalsCallCount = 0;
-		let resolveOnMount: (value: SystemVitals) => void = () => {};
-		let resolveTick: (value: SystemVitals) => void = () => {};
-		let resolveFollowUp: (value: SystemVitals) => void = () => {};
-
-		invoke.mockImplementation((command: string) => {
-			if (command === 'system_vitals') {
-				systemVitalsCallCount += 1;
-				if (systemVitalsCallCount === 1) {
-					return new Promise<SystemVitals>((resolve) => {
-						resolveOnMount = resolve;
-					});
-				}
-				if (systemVitalsCallCount === 2) {
-					return new Promise<SystemVitals>((resolve) => {
-						resolveTick = resolve;
-					});
-				}
-				return new Promise<SystemVitals>((resolve) => {
-					resolveFollowUp = resolve;
-				});
-			}
-			if (command === 'drop_page_cache') return Promise.resolve('Freed 1.0 GB of page cache.');
-			if (command === 'list_filesystems') return Promise.resolve([]);
-			return Promise.resolve(null);
-		});
-
-		const { unmount } = render(HomeView, { props: { pollMs: 1000 } });
-		await settle();
-		resolveOnMount(netSample(0, 0));
-		await settle();
-		expect(systemVitalsCallCount).toBe(1);
-
-		// A tick starts a second poll and is held pending — this is the one still in flight when
-		// the page cache is dropped below.
-		await vi.advanceTimersByTimeAsync(1000);
-		expect(systemVitalsCallCount).toBe(2);
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Drop cache…' }));
-		await screen.findByRole('heading', { name: 'Clear the RAM page cache?' });
-		await fireEvent.click(screen.getByRole('button', { name: 'Clear cache' }));
-		await settle();
-
-		// The queued follow-up this requests lives on `vitalsRefresh`, not on this component
-		// instance — unmounting right after requesting it must not lose it, and the tick still in
-		// flight must not be duplicated by the unmount either.
-		unmount();
-		expect(systemVitalsCallCount).toBe(2);
-
-		resolveTick(netSample(1000, 1000));
-		await settle();
-
-		// The queued follow-up now runs — exactly once — even though the component that requested
-		// it is already gone.
-		expect(systemVitalsCallCount).toBe(3);
-
-		expect(() => resolveFollowUp(netSample(2000, 2000))).not.toThrow();
-		await expect(settle()).resolves.toBeUndefined();
-
-		// No invisible chain: nothing beyond the one guaranteed follow-up ever ran.
-		expect(systemVitalsCallCount).toBe(3);
 	});
 });

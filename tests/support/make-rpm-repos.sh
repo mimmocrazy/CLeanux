@@ -30,7 +30,7 @@ sign "$work/stranger.rpm" stranger
 publish apt-stranger "$work/stranger.rpm"
 # Altered, and listed in the index as it is now: only the signature can tell.
 cp "$work/current.rpm" "$work/altered.rpm"
-printf 'x' | dd of="$work/altered.rpm" bs=1 seek=$(($(stat -c %s "$work/altered.rpm") - 100000)) conv=notrunc status=none
+bash "$repo/tests/support/alter.sh" "$work/altered.rpm" -100000
 publish apt-altered "$work/altered.rpm"
 
 # The same files as a later version.

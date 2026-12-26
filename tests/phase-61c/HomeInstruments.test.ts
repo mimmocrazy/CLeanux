@@ -2,7 +2,7 @@
  * Phase 61C — the instrument strip: four ruled cells, each a way into the screen that owns it.
  *
  * - every cell has one link, named by what it shows and where it goes, and nothing else on the
- *   cell is clickable except the Memory cell's "Drop cache…";
+ *   cell is clickable;
  * - Disk draws a usage meter, never a sparkline: there is no history to plot, and a flat line
  *   would claim a trend that was never measured;
  * - the Memory cell's trace reads `vitalsRefresh.memHistory` — the store test beside this one
@@ -70,13 +70,4 @@ describe('the Memory cell', () => {
 		expect(trace!.innerHTML).toMatch(/Memory in use over the last \d+ readings/);
 	});
 
-	it('"Drop cache…" opens the confirmation and calls nothing privileged on its own', async () => {
-		render(HomeView, { props: { pollMs: 0 } });
-		await screen.findByText('42%');
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Drop cache…' }));
-
-		expect(await screen.findByRole('heading', { name: 'Clear the RAM page cache?' })).toBeInTheDocument();
-		expect(invoke).not.toHaveBeenCalledWith('drop_page_cache');
-	});
 });

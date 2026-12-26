@@ -3,14 +3,11 @@
  * Cleanable space cards plus the Smart Scan pillars, and the symmetric 2x2 hardware grid
  * below it.
  *
- * Three things this file pins that no earlier phase's tests cover:
+ * Two things this file pins that no earlier phase's tests cover:
  *
  * 1. Two of the three hub cards navigate — clicking Cleanable Space or System Updates calls
  *    the `onNavigate` callback `App.svelte` wires in, with the tab id the card summarises.
- * 2. The third, RAM Page Cache, is the one card in the hub that acts rather than reports: a
- *    click opens `RamCacheConfirmDialog` rather than navigating anywhere, and only Confirm
- *    — never the click that opened it — reaches the privileged `drop_page_cache` command.
- * 3. The hardware grid below is a plain, symmetric 2x2 of `.metric-card`s (CPU, Memory, Disk,
+ * 2. The hardware grid below is a plain, symmetric 2x2 of `.metric-card`s (CPU, Memory, Disk,
  *    Network) with no trace of the Updates/Cleanable-space cards that used to live there —
  *    both moved into the hub above.
  *
@@ -18,11 +15,10 @@
  * cover the hub cards' own figures, colour and scan-state text; this file does not repeat that.
  *
  * Phase 61C rebuilt Home as a focal ("X can be freed", "N updates pending") over a strip of four
- * instruments. The three truths above survive with new handles: the focal's own verbs navigate,
- * the page cache's "Drop cache…" sits in the Memory cell and still only opens the dialog, and
- * the instruments are exactly CPU, Memory, Disk, Network.
+ * instruments. The truths above survive with new handles: the focal's own verbs navigate, and the
+ * instruments are exactly CPU, Memory, Disk, Network. Phase 71 took "Drop cache…" away.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import HomeView from '../../src/lib/HomeView.svelte';
 import { resetScanStores } from '../../src/lib/stores/scans.svelte';
@@ -149,82 +145,6 @@ describe('the cleanup and updates focal verbs navigate', () => {
 		await expect(
 			fireEvent.click(unwired.getAllByRole('button', { name: 'Open Cleaner' })[0])
 		).resolves.not.toThrow();
-	});
-});
-
-describe('"Drop cache…" in the Memory cell acts instead of navigating', () => {
-	const dropCache = () => screen.getByRole('button', { name: 'Drop cache…' });
-
-	it('opens the confirmation dialog on click, without calling onNavigate or drop_page_cache', async () => {
-		const onNavigate = vi.fn();
-		render(HomeView, { props: { pollMs: 0, onNavigate } });
-		await screen.findByText('42%');
-
-		await fireEvent.click(dropCache());
-
-		expect(
-			await screen.findByRole('heading', { name: 'Clear the RAM page cache?' })
-		).toBeInTheDocument();
-		expect(onNavigate).not.toHaveBeenCalled();
-		expect(invoke).not.toHaveBeenCalledWith('drop_page_cache');
-	});
-
-	it('closes on Cancel without ever invoking drop_page_cache', async () => {
-		render(HomeView, { props: { pollMs: 0 } });
-		await screen.findByText('42%');
-
-		await fireEvent.click(dropCache());
-		await screen.findByRole('heading', { name: 'Clear the RAM page cache?' });
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-
-		await waitFor(() =>
-			expect(
-				screen.queryByRole('heading', { name: 'Clear the RAM page cache?' })
-			).not.toBeInTheDocument()
-		);
-		expect(invoke).not.toHaveBeenCalledWith('drop_page_cache');
-	});
-
-	it('confirming closes the dialog, invokes drop_page_cache, and toasts the helper\'s own message', async () => {
-		respond({ drop_page_cache: () => Promise.resolve('Freed 2.1 GB of page cache.') });
-		render(HomeView, { props: { pollMs: 0 } });
-		await screen.findByText('42%');
-
-		await fireEvent.click(dropCache());
-		await screen.findByRole('heading', { name: 'Clear the RAM page cache?' });
-		invoke.mockClear();
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Clear cache' }));
-
-		// Optimistic close, same pattern as StartupConfirmDialog: the dialog is gone before
-		// the privileged call even resolves.
-		await waitFor(() =>
-			expect(
-				screen.queryByRole('heading', { name: 'Clear the RAM page cache?' })
-			).not.toBeInTheDocument()
-		);
-		await screen.findByText('Freed 2.1 GB of page cache.');
-		expect(invoke).toHaveBeenCalledWith('drop_page_cache');
-		// The cell re-reads live vitals afterwards, so the figure shown reflects what the
-		// clear actually did rather than what was hoped for.
-		expect(invoke).toHaveBeenCalledWith('system_vitals');
-	});
-
-	it('a rejected drop_page_cache toasts the error and never crashes the dashboard', async () => {
-		respond({ drop_page_cache: () => Promise.reject(new Error('polkit dialog dismissed')) });
-		const { container } = render(HomeView, { props: { pollMs: 0 } });
-		await screen.findByText('42%');
-
-		await fireEvent.click(dropCache());
-		await screen.findByRole('heading', { name: 'Clear the RAM page cache?' });
-
-		await fireEvent.click(screen.getByRole('button', { name: 'Clear cache' }));
-
-		expect(await screen.findByText(/polkit dialog dismissed/)).toBeInTheDocument();
-		// The rest of the dashboard is still there — a failed privileged call is reported,
-		// not fatal.
-		expect(container.querySelector("article[data-metric='memory']")).toBeInTheDocument();
 	});
 });
 

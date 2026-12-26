@@ -104,7 +104,7 @@ for version in 9.9.8 9.9.9 9.9.10; do
 done
 ok 'and then it passes the check'
 cp "$one" "$work/altered.rpm"
-printf 'x' | dd of="$work/altered.rpm" bs=1 seek=$(($(stat -c %s "$one") - 200)) conv=notrunc status=none
+bash "$repo/tests/support/alter.sh" "$work/altered.rpm" -200
 if accepts "$work/altered.rpm"; then fail 'an altered package passes'; fi
 cp "$work/unsigned.rpm" "$work/stranger.rpm"
 rpmsign --define "_gpg_name $stranger" --define "__gpg /usr/bin/gpg" --addsign "$work/stranger.rpm" >"$work/log" 2>&1

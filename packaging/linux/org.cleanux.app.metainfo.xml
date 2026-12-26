@@ -84,10 +84,11 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="1.1.3" date="2026-12-26">
-      <url type="details">https://github.com/mimmocrazy/CLeanux/releases/tag/v1.1.3</url>
+    <release version="1.1.4" date="2026-12-26">
+      <url type="details">https://github.com/mimmocrazy/CLeanux/releases/tag/v1.1.4</url>
       <description>
         <p>Updates opens on computers with 32-bit libraries, where it stayed on the previous screen. Applications opens sooner and uses less processor while it is open. The software store shows logo, images and licence as soon as CLeanux is installed.</p>
+        <p>Home no longer offers to drop the memory cache. Linux gives that memory back by itself when a program needs it, so emptying it only made the next reads slower.</p>
       </description>
     </release>
     <release version="1.1.2" date="2026-12-26">

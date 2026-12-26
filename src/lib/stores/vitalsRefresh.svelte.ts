@@ -108,15 +108,6 @@ class VitalsRefreshController {
 	private inFlight: Promise<void> | null = null;
 
 	/**
-	 * Set when a refresh is requested with `requireFollowUp: true` — the read right after
-	 * `confirmDropPageCache` — while one is already in flight. Coalesces any number of such
-	 * requests into a single follow-up poll, run once the in-flight one settles, never as a
-	 * second `system_vitals` call running alongside it: exactly one follow-up, never two, never
-	 * zero.
-	 */
-	private pendingFollowUp = false;
-
-	/**
 	 * Phase 64: rates need two readings, so the first one after a start can only show a dash for
 	 * CPU, disk and network. Waiting a whole interval for the second left Home half empty for
 	 * five seconds. It comes after `OPENING_GAP_MS` instead, while the start screen is still up.
@@ -127,21 +118,11 @@ class VitalsRefreshController {
 	private opening = false;
 
 	/**
-	 * `requireFollowUp` is for the read right after dropping the page cache: a plain interval
-	 * tick (or a routine mount-time poll) colliding with one already running is just skipped —
-	 * the next tick tries again on its own — but that read exists specifically to show what the
-	 * drop just did, so it cannot be silently dropped the same way. When it collides, it queues a
-	 * single guaranteed follow-up instead of running a second `system_vitals` call in parallel.
-	 *
-	 * A new `HomeView` mount calling `refresh()` while a previous mount's round trip is still
-	 * pending lands here too: it queues behind that real `Promise` rather than racing a second
-	 * IPC call against it, and renders from the shared state above once it lands.
+	 * One reading, or nothing while one is still on its way: an interval tick, or the first read
+	 * of a new `HomeView` mount, renders from the shared state above once that reading lands.
 	 */
-	async refresh(options: { requireFollowUp?: boolean } = {}): Promise<void> {
-		if (this.inFlight) {
-			if (options.requireFollowUp) this.pendingFollowUp = true;
-			return;
-		}
+	async refresh(): Promise<void> {
+		if (this.inFlight) return;
 
 		const run = this.runOnce();
 		this.inFlight = run;
@@ -151,11 +132,6 @@ class VitalsRefreshController {
 			// Identity-safe cleanup, mirroring `processRefresh.svelte.ts`: only clear `inFlight`
 			// if it still points at the round trip that just settled.
 			if (this.inFlight === run) this.inFlight = null;
-		}
-
-		if (this.pendingFollowUp) {
-			this.pendingFollowUp = false;
-			await this.refresh();
 		}
 	}
 

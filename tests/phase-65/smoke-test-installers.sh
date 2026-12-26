@@ -56,7 +56,7 @@ if [[ "${1:-}" != --guest ]]; then
 	apt_repo apt-stranger "$work/current.deb" stranger
 	cp "$www/apt/cleanux-archive-keyring.asc" "$www/apt-stranger/"
 	# Same size, other content: only the signed checksum can tell.
-	printf 'x' | dd of="$(ls "$www"/apt-altered/pool/main/c/cleanux/*.deb)" bs=1 seek=200000 conv=notrunc status=none
+	bash "$repo/tests/support/alter.sh" "$(ls "$www"/apt-altered/pool/main/c/cleanux/*.deb)" 200000
 
 	# --- And the same for DNF, in the same places, as they are published
 	SHARE="$work" bash "$repo/tests/support/with-repo-tools.sh" \

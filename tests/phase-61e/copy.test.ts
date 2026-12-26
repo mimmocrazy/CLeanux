@@ -33,7 +33,7 @@ const FIXTURE_NAMES = new Set([
 /**
  * The verb for each kind of thing. Delete is for files, Remove for packages and Docker objects,
  * Uninstall for apps, Quit and Force quit for processes, Purge for leftover configuration,
- * Prune for the build cache, Clear for the page cache.
+ * Prune for the build cache.
  */
 const GLOSSARY = new Set([
 	'delete',
@@ -50,8 +50,7 @@ const GLOSSARY = new Set([
 	'disable',
 	'upgrade',
 	'refresh',
-	'update',
-	'clear'
+	'update'
 ]);
 
 const BANNED = /\b(kill|erase|wipe|nuke|boost)\w*/i;

@@ -177,7 +177,7 @@ describe('Smart Action Hub — alignment and cleanup (Phase 31M)', () => {
 		const { container } = render(HomeView, { props: { pollMs: 0 } });
 		await screen.findByText('42%');
 
-		// The page cache is one of the facts of Memory, beside "Drop cache…".
+		// The page cache is one of the facts of Memory.
 		expect(figureFor(container, 'memory', 'Cache')).toMatch(/^\d+(\.\d+)? (kB|MB|GB)$/);
 	});
 });
