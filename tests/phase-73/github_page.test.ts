@@ -81,6 +81,8 @@ describe('trust', () => {
 		const official = readme.slice(readme.indexOf('## Official addresses'), readme.indexOf('## Take part'));
 		const repository = read('packaging/linux/cleanux.sources').match(/^URIs: (.+)$/m)![1];
 		for (const address of [REPO, 'https://cleanux.pages.dev', repository]) expect(official).toContain(address);
+		// It answers apt and dnf, not a browser: as a link it would open GitHub's 404 page.
+		expect(official).toContain(`\`${repository}\``);
 	});
 
 	it.each(pages)('%s makes no boast', (page) => {

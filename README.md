@@ -190,7 +190,7 @@ CLeanux is published only here:
 
 - Website: https://cleanux.pages.dev
 - Source and downloads: https://github.com/mimmocrazy/CLeanux
-- Signed package repository: https://mimmocrazy.github.io/cleanux-apt
+- Signed package repository, for `apt` and `dnf` only: `https://mimmocrazy.github.io/cleanux-apt`
 
 Any other site offering a CLeanux download is not ours. The `cleanux` program on crates.io is a different project with the same name.
 
