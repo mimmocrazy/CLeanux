@@ -10,6 +10,8 @@
   <a href="https://cleanux.pages.dev/?r=github#download"><img src="assets/button-download.svg" height="52" alt="Download"></a>
   &nbsp;
   <a href="https://cleanux.pages.dev/?r=github#demo"><img src="assets/button-try.svg" height="52" alt="Try it in your browser"></a>
+  &nbsp;
+  <a href="https://cleanux.pages.dev/?r=github"><img src="assets/button-website.svg" height="52" alt="Website"></a>
 </p>
 
 <p align="center">
@@ -22,7 +24,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache 2.0"></a>
 </p>
 
-A free, open source and maintained alternative to [Stacer](https://github.com/oguzhaninan/Stacer), whose last release is from 2019, for Ubuntu, Debian, Fedora and Arch. No account, no ads, no paid version.
+A free, open source and maintained alternative to [Stacer](https://github.com/oguzhaninan/Stacer), whose last release is from 2019, for Ubuntu, Debian, Fedora and Arch. If you come from a Mac, it is also an alternative to CleanMyMac, which does not run on Linux. No account, no ads, no paid version.
 
 ## What it shows
 

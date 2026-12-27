@@ -69,6 +69,7 @@ describe('the first screen', () => {
 		const site = 'https://cleanux.pages.dev/?r=github';
 		expect(first).toContain(`<a href="${site}#download"><img src="assets/button-download.svg"`);
 		expect(first).toContain(`<a href="${site}#demo"><img src="assets/button-try.svg"`);
+		expect(first).toContain(`<a href="${site}"><img src="assets/button-website.svg"`);
 		expect(first).toContain(`<a href="${site}#demo"><img src="assets/loop.webp"`);
 		const install = readme.slice(readme.indexOf('## Install'));
 		expect(install.indexOf(`${site}#download`)).toBeLessThan(install.indexOf('releases/latest/download/'));
