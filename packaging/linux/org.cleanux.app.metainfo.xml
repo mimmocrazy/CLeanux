@@ -84,6 +84,13 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.1.5" date="2026-12-27" urgency="high">
+      <url type="details">https://github.com/mimmocrazy/CLeanux/releases/tag/v1.1.5</url>
+      <description>
+        <p>Disk usage no longer deletes a drive or a network folder connected inside your home folder, or a folder that holds one. Earlier versions showed it as empty and could delete what was on it.</p>
+        <p>Only what can be deleted has a box, and a folder is counted once together with what is inside it. The window can now be made as narrow as half a laptop screen.</p>
+      </description>
+    </release>
     <release version="1.1.4" date="2026-12-26">
       <url type="details">https://github.com/mimmocrazy/CLeanux/releases/tag/v1.1.4</url>
       <description>
