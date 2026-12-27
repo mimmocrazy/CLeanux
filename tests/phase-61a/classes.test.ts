@@ -24,7 +24,6 @@ const HOOKS: Record<string, string> = {
 	'src/lib/CleanupView.svelte: selected': 'says which row is ticked; the checkbox is what shows it',
 	'src/lib/DpkgView.svelte: selected': 'says which row is ticked; the checkbox is what shows it',
 	'src/lib/SnapRevisionsList.svelte: selected': 'says which row is ticked; the checkbox is what shows it',
-	'src/lib/HomeView.svelte: updates': 'names the updates line for the tests',
 	'src/lib/ProcessList.svelte: cpu': 'names the column for the tests',
 	'src/lib/ProcessList.svelte: memory': 'names the column for the tests',
 	'src/lib/SocketList.svelte: free-port': 'test hook for the row verb that opens FreePortDialog',

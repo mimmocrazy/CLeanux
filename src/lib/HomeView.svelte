@@ -1281,6 +1281,18 @@
 		color: var(--color-danger);
 	}
 
+	/* The whole line, its button included, stays one line. */
+	@container home (max-width: 38rem) {
+		.updates,
+		.managers {
+			column-gap: var(--space-4);
+		}
+
+		.updates .line-title {
+			flex-basis: auto;
+		}
+	}
+
 	@container home (max-width: 58rem) {
 		.instruments {
 			grid-template-columns: repeat(2, minmax(0, 1fr));

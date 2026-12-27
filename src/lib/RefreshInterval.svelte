@@ -50,4 +50,10 @@
 		color: var(--color-ink-faint);
 		white-space: nowrap;
 	}
+
+	@media (max-width: 52rem) {
+		.refresh-interval :global(.select) {
+			min-width: 4.5rem;
+		}
+	}
 </style>

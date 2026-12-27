@@ -657,6 +657,13 @@
 	@container cleaner (max-width: 44rem) {
 		li {
 			min-height: 3.5rem;
+			padding-block: var(--space-2);
+		}
+
+		.row-name,
+		.row-note {
+			white-space: normal;
+			overflow-wrap: anywhere;
 		}
 
 		.row-text {

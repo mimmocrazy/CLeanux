@@ -16,7 +16,7 @@
 				"title": "CLeanux",
 				"width": 1440,
 				"height": 900,
-				"minWidth": 800,
+				"minWidth": 640,
 				"minHeight": 560,
 				"resizable": true,
 				"decorations": false,

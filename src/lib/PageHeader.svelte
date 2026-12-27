@@ -166,6 +166,37 @@
 		padding-block: var(--space-3);
 	}
 
+	/* Phase 74: a small window needs the height for the list. The title and Refresh share the
+	   first line, and what the screen measured runs the whole width under them. */
+	@media (max-width: 52rem) {
+		.title-row {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: 0 var(--space-3);
+			padding-bottom: var(--space-4);
+		}
+
+		.titles {
+			display: contents;
+		}
+
+		h1 {
+			font-size: var(--text-3xl);
+		}
+
+		.subtitle {
+			grid-area: 2 / 1 / auto / -1;
+		}
+
+		.actions {
+			min-height: calc(var(--text-3xl) * var(--leading-tight));
+		}
+
+		.stage {
+			padding-block: 0 var(--space-3);
+		}
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.page-header {
 			transition: none;

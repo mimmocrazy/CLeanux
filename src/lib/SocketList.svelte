@@ -748,8 +748,63 @@
 			max-width: 100%;
 		}
 
+		.summary .port .line1 {
+			white-space: normal;
+		}
+
 		.kind + .service::before {
 			content: none;
+		}
+	}
+
+	/* Narrower, who can reach it goes under the program, and the program's name wraps. */
+	@container ports (max-width: 40rem) {
+		.headers,
+		.row {
+			grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+			gap: 0 var(--space-3);
+		}
+
+		.header:nth-child(3) {
+			display: none;
+		}
+
+		.row > .port,
+		.row > .actions {
+			grid-row: 1 / 3;
+		}
+
+		.row > .port {
+			grid-column: 1;
+		}
+
+		.row > .process {
+			grid-area: 1 / 2;
+		}
+
+		.row > .address {
+			grid-area: 2 / 2;
+			flex-direction: row;
+			align-items: baseline;
+			gap: var(--space-2);
+			font-size: var(--text-sm);
+		}
+
+		.row > .actions {
+			grid-column: 3;
+		}
+
+		.process .line1 {
+			flex-wrap: wrap;
+		}
+
+		.comm {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+
+		.port .service {
+			white-space: normal;
 		}
 	}
 </style>

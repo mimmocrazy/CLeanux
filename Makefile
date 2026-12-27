@@ -236,6 +236,10 @@ shots: node_modules ## Screenshot every screen of a fresh release build, both th
 	npm run tauri build -- --no-bundle
 	$(VISUAL_RUN) tests/phase-61/visual/tour.mjs
 
+.PHONY: narrow
+narrow: node_modules ## Walk every screen, tab and dialog at 640 to 1440 px; fails if a name or a title is cut
+	$(VISUAL_RUN) tests/phase-74/narrow/narrow.mjs
+
 ##@ The privileged helper
 # --- The privileged helper --------------------------------------------------------
 

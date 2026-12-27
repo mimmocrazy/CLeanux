@@ -150,10 +150,9 @@ fn the_floor_is_the_one_tauri_conf_enforces() {
         Some(u64::from(MIN_WINDOW_HEIGHT))
     );
 
-    // Phase 39A deliberately left the floor where it was. Container queries make the layout
-    // correct below 1000px, so the floor no longer exists to protect the layout — but lowering
-    // it is a separate decision, not a side effect of this one.
-    assert_eq!(MIN_WINDOW_WIDTH, 800);
+    // Phase 39A left the floor at 800. Phase 74 lowered it to half of a 1280 px screen, once every
+    // screen had been walked at that width (`make narrow`).
+    assert_eq!(MIN_WINDOW_WIDTH, 640);
     assert_eq!(MIN_WINDOW_HEIGHT, 560);
 }
 

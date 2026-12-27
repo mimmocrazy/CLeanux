@@ -215,6 +215,12 @@
 		}
 	}
 
+	@container stacks (max-width: 40rem) {
+		.headers {
+			grid-template-columns: var(--container-row-columns-tight);
+		}
+	}
+
 	.visually-hidden {
 		position: absolute;
 		width: 1px;

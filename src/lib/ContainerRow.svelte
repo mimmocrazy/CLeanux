@@ -462,4 +462,26 @@
 			display: none;
 		}
 	}
+
+	/* Narrower, since when goes under the state and the name wraps. */
+	@container stacks (max-width: 40rem) {
+		.row {
+			grid-template-columns: var(--container-row-columns-tight);
+		}
+
+		.name {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+
+		.state {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 2px;
+		}
+
+		.memory {
+			white-space: normal;
+		}
+	}
 </style>

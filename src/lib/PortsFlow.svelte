@@ -84,6 +84,7 @@
 		return { title: `${name}: ${portsOf(program.ports)}`, about: ways.join('; ') };
 	});
 	const outside = $derived(main.filter((port) => port.reach.kind !== 'here').length);
+	const ABOUT = 'Which program has them open, and who can connect. A firewall can still block it.';
 	const headline = $derived(
 		outside === 0
 			? `${main.length === 1 ? 'The only main port answers' : `All ${main.length} main ports answer`} this computer only`
@@ -147,7 +148,7 @@
 	}
 
 	const columns = () => {
-		const left = clamp(size.w * 0.17, 124, 190);
+		const left = clamp(size.w * 0.17, 134, 190);
 		const right = clamp(size.w * 0.17, 144, 200);
 		return { left, right: size.w - right };
 	};
@@ -399,8 +400,8 @@
 
 <div class="ports-flow">
 	<header>
-		<h2>{reading?.title ?? headline}</h2>
-		<p>{reading?.about ?? 'Which program has them open, and who can connect. A firewall can still block it.'}</p>
+		<h2 class="steady" class:reading data-rest={headline}><span>{reading?.title ?? headline}</span></h2>
+		<p class="steady" class:reading data-rest={ABOUT}><span>{reading?.about ?? ABOUT}</span></p>
 	</header>
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<div
@@ -435,18 +436,11 @@
 	}
 
 	p {
-		height: 1.5rem;
+		min-height: 1.5rem;
 		margin: var(--space-1) 0 0;
 		color: var(--color-ink-muted);
 		font-size: var(--text-base);
 		line-height: 1.5rem;
-	}
-
-	h2,
-	p {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.picture.pointing {

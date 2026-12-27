@@ -213,8 +213,11 @@ describe('the width this gives back at the 800px floor', () => {
 		// `ProcessList`'s summed column floor is well under that, so the table fits and the dead
 		// band the developer photographed does not occur at the floor at all. This asserts the
 		// floor is still declared — the number the arithmetic is anchored to.
+		//
+		// Phase 74 lowered the floor to 640, where the table folds its lesser columns instead;
+		// `make narrow` measures it there.
 		const config = JSON.parse(read('src-tauri/tauri.conf.json'));
-		expect(config.app.windows[0].minWidth).toBe(800);
+		expect(config.app.windows[0].minWidth).toBe(640);
 		expect(config.app.windows[0].minHeight).toBe(560);
 		expect(block(RAIL, '@media (max-width: 62rem)')).toMatch(/width:\s*var\(--rail-width-collapsed\)\s*;/);
 		expect(APP_CSS_RULES).toMatch(/--rail-width-collapsed:\s*3\.5rem\s*;/);

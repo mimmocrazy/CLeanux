@@ -504,6 +504,10 @@
 		}
 		return notes;
 	});
+
+	/** On a narrow window the last two columns are this line under the name (Phase 74). */
+	const under = (what: string, rate: number | null, partial = false) =>
+		rate === null ? what : `${what} · ${formatRate(rate)}${partial ? '*' : ''}`;
 </script>
 
 {#snippet reading(key: string, percent: number | null | undefined, figure: string, kind: 'cpu' | 'memory')}
@@ -566,7 +570,10 @@
 						<span class="disclose-space" aria-hidden="true"></span>
 					{/if}
 					<AppIcon src={group.icon_data_uri} name={group.name} colorKey={group.key} size={32} />
-					<span class="app-name">{group.name}</span>
+					<span class="who">
+						<span class="app-name">{group.name}</span>
+						<span class="under">{under(`${group.processes.length} ${group.processes.length === 1 ? 'process' : 'processes'}`, io.rate, io.partial)}</span>
+					</span>
 					<span class="origin">{formatOrigin(group.origin)}</span>
 				</span>
 			</td>
@@ -661,7 +668,10 @@
 			<td class="name-cell">
 				<span class="name">
 					<AppIcon src={group.icon_data_uri} name={group.name} colorKey={group.key} size={32} />
-					<span class="app-name">{process.label}</span>
+					<span class="who">
+						<span class="app-name">{process.label}</span>
+						<span class="under">{under(`PID ${process.pid}`, processIo(process.pid))}</span>
+					</span>
 					{#if process.label.toLowerCase() !== group.name.toLowerCase()}
 						<span class="origin">{group.name}</span>
 					{/if}
@@ -745,7 +755,7 @@
 							</button>
 						</th>
 					{/each}
-					<th class="num spec-label" title={ioCoverage}>Disk I/O<sup>1</sup></th>
+					<th class="num io-head spec-label" title={ioCoverage}>Disk I/O<sup>1</sup></th>
 					<th class="num spec-label">{grouped ? 'Processes' : 'PID'}</th>
 					<th class="actions"><span class="visually-hidden">Actions</span></th>
 				</tr>
@@ -970,6 +980,19 @@
 		color: var(--color-ink);
 	}
 
+	.who {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	.under {
+		display: none;
+		font-size: var(--text-xs);
+		font-variant-numeric: tabular-nums;
+		color: var(--color-ink-muted);
+	}
+
 	.app-name {
 		min-width: 0;
 		overflow: hidden;
@@ -1163,9 +1186,36 @@
 		}
 	}
 
-	@container running (max-width: 36rem) {
-		.io {
-			display: none;
+	/* The name is never what gives way: the last two columns go under it, and it wraps. */
+	@container running (max-width: 44rem) {
+		/* Not `display: none`: WebKit goes on counting a removed column in the table's least width,
+		   and the list then runs past a window made smaller. */
+		.io,
+		.io-head,
+		.num:nth-last-child(2) {
+			width: 1px;
+			padding: 0;
+			overflow: hidden;
+			visibility: hidden;
+		}
+
+		.under {
+			display: block;
+		}
+
+		.name-cell .app-name {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+
+		td.name-cell {
+			padding-block: var(--space-2);
+			line-height: 1.3;
+		}
+
+		.actions {
+			width: 6.5rem;
+			padding-left: 0;
 		}
 	}
 

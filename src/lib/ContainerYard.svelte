@@ -78,15 +78,16 @@
 		const cores = Math.max(0, ...running.map((container) => samples[container.id]?.online_cpus ?? 0));
 		return cores > 0 ? `${(yard.total / 100).toFixed(1)} of ${cores} cores` : `${formatContainerCpu(yard.total)} of one core`;
 	});
-	const heading = $derived.by(() => {
+	const resting = $derived.by(() => {
 		const count = `${running.length} ${running.length === 1 ? 'container' : 'containers'}`;
-		if (over) return over.value === null ? over.name : `${over.name}, ${say(over.value)}`;
 		if (level) return `${count} running`;
 		return metric === 'memory' ? `${count} using ${formatBytes(yard.total)} of memory` : `${count} using ${processor}`;
 	});
-	const caption = $derived(
-		over ? over.image : level ? 'Reading what each one uses…' : `Sized by the ${metric === 'memory' ? 'memory' : 'processor time'} each uses now, one colour per image.`
+	const heading = $derived(!over ? resting : over.value === null ? over.name : `${over.name}, ${say(over.value)}`);
+	const about = $derived(
+		level ? 'Reading what each one uses…' : `Sized by the ${metric === 'memory' ? 'memory' : 'processor time'} each uses now, one colour per image.`
 	);
+	const caption = $derived(over ? over.image : about);
 
 	const springsOf = (d: Drawn) => [d.x, d.y, d.w, d.h, d.here, d.hover];
 	const everything = () => [anyHover, ...[...drawn.values()].flatMap(springsOf)];
@@ -94,8 +95,9 @@
 	function arrange(jump: boolean) {
 		const { crates } = yard;
 		const sizes = crates.map((crate) => crate.size);
-		// New rows only for other containers or another question, never because a figure moved.
-		const now = `${metric}/${level}/${crates.map((crate) => crate.id).join()}`;
+		// New rows only for other containers, another question or another width, never because a
+		// figure moved: rows made for a wide window leave the smallest crate a nameless sliver.
+		const now = `${size.w}/${metric}/${level}/${crates.map((crate) => crate.id).join()}`;
 		rows = steadyRows(now === laid ? rows : null, sizes, size.w, size.h);
 		laid = now;
 		const rects = flow(rows, sizes, { x: 0, y: 0, ...size });
@@ -292,8 +294,8 @@
 <div class="yard">
 	<header class="head">
 		<div class="said">
-			<h2>{heading}</h2>
-			<p>{caption}</p>
+			<h2 class="steady" class:reading={over} data-rest={resting}><span>{heading}</span></h2>
+			<p class="steady" class:reading={over} data-rest={about}><span>{caption}</span></p>
 		</div>
 		<Segmented options={METRICS} value={metric} label="Measure" onChange={(next) => (metric = next)} />
 	</header>
@@ -342,18 +344,11 @@
 	}
 
 	p {
-		height: 1.5rem;
+		min-height: 1.5rem;
 		margin: var(--space-1) 0 0;
 		color: var(--color-ink-muted);
 		font-size: var(--text-base);
 		line-height: 1.5rem;
-	}
-
-	h2,
-	p {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.field {

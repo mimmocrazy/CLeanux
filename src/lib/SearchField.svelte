@@ -107,6 +107,10 @@
 		font-size: 0.8125rem;
 	}
 
+	input:placeholder-shown {
+		text-overflow: ellipsis;
+	}
+
 	input::placeholder {
 		color: var(--color-ink-faint);
 	}

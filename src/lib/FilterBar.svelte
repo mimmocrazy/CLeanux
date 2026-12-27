@@ -58,4 +58,18 @@
 		align-items: center;
 		gap: var(--space-4);
 	}
+
+	/* Phase 74: search gives way first, so it and its controls stay on one line. */
+	@media (max-width: 52rem) {
+		.filter-bar,
+		.controls {
+			gap: var(--space-3);
+		}
+
+		.search {
+			flex-basis: 9rem;
+			max-width: none;
+			min-width: 9rem;
+		}
+	}
 </style>

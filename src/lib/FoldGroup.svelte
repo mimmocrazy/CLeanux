@@ -92,7 +92,7 @@
 			{/if}
 		</h2>
 		{#if count !== undefined}<span class="fold-count">{count}</span>{/if}
-		{#if qualifier}<span class="fold-qualifier">{qualifier}</span>{/if}
+		{#if qualifier}<span class="fold-qualifier" title={qualifier}>{qualifier}</span>{/if}
 		<span class="fold-end">
 			{#if folded && !open}<span class="fold-note">{folded}</span>{/if}
 			{#if pick?.ticked && !pick.checked}<span class="fold-note">{pick.ticked} selected</span>{/if}
@@ -278,6 +278,24 @@
 		font-size: var(--text-xs);
 		color: var(--color-ink);
 		user-select: text;
+	}
+
+	/* The heading keeps its height, which what sticks under it counts on; the words after the
+	   title take two lines of it. */
+	@media (max-width: 52rem) {
+		.fold-qualifier {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			font-size: var(--text-xs);
+			line-height: 1.3;
+			white-space: normal;
+		}
+
+		.fold-total {
+			min-width: 0;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {

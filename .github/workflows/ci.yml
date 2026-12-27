@@ -391,6 +391,11 @@ jobs:
       - name: Run E2E suite
         run: dbus-run-session -- xvfb-run -a sh -c 'fluxbox >/dev/null 2>&1 & sleep 2; make test-e2e-prebuilt'
 
+      # The same browser, on the design gallery: every screen, tab and dialog from 640 to 1440 px.
+      # Fails if a name or a title is cut, or anything runs past the edge.
+      - name: Every screen at every width
+        run: make narrow
+
       - name: Upload E2E logs on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -233,7 +233,7 @@
 								<span class="name">
 									<AppIcon src={app.icon_data_uri} name={app.name} colorKey={app.id} size={24} />
 									<span class="app-name">{app.name}</span>
-									{#if app.identifier !== app.name}<span class="identifier">{app.identifier}</span>{/if}
+									{#if app.identifier !== app.name}<span class="identifier" title={app.identifier}>{app.identifier}</span>{/if}
 								</span>
 							</td>
 							<td class="source-cell"><span class="origin">{origin(app)}</span></td>
@@ -477,15 +477,36 @@
 
 	/* A narrow window keeps name, size and the verb; the version goes first, then the source. */
 	@container installed (max-width: 52rem) {
+		/* Not `display: none`: WebKit goes on counting a removed column in the table's least width,
+		   and the list then runs past a window made smaller. */
 		.version-cell {
-			display: none;
+			width: 1px;
+			padding: 0;
+			overflow: hidden;
+			visibility: hidden;
+		}
+
+		.app-name {
+			white-space: normal;
+			overflow-wrap: break-word;
 		}
 	}
 
 	@container installed (max-width: 38rem) {
-		.source-cell,
+		.source-cell {
+			width: 1px;
+			padding: 0;
+			overflow: hidden;
+			visibility: hidden;
+		}
+
 		.identifier {
 			display: none;
+		}
+
+		.app-name {
+			flex-shrink: 1;
+			max-width: none;
 		}
 	}
 

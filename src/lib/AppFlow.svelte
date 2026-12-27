@@ -554,7 +554,7 @@
 <div class="flow-block" bind:this={block}>
 	<header class="head">
 		<div class="said">
-			<h2>{said ?? headline}</h2>
+			<h2 class="steady" class:reading={said !== null} data-rest={headline}><span>{said ?? headline}</span></h2>
 			{#if mark}
 				<ul class="then" aria-hidden="true">
 					{#each mark.rows as row (row.key)}
@@ -634,9 +634,6 @@
 		letter-spacing: -0.02em;
 		line-height: var(--leading-tight);
 		font-variant-numeric: tabular-nums;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	/* One line of one height, whether it describes the picture or reads a moment of it. */

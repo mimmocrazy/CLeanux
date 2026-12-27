@@ -71,7 +71,7 @@
 								<AppIcon src={entry.icon_data_uri} name={entry.name} colorKey={entry.id} size={24} />
 								<span class="stack">
 									<span class="app-name">{entry.name}</span>
-									<code class="exec">{entry.exec || '(no Exec= line)'}</code>
+									<code class="exec" title={entry.exec || undefined}>{entry.exec || '(no Exec= line)'}</code>
 								</span>
 							</span>
 						</td>
@@ -290,8 +290,28 @@
 
 	/* A narrow window keeps the name, the command, the status and the verb; the source goes. */
 	@container startup (max-width: 44rem) {
+		/* Not `display: none`: WebKit goes on counting a removed column in the table's least width,
+		   and the list then runs past a window made smaller. */
 		.source-cell {
-			display: none;
+			width: 1px;
+			padding: 0;
+			overflow: hidden;
+			visibility: hidden;
+		}
+
+		.status-cell {
+			width: 8rem;
+		}
+
+		.status {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 2px;
+		}
+
+		.app-name {
+			white-space: normal;
+			overflow-wrap: anywhere;
 		}
 	}
 

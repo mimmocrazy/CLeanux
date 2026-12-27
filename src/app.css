@@ -271,6 +271,8 @@
 	/* Narrow: the ports go under the image, and the row's verbs are all in its menu. */
 	--container-row-columns-narrow:
 		1.25rem minmax(0, 1.3fr) minmax(0, 1fr) 3.5rem 5rem 2rem;
+	--container-row-columns-tight:
+		1.25rem minmax(0, 1fr) 5.5rem 3rem 4.5rem 2rem;
 
 	/* Legacy names: existing components keep working while they are rebuilt. */
 	--background: var(--color-canvas);
@@ -595,6 +597,30 @@ h1 {
 	list-style: none;
 	margin: 0;
 	padding: 0;
+}
+
+/* A heading that names what the pointer is on (Phase 74). At rest it wraps; the words that
+   replace it take one line in the same space, so the picture under it never moves. The resting
+   words hold that space unseen, from `data-rest`. */
+.steady {
+	display: grid;
+}
+
+.steady::before {
+	content: attr(data-rest);
+	visibility: hidden;
+}
+
+.steady::before,
+.steady > span {
+	grid-area: 1 / 1;
+	min-width: 0;
+}
+
+.steady.reading > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .dialog-group-head {

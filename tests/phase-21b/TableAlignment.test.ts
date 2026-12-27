@@ -220,12 +220,12 @@ function diskProps(children: DiskEntry[] = [diskEntry()]) {
 describe('a header and its values come from one column definition', () => {
 	/*
 	 * The expected counts are the deliberate exceptions, not slack in the rule. SocketList's
-	 * second is the narrow-window variant, which drops the owner column from both at once. ProcessList's second is the expanded process list, which is the same
-	 * grid minus the two leading columns its indent stands in for. DiskTree's second (Phase 64) is
+	 * second and third are the narrow-window variants, each set on both at once: the first drops the
+	 * owner column, the other (Phase 74) puts who can reach it under the program. DiskTree's second (Phase 64) is
 	 * not a row at all: it sets the picture beside the list when there is room for both.
 	 */
 	it.each([
-		['SocketList.svelte', '.headers,\n\t.row', 2],
+		['SocketList.svelte', '.headers,\n\t.row', 3],
 		['DiskTree.svelte', '.header-cols,\n\t.row', 2]
 	])('%s declares its tracks for the legend and the rows together', (name, selector, count) => {
 		expect(rule(name, selector)).toContain('grid-template-columns');

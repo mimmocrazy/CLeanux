@@ -90,6 +90,18 @@
 		margin-top: var(--space-5);
 	}
 
+	@media (max-width: 52rem) {
+		.cleaner-stage {
+			height: 5.5rem;
+			/* A ticked piece stands proud of the slab, and the headline is just above. */
+			margin-top: var(--space-3);
+		}
+
+		.back {
+			margin-top: calc(var(--space-5) + var(--space-4));
+		}
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.cleaner-stage {
 			transition: none;

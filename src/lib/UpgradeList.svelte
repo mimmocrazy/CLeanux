@@ -306,6 +306,11 @@
 			grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 9.5rem;
 		}
 
+		.name {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+
 		.with-installed .headers > .from {
 			display: none;
 		}
@@ -345,6 +350,68 @@
 		.rollout,
 		.origin.beside {
 			display: none;
+		}
+	}
+
+	/* Narrower, the versions are a line under the name, which has the row to itself. */
+	@container upgrades (max-width: 40rem) {
+		.upgrade-list .headers,
+		.upgrade-list .row {
+			grid-template-columns: fit-content(60%) minmax(0, 1fr) minmax(0, max-content);
+			column-gap: var(--space-2);
+		}
+
+		.with-installed.with-note .headers,
+		.with-installed.with-note .row {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 7.5rem;
+		}
+
+		.upgrade-list .headers > .first {
+			grid-column: 1 / 3;
+		}
+
+		.upgrade-list .headers > :not(.first):not(:last-child),
+		.upgrade-list:not(.with-note) .headers > :not(.first) {
+			display: none;
+		}
+
+		.upgrade-list .row {
+			min-height: var(--row-height-tall);
+			align-content: center;
+			align-items: start;
+			padding-block: var(--space-2);
+		}
+
+		.upgrade-list .row > .pick {
+			grid-area: 1 / 1 / 2 / 3;
+		}
+
+		.upgrade-list .row > .to {
+			align-self: start;
+			grid-area: 2 / 1;
+		}
+
+		.upgrade-list .row > .from {
+			grid-area: 2 / 2;
+		}
+
+		.upgrade-list.selectable .row > .to {
+			padding-left: var(--indent);
+		}
+
+		.upgrade-list .row > .note {
+			align-self: center;
+			grid-area: 1 / 3 / 3 / 4;
+		}
+
+		.upgrade-list:not(.with-installed) .row > .to {
+			grid-column: 1 / 3;
+		}
+
+		.upgrade-list .row > .to,
+		.upgrade-list .row > .from {
+			white-space: normal;
+			overflow-wrap: anywhere;
 		}
 	}
 </style>

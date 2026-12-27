@@ -149,7 +149,8 @@ describe('the three tables keep a documented narrow-window decision', () => {
 		// Phase 67: a 1280-pixel screen leaves the table 60rem, and "CLeanux" read "CLea…" there.
 		expect(block(style, '@container running (max-width: 68rem)')).toMatch(/\.origin\s*\{\s*display:\s*none/);
 		expect(block(style, '@container running (max-width: 52rem)')).toMatch(/\.meter\s*\{\s*display:\s*none/);
-		expect(block(style, '@container running (max-width: 36rem)')).toMatch(/\.io\s*\{\s*display:\s*none/);
+		// Phase 74: Disk I/O and Processes go under the name, folded and not removed (tests/phase-74).
+		expect(block(style, '@container running (max-width: 44rem)')).toMatch(/\.io,[^{]*\{\s*width:\s*1px/);
 		expect(block(style, '.list')).toMatch(/table-layout:\s*fixed/);
 	});
 

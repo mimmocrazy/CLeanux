@@ -94,7 +94,9 @@
 	const anySelected = new Spring(0, 0.34);
 	const rect = { x: new Spring(0, 0.56, 0.94), y: new Spring(0, 0.56, 0.94), w: new Spring(0, 0.56, 0.94), h: new Spring(0, 0.56, 0.94) };
 	const bandHover = new Map<string, Spring>();
-	const everything = () => [zoom, anySelected, ...Object.values(rect), ...bandHover.values(), ...[...motion.values()].flatMap((m) => [m.size, m.lift, m.hover])];
+	/** How much of each cell's name is there. */
+	const named = new Map<string, Spring>();
+	const everything = () => [zoom, anySelected, ...Object.values(rect), ...bandHover.values(), ...named.values(), ...[...motion.values()].flatMap((m) => [m.size, m.lift, m.hover])];
 
 	function motionOf(id: string): Motion {
 		let m = motion.get(id);
@@ -171,14 +173,24 @@
 		ctx!.roundRect(c.x, c.y, c.w, c.h, [c.left, c.right, c.right, c.left]);
 	}
 
-	/** Name and size at the foot of a cell, there only when the cell has room for all of it. */
+	/**
+	 * Name and size at the foot of a cell, there only when the cell has room for all of both. They
+	 * fade in time, not with the width: a cell can come to rest at any width, and words left half
+	 * faded read as a fault.
+	 */
 	function label(c: SlabCell, name: string, bytes: number, ink: Rgb, strength = 1) {
 		if (!ctx || strength <= 0.01) return;
 		ctx.font = `550 14px ${font}`;
-		const width = ctx.measureText(name).width;
-		const room = smooth(c.w, width + 24, width + 34) * smooth(c.h, 50, 64) * strength;
+		const nameWidth = ctx.measureText(name).width;
+		ctx.font = `430 13px ${font}`;
+		const width = Math.max(nameWidth, ctx.measureText(formatBytes(bytes)).width);
+		const fits = c.w >= width + 27 && c.h >= 57 ? 1 : 0;
+		let shown = named.get(c.id);
+		if (!shown) named.set(c.id, (shown = new Spring(fits, 0.24)));
+		const room = shown.go(fits).x * strength;
 		if (room <= 0.01) return;
 		const foot = c.y + c.h - 16;
+		ctx.font = `550 14px ${font}`;
 		ctx.fillStyle = css(ink, room);
 		ctx.fillText(name, c.x + 14, foot - 19);
 		ctx.font = `430 13px ${font}`;
@@ -187,7 +199,7 @@
 	}
 
 	function tick(c: SlabCell, ink: Rgb, strength: number) {
-		const a = strength * smooth(c.w, 30, 44);
+		const a = strength * smooth(c.w, 38, 40);
 		if (!ctx || a <= 0.01) return;
 		const x = c.x + c.w - 26;
 		const y = c.y + 14;

@@ -123,7 +123,7 @@ fn sane_big_files_min_size_bytes(value: u64) -> u64 {
 /// because a stored size the window manager would refuse is not a size worth restoring — and
 /// because the two are the same promise made in two places, which is exactly the kind of pair
 /// a test should pin.
-pub const MIN_WINDOW_WIDTH: u32 = 800;
+pub const MIN_WINDOW_WIDTH: u32 = 640;
 pub const MIN_WINDOW_HEIGHT: u32 = 560;
 
 /// Not a display size — a sanity ceiling. Nothing physical is 20 000 logical pixels across, so

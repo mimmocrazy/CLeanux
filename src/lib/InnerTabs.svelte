@@ -79,6 +79,30 @@
 		button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 	});
 
+	/** Which ends of the strip have tabs out of sight: they fade there, so the cut reads as "more". */
+	let stripEl = $state<HTMLDivElement | null>(null);
+	let more = $state({ before: false, after: false });
+
+	function measureStrip() {
+		if (!stripEl) return;
+		const { scrollLeft, clientWidth, scrollWidth } = stripEl;
+		more = { before: scrollLeft > 1, after: scrollLeft + clientWidth < scrollWidth - 1 };
+	}
+
+	$effect(() => {
+		void shown;
+		if (!stripEl) return;
+		measureStrip();
+		if (typeof ResizeObserver === 'undefined') return;
+		// A window made smaller must not leave the tab you are on out of sight.
+		const observer = new ResizeObserver(() => {
+			buttons[activeIndex]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+			measureStrip();
+		});
+		observer.observe(stripEl);
+		return () => observer.disconnect();
+	});
+
 	/** Opening moves focus to the first entry, so the keyboard lands where the choices are. */
 	$effect(() => {
 		if (menuOpen) listEl?.querySelector('button')?.focus();
@@ -105,7 +129,7 @@
 <svelte:window onpointerdown={onWindowPointerDown} />
 
 <div class="tabs">
-	<div class="tablist" role="tablist">
+	<div class="tablist" class:before={more.before} class:after={more.after} role="tablist" bind:this={stripEl} onscroll={measureStrip}>
 		{#each shown as tab, index (tab.id)}
 			<button
 				bind:this={buttons[index]}
@@ -187,6 +211,27 @@
 		display: none;
 	}
 
+	.tablist.before,
+	.tablist.after {
+		--fade-before: 0px;
+		--fade-after: 0px;
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			black var(--fade-before),
+			black calc(100% - var(--fade-after)),
+			transparent
+		);
+	}
+
+	.tablist.before {
+		--fade-before: 2.5rem;
+	}
+
+	.tablist.after {
+		--fade-after: 2.5rem;
+	}
+
 	/* Centred on the tab labels' line, clear of the hairline the active bar sits on. */
 	.end {
 		display: flex;
@@ -196,6 +241,8 @@
 	}
 
 	.tab {
+		/* Gone to, it stands clear of the strip's fade, with the next one showing past it. */
+		scroll-margin-inline: 3.5rem;
 		display: inline-flex;
 		align-items: baseline;
 		gap: var(--space-2);

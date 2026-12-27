@@ -150,7 +150,7 @@
 									<span class="row-detail">
 										<span>{pkg.architecture}</span>
 										{#if pkg.version}<code class="version">{pkg.version}</code>{/if}
-										{#if pkg.summary}<span class="summary">{pkg.summary}</span>{/if}
+										{#if pkg.summary}<span class="summary" title={pkg.summary}>{pkg.summary}</span>{/if}
 									</span>
 								</span>
 							</label>
@@ -464,7 +464,20 @@
 
 	@container dpkg (max-width: 36rem) {
 		.row {
-			grid-template-columns: minmax(0, 1fr) 6rem 8rem;
+			grid-template-columns: minmax(0, 1fr) auto 5.5rem;
+		}
+
+		.row-name,
+		.row-size,
+		.row-detail > .summary {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+
+		.row-detail {
+			flex-wrap: wrap;
+			column-gap: var(--space-2);
+			row-gap: 0;
 		}
 
 		.size-bar {

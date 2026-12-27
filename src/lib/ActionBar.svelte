@@ -36,7 +36,7 @@
 		<p class="summary" aria-live="polite">
 			{#if size}
 				<span class="size" data-figure>{size}</span>
-				{#if total}<span>of {total}</span>{/if}
+				{#if total}<span class="total">of {total}</span>{/if}
 			{/if}
 			<span class="count" class:alone={!size}>{summary}</span>
 		</p>
@@ -100,6 +100,32 @@
 		min-height: var(--control-lg);
 		padding-inline: var(--space-4);
 		font-size: var(--text-base);
+	}
+
+	/* On half a screen the verb comes first: what the whole list holds is on the page above. */
+	@media (max-width: 44rem) {
+		.action-bar {
+			gap: var(--space-3);
+			padding-left: var(--space-4);
+		}
+
+		.summary {
+			flex-wrap: wrap;
+			min-width: 0;
+			white-space: normal;
+		}
+
+		.total {
+			display: none;
+		}
+
+		.verbs {
+			flex: none;
+		}
+
+		.verbs :global(.btn) {
+			padding-inline: var(--space-3);
+		}
 	}
 
 	@keyframes arrive {

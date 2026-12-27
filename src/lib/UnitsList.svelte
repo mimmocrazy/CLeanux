@@ -115,7 +115,7 @@
 							<td class="name-cell">
 								<span class="stack">
 									<span class="unit-name">{unit.description || unit.id}</span>
-									{#if unit.description}<span class="id">{unit.id}</span>{/if}
+									{#if unit.description}<span class="id" title={unit.id}>{unit.id}</span>{/if}
 								</span>
 							</td>
 							<td class="status-cell">
@@ -376,6 +376,37 @@
 
 		.qualifier:not(.running) {
 			display: none;
+		}
+
+		.unit-name {
+			white-space: normal;
+			overflow-wrap: anywhere;
+		}
+	}
+
+	/* Narrower, the state goes under the pill and the bar gives its room to the name, which wraps. */
+	@container startup (max-width: 40rem) {
+		.status-cell {
+			width: 6.5rem;
+		}
+
+		.status {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: 2px;
+		}
+
+		.took {
+			display: none;
+		}
+
+		.num {
+			width: 6rem;
+		}
+
+		.actions {
+			width: 6.5rem;
+			padding-left: 0;
 		}
 	}
 

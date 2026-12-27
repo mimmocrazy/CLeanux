@@ -43,8 +43,8 @@
 		{#each keyed(filesystems, (fs) => fs.mount_point) as { key, item: fs } (key)}
 			<li class="row">
 				<div class="mount-cell">
-					<span class="mount">{fs.mount_point}</span>
-					<span class="detail">{fs.source} · {fs.fs_type}</span>
+					<span class="mount" title={fs.mount_point}>{fs.mount_point}</span>
+					<span class="detail" title="{fs.source} · {fs.fs_type}">{fs.source} · {fs.fs_type}</span>
 				</div>
 
 				{#if fs.capacity}
