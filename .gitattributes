@@ -1,0 +1,2 @@
+# GitHub's language bar shows what CLeanux is made of, not what checks it.
+tests/** linguist-detectable=false
