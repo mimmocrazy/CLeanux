@@ -55,7 +55,7 @@ const SHARES = [[0, 1], [3], [4, 5], [2, 6]]
 	.map((share) => share.filter((screen) => SCREENS === null || SCREENS.includes(screen)))
 	.filter((share) => share.length > 0);
 const children = [
-	spawn(join(ROOT, 'node_modules/.bin/vite'), ['--config', 'vite.gallery.config.ts'], { cwd: ROOT, stdio: 'ignore' }),
+	spawn(join(ROOT, 'node_modules/.bin/vite'), ['--config', 'vite.gallery.config.ts', '--host', '127.0.0.1'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] }),
 	...SHARES.map((_, i) => spawn('WebKitWebDriver', [`--port=${DRIVER_PORT + i}`], { stdio: 'ignore' }))
 ];
 const stop = () => children.forEach((child) => child.kill());
