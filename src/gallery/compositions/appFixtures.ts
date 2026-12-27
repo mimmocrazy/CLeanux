@@ -99,6 +99,8 @@ function entry([name, size]: Node, path: string): DiskEntry {
 		hard_linked: false,
 		excluded_from_total: false,
 		child_count: file ? 0 : typeof size === 'number' ? 6 : size.length,
+		// As `lock_on` in `disk.rs` answers: only what is inside the home folder can go.
+		locked: path.startsWith(`${HOME}/`) ? null : 'outside_home',
 	};
 }
 

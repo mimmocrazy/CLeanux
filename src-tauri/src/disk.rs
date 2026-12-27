@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use cleanux_disk::mounts::Filesystem;
+use cleanux_disk::mounts::{parse_mounts, Filesystem};
 use cleanux_disk::{
     classify_disk_medium, DiskEntry, EntryKind, Scan, ScanControl, ScanOptions, ScanSummary,
 };
@@ -59,6 +59,23 @@ pub struct EntryView {
     pub excluded_from_total: bool,
     /// Whether opening this entry would show anything.
     pub child_count: usize,
+    /// Why this entry cannot be deleted from here; `None` when it can. Set on a level's children,
+    /// which are the only entries the UI offers a checkbox for.
+    pub locked: Option<Locked>,
+}
+
+/// Why an entry can be looked at and not deleted.
+///
+/// The UI draws no checkbox on such a row, and [`validate_targets`] refuses it by the same
+/// function ([`lock_on`]), so what can be ticked and what will be deleted are one answer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Locked {
+    /// Not inside the home folder, or the home folder itself. Deleting it would need root.
+    OutsideHome,
+    /// Another filesystem (a drive, a network folder), or a folder holding one. The scan did not
+    /// measure it, so the size shown would not be what goes.
+    OtherFilesystem,
 }
 
 impl EntryView {
@@ -74,6 +91,7 @@ impl EntryView {
             hard_linked: entry.hard_linked,
             excluded_from_total: entry.excluded_from_total,
             child_count: entry.children.len(),
+            locked: None,
         }
     }
 }
@@ -353,9 +371,40 @@ fn level_limit(requested: Option<usize>) -> usize {
         .clamp(1, DISK_LEVEL_MAX)
 }
 
-/// The first `limit` children as views, and the rest summed.
-fn split_children(children: &[DiskEntry], limit: usize) -> (Vec<EntryView>, HiddenChildren) {
-    let shown = children.iter().take(limit).map(EntryView::of).collect();
+/// Why `target`, the canonical form of the scanned `path`, may not be deleted.
+fn lock_on(scan: &Scan, path: &Path, target: &Path, canonical_home: &Path) -> Option<Locked> {
+    if !target.starts_with(canonical_home) || target == canonical_home {
+        return Some(Locked::OutsideHome);
+    }
+    let holds_mount = |mount: &PathBuf| mount.starts_with(path);
+    if scan.summary.crossed_mounts_skipped.iter().any(holds_mount) {
+        return Some(Locked::OtherFilesystem);
+    }
+    None
+}
+
+/// The first `limit` children of `parent` as views, each with its lock, and the rest summed.
+fn split_children(
+    scan: &Scan,
+    parent: &DiskEntry,
+    limit: usize,
+    canonical_home: Option<&Path>,
+) -> (Vec<EntryView>, HiddenChildren) {
+    let children = &parent.children;
+    // Resolved once for the whole level: its children are names inside it, never followed.
+    let place = parent.path.canonicalize().ok().zip(canonical_home);
+    let lock = |child: &DiskEntry| match (&place, child.path.file_name()) {
+        (Some((folder, home)), Some(name)) => lock_on(scan, &child.path, &folder.join(name), home),
+        _ => Some(Locked::OutsideHome),
+    };
+    let shown = children
+        .iter()
+        .take(limit)
+        .map(|child| EntryView {
+            locked: lock(child),
+            ..EntryView::of(child)
+        })
+        .collect();
     let hidden = children
         .iter()
         .skip(limit)
@@ -372,12 +421,23 @@ fn split_children(children: &[DiskEntry], limit: usize) -> (Vec<EntryView>, Hidd
 
 /// Builds the response for one level of a scan, defaulting to the root.
 fn level_response(scan: &Scan, path: Option<&Path>, limit: usize) -> Result<ScanResponse, String> {
+    let canonical_home = home_directory().canonicalize().ok();
+    level_response_for(scan, path, limit, canonical_home.as_deref())
+}
+
+/// The body of [`level_response`], with the home directory as a parameter.
+fn level_response_for(
+    scan: &Scan,
+    path: Option<&Path>,
+    limit: usize,
+    canonical_home: Option<&Path>,
+) -> Result<ScanResponse, String> {
     let target = path.unwrap_or(scan.tree.path.as_path());
     let trail = trail_to(&scan.tree, target)
         .ok_or_else(|| format!("{} is not part of the last scan", target.display()))?;
 
     let entry = *trail.last().expect("the trail ends at the entry itself");
-    let (children, hidden) = split_children(&entry.children, limit);
+    let (children, hidden) = split_children(scan, entry, limit, canonical_home);
 
     Ok(ScanResponse {
         summary: scan.summary.clone(),
@@ -417,7 +477,7 @@ fn trail_to<'a>(tree: &'a DiskEntry, target: &Path) -> Option<Vec<&'a DiskEntry>
 
 /// Deletes entries the last scan measured, confined to that scan's root **and** to `$HOME`.
 ///
-/// Four refusals, all of them deliberate:
+/// Five refusals, all of them deliberate:
 ///
 /// - nothing is deleted from a **cancelled** scan, because a partial tree may not show the item
 ///   that would have explained the size the user is acting on;
@@ -425,7 +485,10 @@ fn trail_to<'a>(tree: &'a DiskEntry, target: &Path) -> Option<Vec<&'a DiskEntry>
 ///   the user never saw;
 /// - nothing is deleted outside `$HOME`, because outside it deletion needs root and this phase
 ///   adds no privileged action;
+/// - nothing is deleted that is, or holds, another filesystem: the scan did not measure what is
+///   on it, and emptying a mounted drive is not what "delete this folder" was shown to do;
 /// - nothing is deleted that resolves outside the scanned root, via [`confined_target`].
+///
 /// Async because it removes files and directories: the one thing on this tab that is guaranteed
 /// to take as long as the disk takes.
 #[tauri::command]
@@ -452,6 +515,7 @@ pub async fn delete_disk_items(
         // on any outcome — a scan that already went through here describes a filesystem that
         // may now be wrong, so a fresh scan is required either way.
         let (targets, refused) = state.take_validated_targets(&paths, &canonical_home)?;
+        let (targets, refused) = refuse_mounts(targets, refused, &mount_points(MOUNTS_PATH));
 
         remove_targets(targets, refused)
     })
@@ -512,7 +576,7 @@ fn validate_targets(
             continue;
         };
 
-        if !target.starts_with(canonical_home) || target == canonical_home {
+        if lock_on(scan, path, &target, canonical_home).is_some() {
             refused += 1;
             continue;
         }
@@ -520,7 +584,53 @@ fn validate_targets(
         targets.push((target, entry.disk_bytes));
     }
 
-    Ok((targets, refused))
+    Ok((without_nested(targets), refused))
+}
+
+/// Drops what goes with a folder already on the list: it would be counted, and its bytes added,
+/// a second time.
+fn without_nested(targets: Vec<(PathBuf, u64)>) -> Vec<(PathBuf, u64)> {
+    let mut kept: Vec<(PathBuf, u64)> = Vec::with_capacity(targets.len());
+    let mut sorted = targets;
+    // Path order puts a folder right before everything inside it.
+    sorted.sort_by(|a, b| a.0.cmp(&b.0));
+    for target in sorted {
+        let inside = kept
+            .last()
+            .is_some_and(|(top, _)| target.0.starts_with(top));
+        if !inside {
+            kept.push(target);
+        }
+    }
+    kept
+}
+
+/// Every mount point in the table right now; empty when it cannot be read, which leaves the
+/// scan's own list ([`lock_on`]) as the guard.
+fn mount_points(mounts_path: &str) -> Vec<PathBuf> {
+    // Lossy, so one oddly named mount does not hide all the others.
+    std::fs::read(mounts_path)
+        .map(|bytes| parse_mounts(&String::from_utf8_lossy(&bytes)))
+        .unwrap_or_default()
+        .into_iter()
+        .map(|mount| mount.mount_point)
+        .collect()
+}
+
+/// Refuses targets that hold a mount now. The scan's list misses two kinds: a drive mounted
+/// since, and a bind mount, which shares the device number the scan tells filesystems apart by.
+fn refuse_mounts(
+    targets: Vec<(PathBuf, u64)>,
+    refused: usize,
+    mounts: &[PathBuf],
+) -> (Vec<(PathBuf, u64)>, usize) {
+    let before = targets.len();
+    let kept: Vec<_> = targets
+        .into_iter()
+        .filter(|(target, _)| !mounts.iter().any(|mount| mount.starts_with(target)))
+        .collect();
+    let held = before - kept.len();
+    (kept, refused + held)
 }
 
 /// Removes every validated target from disk. The slow part of a delete — the loop that
@@ -552,8 +662,8 @@ fn remove_targets(targets: Vec<(PathBuf, u64)>, mut refused: usize) -> Result<St
 
 fn refusal_message(refused: usize) -> String {
     if refused > 0 {
-        "nothing was deleted: every item was outside your home directory, outside the scanned \
-         folder, or no longer there"
+        "nothing was deleted: every item was outside your home directory, on another drive, \
+         outside the scanned folder, or no longer there"
             .to_string()
     } else {
         "nothing was deleted".to_string()
@@ -567,6 +677,10 @@ mod disk_boundaries;
 #[cfg(test)]
 #[path = "../../tests/phase-18a/disk_cache.rs"]
 mod disk_cache;
+
+#[cfg(test)]
+#[path = "../../tests/phase-74b/disk_locks.rs"]
+mod disk_locks;
 
 #[cfg(test)]
 #[path = "../../tests/phase-61d1/disk_level_limit.rs"]

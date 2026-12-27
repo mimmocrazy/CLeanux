@@ -318,11 +318,12 @@ describe('DiskTree — master Select All', () => {
 		await screen.findByText('videos');
 
 		// Three rows now visible: big, videos, notes.txt.
+		// Since Phase 74B "videos" is ticked with the folder it is in, not counted beside it.
 		await fireEvent.click(masterCheckbox());
-		expect(screen.getByText(/3 items/)).toBeInTheDocument();
+		expect(screen.getByText(/2 items/)).toBeInTheDocument();
+		expect(screen.getByRole('checkbox', { name: 'Select videos' })).toBeChecked();
 
-		// Collapsing "big" drops "videos" from the selection and from the row count the master
-		// tracks — the same rule that already governs a single row's tick (Phase 21C).
+		// Collapsing "big" takes "videos" out of the rows the master tracks — the same rule that already governs a single row's tick (Phase 21C).
 		await fireEvent.click(screen.getByRole('button', { name: 'Collapse big' }));
 		expect(screen.getByText(/2 items/)).toBeInTheDocument();
 		expect(masterCheckbox().checked).toBe(true);

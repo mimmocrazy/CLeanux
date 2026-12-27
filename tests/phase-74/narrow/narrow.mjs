@@ -141,6 +141,26 @@ async function dialogs(browser, label) {
 	}
 }
 
+/** Disk usage opens on the whole disk, where nothing can be ticked: its boxes are further in. */
+async function homeFolder(browser, label) {
+	await browser.setWindowSize(WIDTHS[0], 760);
+	for (const folder of ['home', 'sam']) {
+		await browser.execute((wanted) => [...document.querySelectorAll('.name.openable')].find((b) => b.innerText.trim() === wanted)?.click(), folder);
+		await pause(900);
+	}
+	const boxes = await browser.execute(() => {
+		document.querySelector('.entries .twist')?.click();
+		const found = document.querySelectorAll('.entries input[type="checkbox"]');
+		found[0]?.click();
+		return found.length;
+	});
+	if (boxes === 0) problems.push(`${label} home: no box in the home folder`);
+	await pause(700);
+	seen.views += 1;
+	await measure(browser, `${label} home`);
+	await dialogs(browser, `${label} home`);
+}
+
 async function walk(share, port) {
 	await portOpens(port);
 	const browser = await startSession(port, {
@@ -182,6 +202,7 @@ async function walk(share, port) {
 					await browser.setWindowSize(WIDTHS[0], 760);
 				}
 				await dialogs(browser, label);
+				if (name === 'Disk usage') await homeFolder(browser, label);
 			}
 		}
 	} finally {

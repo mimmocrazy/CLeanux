@@ -874,7 +874,12 @@ export interface DiskEntry {
 	/** Its bytes were not added to the total: a second hard link, or another filesystem. */
 	excluded_from_total: boolean;
 	child_count: number;
+	/** Why it cannot be deleted from here (`Locked` in `disk.rs`); nothing when it can. */
+	locked?: DiskLock | null;
 }
+
+/** Outside the home folder, or another drive (a folder holding one included). */
+export type DiskLock = 'outside_home' | 'other_filesystem';
 
 /** One level of the tree, with the trail back to the root for the breadcrumb. */
 export interface DiskLevel {

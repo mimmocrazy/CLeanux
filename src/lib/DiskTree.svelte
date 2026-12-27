@@ -7,6 +7,7 @@
 	import Badge from './Badge.svelte';
 	import Checkbox from './Checkbox.svelte';
 	import DiskMosaic from './DiskMosaic.svelte';
+	import { canPick, coveredBy, pickAll, togglePick } from './diskPick';
 	import { keyed } from './keyed';
 	import { KeyedSelection } from './selectionSet.svelte';
 	import { isOpenable, tonesOf, within, type MosaicTone } from './viz/mosaicModel';
@@ -206,28 +207,34 @@
 
 	// Derived from the *visible* rows, not from the selection set: the delete dialog must never
 	// be handed a path the user cannot point at on screen.
-	const selectedEntries = $derived(
-		rows.filter((row) => selected.has(row.entry.path)).map((row) => row.entry)
-	);
+	const entries = $derived(rows.map((row) => row.entry));
+	const selectedEntries = $derived(entries.filter((entry) => selected.has(entry.path)));
+	/** Rows inside a ticked folder: ticked with it, and not on the list a second time. */
+	const covered = $derived(coveredBy(entries, selected));
+	const pickable = $derived(entries.filter(canPick));
+	const chosen = $derived(pickable.filter((e) => selected.has(e.path) || covered.has(e.path)).length);
+	const allChosen = $derived(pickable.length > 0 && chosen === pickable.length);
 	const selectedBytes = $derived(
 		selectedEntries.reduce((sum, entry) => sum + entry.disk_bytes, 0)
 	);
 
+	function setPicked(picked: Set<string>) {
+		selection.sets = { ...selection.sets, all: picked };
+	}
+
+	/** From a row's checkbox or from its tile, so what cannot go is refused here for both. */
 	function toggle(path: string) {
-		selection.toggle('all', path);
+		if (pickable.some((entry) => entry.path === path)) setPicked(togglePick(selected, path));
 	}
 
 	/**
-	 * Selects every currently-visible row, or clears the selection if all of them already are.
-	 * `rows` is the flattened, on-screen tree — collapsed branches are not in it, so this never
+	 * Selects every visible row that can be deleted, or clears the selection if all of them
+	 * already are. `rows` is the flattened, on-screen tree — collapsed branches are not in it, so this never
 	 * selects a path the user cannot currently see (the same rule `collapse()` already enforces
 	 * when a branch closes).
 	 */
 	function toggleAll() {
-		selection.toggleAll(
-			'all',
-			rows.map((row) => row.entry)
-		);
+		setPicked(allChosen ? new Set() : pickAll(entries));
 	}
 
 	async function toggleExpand(entry: DiskEntry) {
@@ -278,7 +285,7 @@
 			[...selected].filter((candidate) => candidate === path || !within(candidate, path))
 		);
 		if (nextSelected.size !== selected.size) {
-			selection.sets = { ...selection.sets, all: nextSelected };
+			setPicked(nextSelected);
 		}
 	}
 
@@ -290,6 +297,15 @@
 		if (entry.excluded_from_total) return 'counted elsewhere';
 		if (entry.hard_linked) return 'hard link';
 		return null;
+	}
+
+	/** Why a row has no box, or a box that does not move. */
+	function pickNote(entry: DiskEntry): string | undefined {
+		if (entry.locked === 'outside_home') return 'Outside your home folder: it can be looked at, not deleted';
+		if (entry.locked === 'other_filesystem') {
+			return entry.kind === 'mount_point' ? 'Another drive: it can be looked at, not deleted' : 'Holds another drive, so it cannot be deleted whole';
+		}
+		return covered.has(entry.path) ? 'Goes with the folder it is in' : undefined;
 	}
 
 	function requestDelete() {
@@ -355,20 +371,18 @@
 		<div class="list">
 		<div class="headers">
 			<div class="header-cols">
-				<label
-					class="pick"
-					title={rows.length > 0 && selected.size === rows.length ? 'Deselect all' : 'Select all'}
-				>
-					<Checkbox
-						disabled={rows.length === 0}
-						checked={rows.length > 0 && selected.size === rows.length}
-						indeterminate={selected.size > 0 && selected.size < rows.length}
-						ariaLabel={rows.length > 0 && selected.size === rows.length
-							? 'Deselect all'
-							: 'Select all'}
-						onCheckedChange={toggleAll}
-					/>
-				</label>
+				{#if pickable.length > 0}
+					<label class="pick" title={allChosen ? 'Deselect all' : 'Select all'}>
+						<Checkbox
+							checked={allChosen}
+							indeterminate={chosen > 0 && !allChosen}
+							ariaLabel={allChosen ? 'Deselect all' : 'Select all'}
+							onCheckedChange={toggleAll}
+						/>
+					</label>
+				{:else}
+					<span></span>
+				{/if}
 				<span class="header">Name</span>
 				<!-- "Its", not "this": once a branch is expanded, a nested row's bar is measured
 				     against the folder it is in, which is no longer the folder you are looking at. -->
@@ -415,12 +429,16 @@
 					onpointerenter={() => (hot = row.entry.path)}
 					onpointerleave={() => (hot = null)}
 				>
-					<span class="pick">
-						<Checkbox
-							checked={selected.has(row.entry.path)}
-							ariaLabel="Select {row.entry.name}"
-							onCheckedChange={() => toggle(row.entry.path)}
-						/>
+					<!-- No box on what cannot be deleted from here; the pointer says why. -->
+					<span class="pick" title={pickNote(row.entry)}>
+						{#if canPick(row.entry)}
+							<Checkbox
+								checked={selected.has(row.entry.path) || covered.has(row.entry.path)}
+								disabled={covered.has(row.entry.path)}
+								ariaLabel="Select {row.entry.name}"
+								onCheckedChange={() => toggle(row.entry.path)}
+							/>
+						{/if}
 					</span>
 
 					<!--
