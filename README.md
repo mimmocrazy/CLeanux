@@ -7,39 +7,57 @@
 <p align="center"><strong>CLeanux shows what fills your Linux computer, and removes only what you choose.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/mimmocrazy/CLeanux/releases/latest"><img src="https://img.shields.io/github/v/release/mimmocrazy/CLeanux" alt="Latest release"></a>
+  <a href="https://cleanux.pages.dev/?r=github#download"><img src="assets/button-download.svg" height="52" alt="Download"></a>
+  &nbsp;
+  <a href="https://cleanux.pages.dev/?r=github#demo"><img src="assets/button-try.svg" height="52" alt="Try it in your browser"></a>
+</p>
+
+<p align="center">
+  <a href="https://cleanux.pages.dev/?r=github#demo"><img src="assets/loop.webp" width="1200" alt="Disk usage opens folder by folder down to the largest videos. Then Cleaner selects 13 items, shows the list with its total of 6.3 GB, and deletes them only after a confirmation."></a>
+</p>
+
+<p align="center">
+  <a href="https://cleanux.pages.dev/?r=github#download"><img src="https://img.shields.io/github/v/release/mimmocrazy/CLeanux" alt="Latest release"></a>
   <a href="https://github.com/mimmocrazy/CLeanux/actions/workflows/ci.yml"><img src="https://github.com/mimmocrazy/CLeanux/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue.svg" alt="License: Apache 2.0"></a>
 </p>
 
-<p align="center">
-  <img src="assets/loop.webp" width="1200" alt="Disk usage opens folder by folder down to the largest videos. Then Cleaner selects 13 items, shows the list with its total of 6.3 GB, and deletes them only after a confirmation.">
-</p>
-
-<p align="center">
-  <a href="#install"><strong>Install</strong></a> •
-  <a href="https://cleanux.pages.dev/?r=github#demo">Try it in your browser</a> •
-  <a href="#what-it-shows">What it shows</a> •
-  <a href="#how-it-deletes">How it deletes</a> •
-  <a href="https://cleanux.pages.dev/?r=github">Website</a>
-</p>
-
 A free, open source and maintained alternative to [Stacer](https://github.com/oguzhaninan/Stacer), whose last release is from 2019, for Ubuntu, Debian, Fedora and Arch. No account, no ads, no paid version.
+
+## What it shows
+
+One window, seven sections. Every large coloured shape is something on your computer, drawn to scale from a measured figure.
+
+- **Home:** what fills the disk, what can be freed, pending updates, and live CPU, memory, disk and network.
+- **Applications:** running processes grouped by application, installed applications by size, login apps, and services.
+- **Disk usage:** where the space went, folder by folder, including what could not be measured.
+- **Cleaner:** caches, Trash, package downloads, settings left by removed packages, old Snap revisions, unused Flatpak runtimes, large files, and forgotten build folders such as `node_modules`, `target` and `.venv`.
+- **Updates:** APT, DNF, Pacman, Snap and Flatpak in one place, with the reason when a package is held back or still rolling out.
+- **Ports:** which programs are listening, and which of them can be reached from outside this computer.
+- **Docker:** containers by memory or CPU, live logs, stacks, and the space that images and volumes can give back.
+
+**[See it on the website](https://cleanux.pages.dev/?r=github)**, with the trailer and a demo to click through. The demo and the animation above use sample data.
 
 ## Install
 
-| Your system | Download | Then |
-|---|---|---|
-| **Ubuntu, Debian** and derivatives | [CLeanux_amd64.deb](https://github.com/mimmocrazy/CLeanux/releases/latest/download/CLeanux_amd64.deb) | `sudo apt install ./CLeanux_amd64.deb` |
-| **Fedora** | [CLeanux_x86_64.rpm](https://github.com/mimmocrazy/CLeanux/releases/latest/download/CLeanux_x86_64.rpm) | `sudo dnf install ./CLeanux_x86_64.rpm` |
-| **Arch and others** | [CLeanux_amd64.AppImage](https://github.com/mimmocrazy/CLeanux/releases/latest/download/CLeanux_amd64.AppImage) | `chmod +x CLeanux_amd64.AppImage`, then open it |
+**[Download it from the website](https://cleanux.pages.dev/?r=github#download)**, then open the `.deb` or `.rpm` with your software store, or run the command in the folder of the download:
 
-Run the command in the folder of the download, or open the `.deb` or `.rpm` with your software store.
+| Your system | Command |
+|---|---|
+| **Ubuntu, Debian** and derivatives | `sudo apt install ./CLeanux_amd64.deb` |
+| **Fedora** | `sudo dnf install ./CLeanux_x86_64.rpm` |
+| **Arch and others** | `chmod +x CLeanux_amd64.AppImage`, then open it |
 
 - **Needs** an x86-64 computer with glibc 2.39 or newer: Ubuntu 24.04, Debian 13, Fedora 40 and later.
 - **Updates:** the DEB and the RPM add CLeanux's signed repository, so new versions arrive with the system's. Removing CLeanux removes the repository too.
 - **AppImage:** on its own it can look at everything. Cleaning system files and installing updates also need the administrator helper, which the installer below adds.
-- **Checksums** of every file: [SHA256SUMS](https://github.com/mimmocrazy/CLeanux/releases/latest/download/SHA256SUMS).
+
+<details>
+<summary>Direct links and checksums</summary>
+
+[DEB](https://github.com/mimmocrazy/CLeanux/releases/latest/download/CLeanux_amd64.deb), [RPM](https://github.com/mimmocrazy/CLeanux/releases/latest/download/CLeanux_x86_64.rpm), [AppImage](https://github.com/mimmocrazy/CLeanux/releases/latest/download/CLeanux_amd64.AppImage), and the [SHA256SUMS](https://github.com/mimmocrazy/CLeanux/releases/latest/download/SHA256SUMS) of every file.
+
+</details>
 
 <details>
 <summary>Add the APT repository by hand</summary>
@@ -102,50 +120,6 @@ On Arch and other systems, run the first command again to update.
 
 </details>
 
-## What it shows
-
-One window, seven sections. Every large coloured shape is something on your computer, drawn to scale from a measured figure. **Home** puts together what fills the disk, what can be freed, pending updates, and live CPU, memory, disk and network.
-
-### Disk usage
-
-Where the space went, folder by folder, including what could not be measured.
-
-<img src="assets/screenshots/disk-light.webp" alt="Disk usage: a mosaic of folders, each tile as large as its size">
-
-### Cleaner
-
-Caches, Trash, package downloads, settings left by removed packages, old Snap revisions, unused Flatpak runtimes, large files, and forgotten build folders such as `node_modules`, `target` and `.venv`.
-
-<img src="assets/screenshots/cleaner-light.webp" alt="Cleaner: every item with its path, its size and what happens after it is deleted">
-
-### Applications
-
-Running processes grouped by application, installed applications by size, login apps, and services.
-
-<img src="assets/screenshots/running-light.webp" alt="Running applications: memory over the last two minutes, one band per application">
-
-### Updates
-
-APT, DNF, Pacman, Snap and Flatpak in one place, with the reason when a package is held back or still rolling out.
-
-<img src="assets/screenshots/updates-light.webp" alt="Updates: ready to install, being rolled out, and held back">
-
-### Ports
-
-Which programs are listening, and which of them can be reached from outside this computer.
-
-<img src="assets/screenshots/ports-light.webp" alt="Ports: which program holds each port, and whether it can be reached from outside">
-
-### Docker
-
-Containers by memory or CPU, live logs, stacks, and the space that images and volumes can give back.
-
-<img src="assets/screenshots/docker-light.webp" alt="Docker: containers sized by the memory they use">
-
-<sub>The animation, the demo and the screenshots use sample data. The whole trailer, 50 seconds:</sub>
-
-https://github.com/user-attachments/assets/12902aa2-b3f8-45e9-a3ec-a48eb452b59d
-
 ## How it deletes
 
 - **You see the list first.** Every item with its path and its size, then a confirmation with the total. Nothing is cleaned on a schedule or in the background.
@@ -189,7 +163,7 @@ The interface is Svelte and TypeScript, in a [Tauri](https://tauri.app) window. 
 CLeanux is published only here:
 
 - Website: https://cleanux.pages.dev
-- Source and downloads: https://github.com/mimmocrazy/CLeanux
+- Source and release files: https://github.com/mimmocrazy/CLeanux
 - Signed package repository, for `apt` and `dnf` only: `https://mimmocrazy.github.io/cleanux-apt`
 
 Any other site offering a CLeanux download is not ours. The `cleanux` program on crates.io is a different project with the same name.

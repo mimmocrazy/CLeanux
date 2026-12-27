@@ -64,8 +64,18 @@ describe('the first screen', () => {
 		expect(loop.readUInt16LE(at + 12)).toBe(0);
 	});
 
-	it('comes before the install, and the files before the script', () => {
-		const order = ['assets/loop.webp', '## Install', 'CLeanux_amd64.deb', 'cleanux.sources <<', 'install.sh | bash', '## What it shows'];
+	it('sends people to the website to download and to look', () => {
+		const first = readme.slice(0, readme.indexOf('## '));
+		const site = 'https://cleanux.pages.dev/?r=github';
+		expect(first).toContain(`<a href="${site}#download"><img src="assets/button-download.svg"`);
+		expect(first).toContain(`<a href="${site}#demo"><img src="assets/button-try.svg"`);
+		expect(first).toContain(`<a href="${site}#demo"><img src="assets/loop.webp"`);
+		const install = readme.slice(readme.indexOf('## Install'));
+		expect(install.indexOf(`${site}#download`)).toBeLessThan(install.indexOf('releases/latest/download/'));
+	});
+
+	it('shows the program before the install, and the files before the script', () => {
+		const order = ['assets/loop.webp', '## What it shows', '## Install', 'CLeanux_amd64.deb', 'cleanux.sources <<', 'install.sh | bash', '## How it deletes'];
 		const at = order.map((piece) => readme.indexOf(piece));
 		expect(at).not.toContain(-1);
 		expect(at).toEqual([...at].sort((a, b) => a - b));
