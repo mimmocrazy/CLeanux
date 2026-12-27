@@ -35,6 +35,6 @@ describe('AptUpdatesCard: the index refresh is worded apart from the header Refr
 	it('wires "Refresh index…" to refreshIndex, disabled while anything runs', () => {
 		const view = read('UpdatesView.svelte');
 		expect(view).toMatch(/const off = busy \|\| previewing \|\| loading;/);
-		expect(view).toMatch(/action: \{ label: 'Refresh index…', disabled: off, run: refreshIndex \}/);
+		expect(view).toMatch(/action: \{ label: t\('Refresh index…'\), disabled: off, run: refreshIndex \}/);
 	});
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import type {
 		CleanupCategory,
 		CleanupItem,
@@ -163,39 +164,39 @@
 	const selected = $derived(selection.sets);
 
 	const LARGE_FILE_FOLDER_TITLES: Record<LargeFileFolder, string> = {
-		download: 'Downloads',
-		documents: 'Documents',
-		music: 'Music',
-		pictures: 'Pictures',
-		videos: 'Videos',
-		desktop: 'Desktop'
+		download: t('Downloads'),
+		documents: t('Documents'),
+		music: t('Music'),
+		pictures: t('Pictures'),
+		videos: t('Videos'),
+		desktop: t('Desktop')
 	};
 
 	const cacheGroups = $derived<Group[]>(
 		report === null
 			? []
 			: [
-					{ key: 'cache', category: 'cache', title: 'Application cache', items: report.cache },
-					{ key: 'trash', category: 'trash', title: 'Trash', items: report.trash },
+					{ key: 'cache', category: 'cache', title: t('Application cache'), items: report.cache },
+					{ key: 'trash', category: 'trash', title: t('Trash'), items: report.trash },
 					{
 						key: 'apt_archives',
 						category: 'apt_archives',
-						title: 'Downloaded package files (apt)',
-						qualifier: 'requires authentication',
+						title: t('Downloaded package files (apt)'),
+						qualifier: t('requires authentication'),
 						items: report.apt_archives
 					},
 					{
 						key: 'dnf_cache',
 						category: 'dnf_cache',
-						title: 'Downloaded package files (dnf)',
-						qualifier: 'requires authentication',
+						title: t('Downloaded package files (dnf)'),
+						qualifier: t('requires authentication'),
 						items: report.dnf_cache ?? []
 					},
 					{
 						key: 'pacman_cache',
 						category: 'pacman_cache',
-						title: 'Downloaded package files (pacman)',
-						qualifier: 'may be needed for downgrades · requires authentication',
+						title: t('Downloaded package files (pacman)'),
+						qualifier: t('may be needed for downgrades · requires authentication'),
 						items: report.pacman_cache ?? []
 					}
 				]
@@ -219,14 +220,14 @@
 						key: 'snap',
 						category: 'leftover_app_data',
 						title: 'Snap',
-						qualifier: 'app data, not cache',
+						qualifier: t('app data, not cache'),
 						items: leftoversReport.snap
 					},
 					{
 						key: 'flatpak',
 						category: 'leftover_app_data',
 						title: 'Flatpak',
-						qualifier: 'app data, not cache',
+						qualifier: t('app data, not cache'),
 						items: leftoversReport.flatpak
 					}
 				]
@@ -239,8 +240,8 @@
 					{
 						key: 'bigfiles',
 						category: 'large_files',
-						title: 'Largest first',
-						qualifier: 'your own files',
+						title: t('Largest first'),
+						qualifier: t('your own files'),
 						items: largeFilesReport
 					}
 				]
@@ -340,14 +341,14 @@
 	}
 
 	function secondary(group: Group, item: Item): { text?: string; path?: string } {
-		if ('original_path' in item && item.original_path) return { text: `from ${item.original_path}` };
+		if ('original_path' in item && item.original_path) return { text: t('from {path}', { path: item.original_path }) };
 		if ('scope' in item) {
-			return { text: item.scope === 'global' ? 'Global cache' : 'Project directory', path: item.path };
+			return { text: item.scope === 'global' ? t('Global cache') : t('Project directory'), path: item.path };
 		}
 		if ('folder' in item) {
 			const age = formatRelativeAge(item.modified_unix);
 			return {
-				text: `${LARGE_FILE_FOLDER_TITLES[item.folder]} · ${item.modified_unix === null ? age : `Last modified ${age}`}`
+				text: `${LARGE_FILE_FOLDER_TITLES[item.folder]} · ${item.modified_unix === null ? age : t('Last modified {age}', { age })}`
 			};
 		}
 		if (group.key === 'trash') return {};
@@ -373,10 +374,10 @@
 					loading,
 					error,
 					retry: onScan,
-					progress: { label: 'Scanning cleanable items', caption: 'Reading cache, Trash and package archives…' },
+					progress: { label: t('Scanning cleanable items'), caption: t('Reading cache, Trash and package archives…') },
 					unscanned:
-						'A scan only looks: it lists what each category holds, sized, and removes nothing.',
-					note: 'What the scan measured, in 1024-based units (1 GB = 1,073,741,824 bytes). Cache and Trash are yours to delete; the package managers’ archives belong to the system, so deleting them asks you to authenticate.'
+						t('A scan only looks: it lists what each category holds, sized, and removes nothing.'),
+					note: t('What the scan measured, in 1024-based units (1 GB = 1,073,741,824 bytes). Cache and Trash are yours to delete; the package managers’ archives belong to the system, so deleting them asks you to authenticate.')
 				}
 			: section === 'dev'
 				? {
@@ -386,12 +387,12 @@
 						error: devCacheError,
 						retry: onScanDevCaches,
 						progress: {
-							label: 'Scanning developer environments',
-							caption: 'Walking your home directory for build and cache folders…'
+							label: t('Scanning developer environments'),
+							caption: t('Walking your home directory for build and cache folders…')
 						},
 						unscanned:
-							'A scan walks your home directory for node_modules, target/, .venv and each ecosystem’s global cache, and only sizes what it finds.',
-						note: 'Build output and dependency folders under your home, plus each ecosystem’s global cache. Deleting one is safe but not free: the next build or install downloads or compiles it again.'
+							t('A scan walks your home directory for node_modules, target/, .venv and each ecosystem’s global cache, and only sizes what it finds.'),
+						note: t('Build output and dependency folders under your home, plus each ecosystem’s global cache. Deleting one is safe but not free: the next build or install downloads or compiles it again.')
 					}
 				: section === 'leftovers'
 					? {
@@ -401,12 +402,12 @@
 							error: leftoversError,
 							retry: onScanLeftovers,
 							progress: {
-								label: 'Scanning for leftover app data',
-								caption: 'Checking ~/snap and ~/.var/app against what is currently installed…'
+								label: t('Scanning for leftover app data'),
+								caption: t('Checking ~/snap and ~/.var/app against what is currently installed…')
 							},
 							unscanned:
-								'A scan lists every folder under ~/snap and ~/.var/app whose name no installed Snap or Flatpak claims.',
-							note: 'Folders under ~/snap and ~/.var/app that no installed Snap or Flatpak claims. This is app data — settings, saved files, sign-ins — not cache: reinstalling the app will not bring it back.'
+								t('A scan lists every folder under ~/snap and ~/.var/app whose name no installed Snap or Flatpak claims.'),
+							note: t('Folders under ~/snap and ~/.var/app that no installed Snap or Flatpak claims. This is app data — settings, saved files, sign-ins — not cache: reinstalling the app will not bring it back.')
 						}
 					: {
 							groups: largeFileGroups,
@@ -415,12 +416,12 @@
 							error: largeFilesError,
 							retry: onScanLargeFiles,
 							progress: {
-								label: 'Scanning for large files',
-								caption: 'Walking Downloads, Documents, Music, Pictures, Videos and Desktop…'
+								label: t('Scanning for large files'),
+								caption: t('Walking Downloads, Documents, Music, Pictures, Videos and Desktop…')
 							},
 							unscanned:
-								'A scan lists every file at or above the threshold in six of your folders, sized and dated, with nothing touched.',
-							note: `Files of at least ${formatBytes(minSizeBytes)} in Downloads, Documents, Music, Pictures, Videos and Desktop. These are your own files: nothing here was checked against what is installed.`
+								t('A scan lists every file at or above the threshold in six of your folders, sized and dated, with nothing touched.'),
+							note: t('Files of at least {size} in Downloads, Documents, Music, Pictures, Videos and Desktop. These are your own files: nothing here was checked against what is installed.', { size: formatBytes(minSizeBytes) })
 						}
 	);
 
@@ -461,12 +462,12 @@
 
 <div class="cleaner">
 	{#if !view.scanned && view.error}
-		<StatusCallout tone="error" title="The scan failed" message={view.error} onRetry={view.retry} />
+		<StatusCallout tone="error" title={t('The scan failed')} message={view.error} onRetry={view.retry} />
 	{:else if !view.scanned && view.loading}
 		<ProgressBar label={view.progress.label} caption={view.progress.caption} />
 		<Skeleton rows={6} />
 	{:else if !view.scanned}
-		<EmptyState compact title="Nothing scanned yet" description={view.unscanned} />
+		<EmptyState compact title={t('Nothing scanned yet')} description={view.unscanned} />
 	{:else}
 		{#each shown as group, i (group.key)}
 			{@const ids = selected[group.key]}
@@ -482,7 +483,9 @@
 						checked: ticked === group.items.length,
 						some: ticked > 0,
 						ticked,
-						label: `${ticked === group.items.length ? 'Deselect' : 'Select'} all ${group.title}`,
+						label: ticked === group.items.length
+							? t('Deselect all {group}', { group: group.title })
+							: t('Select all {group}', { group: group.title }),
 						onChange: () => toggleGroup(group)
 					}}
 				>
@@ -518,9 +521,9 @@
 		{#if empty.length > 0}
 			<p class="nothing">
 				{#if section === 'bigfiles'}
-					Nothing found at or above {formatBytes(minSizeBytes)}.
+					{t('Nothing found at or above {size}.', { size: formatBytes(minSizeBytes) })}
 				{:else}
-					Nothing to clean in {empty.map((group) => group.title).join(', ')}.
+					{t('Nothing to clean in {groups}.', { groups: empty.map((group) => group.title).join(', ') })}
 				{/if}
 			</p>
 		{/if}
@@ -533,8 +536,8 @@
 		size={formatBytes(picked.bytes)}
 		total={formatBytes(allBytes)}
 	>
-		<button type="button" class="btn btn-sm btn-ghost" onclick={clearAll}>Clear selection</button>
-		<button type="button" class="btn btn-sm btn-primary" onclick={requestDelete}>Delete…</button>
+		<button type="button" class="btn btn-sm btn-ghost" onclick={clearAll}>{t('Clear selection')}</button>
+		<button type="button" class="btn btn-sm btn-primary" onclick={requestDelete}>{t('Delete…')}</button>
 	</ActionBar>
 </div>
 

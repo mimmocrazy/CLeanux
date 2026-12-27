@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
+	import { plural } from './sentence';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import type { Snippet } from 'svelte';
 	import type { DiskEntry, DiskHidden, DiskLevel } from './types';
@@ -189,7 +191,7 @@
 	}
 
 	function countLabel(count: number): string {
-		return `${count.toLocaleString('en-US')} smaller ${count === 1 ? 'item' : 'items'}`;
+		return tn(count, '{n} smaller item', '{n} smaller items');
 	}
 
 	/**
@@ -292,20 +294,20 @@
 	/** The one-word reason a row's size is not what it looks like. */
 	function badge(entry: DiskEntry): string | null {
 		if (entry.unreadable) return 'unreadable';
-		if (entry.kind === 'mount_point') return 'another filesystem';
+		if (entry.kind === 'mount_point') return t('another filesystem');
 		if (entry.kind === 'symlink') return 'link';
-		if (entry.excluded_from_total) return 'counted elsewhere';
-		if (entry.hard_linked) return 'hard link';
+		if (entry.excluded_from_total) return t('counted elsewhere');
+		if (entry.hard_linked) return t('hard link');
 		return null;
 	}
 
 	/** Why a row has no box, or a box that does not move. */
 	function pickNote(entry: DiskEntry): string | undefined {
-		if (entry.locked === 'outside_home') return 'Outside your home folder: it can be looked at, not deleted';
+		if (entry.locked === 'outside_home') return t('Outside your home folder: it can be looked at, not deleted');
 		if (entry.locked === 'other_filesystem') {
-			return entry.kind === 'mount_point' ? 'Another drive: it can be looked at, not deleted' : 'Holds another drive, so it cannot be deleted whole';
+			return entry.kind === 'mount_point' ? t('Another drive: it can be looked at, not deleted') : t('Holds another drive, so it cannot be deleted whole');
 		}
-		return covered.has(entry.path) ? 'Goes with the folder it is in' : undefined;
+		return covered.has(entry.path) ? t('Goes with the folder it is in') : undefined;
 	}
 
 	function requestDelete() {
@@ -324,7 +326,7 @@
 	     `aria-current`, not a button to the page you are on. -->
 	<div class="tree-header">
 		{@render lead?.()}
-		<nav class="path" aria-label="Location">
+		<nav class="path" aria-label={t('Location')}>
 			{#each keyed(level.breadcrumb, (crumb) => crumb.path) as { key, item: crumb }, index (key)}
 				{#if index > 0}
 					<span class="separator" aria-hidden="true"><ChevronRight size={13} strokeWidth={1.5} /></span>
@@ -340,7 +342,7 @@
 		<div class="here-total">
 			<span class="total">{formatBytes(level.entry.disk_bytes)}</span>
 			<span class="items">
-				{level.entry.entry_count === 1 ? '1 item' : `${level.entry.entry_count.toLocaleString('en-US')} items`}
+				{plural(level.entry.entry_count, 'item', 'items')}
 			</span>
 		</div>
 	</div>
@@ -348,8 +350,8 @@
 	{#if rootListing.children.length === 0}
 		<p class="empty">
 			{level.entry.unreadable
-				? 'This folder could not be read, so what it holds is unknown.'
-				: 'Nothing in this folder.'}
+				? t('This folder could not be read, so what it holds is unknown.')
+				: t('Nothing in this folder.')}
 		</p>
 	{:else}
 		<div class="split">
@@ -372,22 +374,22 @@
 		<div class="headers">
 			<div class="header-cols">
 				{#if pickable.length > 0}
-					<label class="pick" title={allChosen ? 'Deselect all' : 'Select all'}>
+					<label class="pick" title={allChosen ? t('Deselect all') : t('Select all')}>
 						<Checkbox
 							checked={allChosen}
 							indeterminate={chosen > 0 && !allChosen}
-							ariaLabel={allChosen ? 'Deselect all' : 'Select all'}
+							ariaLabel={allChosen ? t('Deselect all') : t('Select all')}
 							onCheckedChange={toggleAll}
 						/>
 					</label>
 				{:else}
 					<span></span>
 				{/if}
-				<span class="header">Name</span>
+				<span class="header">{t('Name')}</span>
 				<!-- "Its", not "this": once a branch is expanded, a nested row's bar is measured
 				     against the folder it is in, which is no longer the folder you are looking at. -->
-				<span class="header">Share</span>
-				<span class="header numeric">Size</span>
+				<span class="header">{t('Share')}</span>
+				<span class="header numeric">{t('Size')}</span>
 			</div>
 		</div>
 
@@ -409,12 +411,12 @@
 									disabled={moreBusy !== null}
 									onclick={() => showMore(row)}
 								>
-									Show {Math.min(PAGE, row.hidden.count).toLocaleString('en-US')} more
+									{t('Show {n} more', { n: Math.min(PAGE, row.hidden.count) })}
 								</button>
 							{/if}
 						</span>
 						<span class="share-cell" aria-hidden="true"></span>
-						<span class="size more-size" title="{formatBytes(row.hidden.apparent_bytes)} apparent size">
+						<span class="size more-size" title={t('{size} apparent size', { size: formatBytes(row.hidden.apparent_bytes) })}>
 							{formatBytes(row.hidden.disk_bytes)}
 						</span>
 					</li>
@@ -435,7 +437,7 @@
 							<Checkbox
 								checked={selected.has(row.entry.path) || covered.has(row.entry.path)}
 								disabled={covered.has(row.entry.path)}
-								ariaLabel="Select {row.entry.name}"
+								ariaLabel={t('Select {name}', { name: row.entry.name })}
 								onCheckedChange={() => toggle(row.entry.path)}
 							/>
 						{/if}
@@ -463,8 +465,8 @@
 								aria-expanded={expanded.has(row.entry.path)}
 								aria-busy={loading.has(row.entry.path)}
 								aria-label="{expanded.has(row.entry.path)
-									? 'Collapse'
-									: 'Expand'} {row.entry.name}"
+									? t('Collapse')
+									: t('Expand')} {row.entry.name}"
 								onclick={() => toggleExpand(row.entry)}
 							>
 								<ChevronRight size={14} strokeWidth={1.75} />
@@ -491,9 +493,9 @@
 						{#if isRebuildable(row.entry)}
 							<span
 								class="hint"
-								title="Its tool recreates it (npm install, cargo build, pip…). Deleting frees the space; the next build downloads or compiles it again."
+								title={t('Its tool recreates it (npm install, cargo build, pip…). Deleting frees the space; the next build downloads or compiles it again.')}
 							>
-								rebuildable
+								{t('rebuildable')}
 							</span>
 						{/if}
 					</span>
@@ -510,7 +512,7 @@
 							aria-valuenow={Math.round(row.share)}
 							aria-valuemin="0"
 							aria-valuemax="100"
-							aria-label="{row.entry.name} is {formatShare(row.share)} of its folder"
+							aria-label={t('{name} is {share} of its folder', { name: row.entry.name, share: formatShare(row.share) })}
 						>
 							<div
 								class="fill"
@@ -521,7 +523,7 @@
 						<span class="percent" aria-hidden="true">{formatShare(row.share)}</span>
 					</span>
 
-					<span class="size" title="{formatBytes(row.entry.apparent_bytes)} apparent size">
+					<span class="size" title={t('{size} apparent size', { size: formatBytes(row.entry.apparent_bytes) })}>
 						{formatBytes(row.entry.disk_bytes)}
 					</span>
 				</li>
@@ -536,11 +538,11 @@
 	{#if rootListing.children.length > 0}
 		<ActionBar count={selectedEntries.length} size={formatBytes(selectedBytes)}>
 			{#if !complete}
-				<span class="partial">Partial scan — run it again before deleting.</span>
+				<span class="partial">{t('Partial scan — run it again before deleting.')}</span>
 			{/if}
 			<!-- A quiet verb: the red, and the list of what goes, are DiskDeleteConfirmDialog's. -->
 			<button type="button" class="btn" disabled={!complete} onclick={requestDelete}>
-				Delete selected…
+				{t('Delete selected…')}
 			</button>
 		</ActionBar>
 	{/if}

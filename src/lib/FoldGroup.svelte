@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tn } from './i18n/index.svelte';
 	import { tick, type Snippet } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -95,7 +96,7 @@
 		{#if qualifier}<span class="fold-qualifier" title={qualifier}>{qualifier}</span>{/if}
 		<span class="fold-end">
 			{#if folded && !open}<span class="fold-note">{folded}</span>{/if}
-			{#if pick?.ticked && !pick.checked}<span class="fold-note">{pick.ticked} selected</span>{/if}
+			{#if pick?.ticked && !pick.checked}<span class="fold-note">{tn(pick.ticked, '{n} selected|one', '{n} selected')}</span>{/if}
 			{#if action}<span class="fold-action">{@render action()}</span>{/if}
 			{#if total}<span class="fold-total">{total}</span>{/if}
 		</span>
@@ -238,6 +239,11 @@
 		gap: var(--space-4);
 		min-width: 0;
 		margin-left: auto;
+	}
+
+	/* A verb and a size cannot shrink: the words beside the title give way instead. */
+	.fold-end:has(.fold-action):not(:has(.fold-note)) {
+		flex: none;
 	}
 
 	.fold-action {

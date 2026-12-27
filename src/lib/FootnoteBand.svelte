@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	/**
 	 * Phase 61B — the notes at the foot of a page.
 	 *
@@ -25,7 +26,7 @@
 </script>
 
 {#if notes.length > 0}
-	<aside aria-label="Notes">
+	<aside aria-label={t('Notes')}>
 		<ol class:marked>
 			{#each notes as note (note.text)}
 				<li>

@@ -27,14 +27,17 @@ function rule(selector: string): string {
 
 /* Phase 61D.1: the rail foot gained one control that is not a section, the appearance switch;
    "rows" are the section buttons, and the test below pins that nothing else joined them. */
-const rows = () => screen.getAllByRole('button').filter((button) => button.classList.contains('rail-item'));
+const rows = () =>
+	screen.getAllByRole('button').filter((button) => button.classList.contains('rail-item') && !button.closest('.rail-foot'));
 
 describe('seven flat rows', () => {
 	it('draws one button per section, in the order sections.ts lists them, and nothing else', () => {
 		render(NavRail, { tab: 'home', onSelect: vi.fn() });
 		expect(rows().map((row) => row.getAttribute('aria-label'))).toEqual(SECTIONS.map((s) => s.label));
-		const others = screen.getAllByRole('button').filter((button) => !button.classList.contains('rail-item'));
+		// Phase 75: Settings stands apart from the seven, at the foot, beside the theme.
+		const others = screen.getAllByRole('button').filter((button) => !rows().includes(button));
 		expect(others.map((button) => button.getAttribute('aria-label'))).toEqual([
+			'Settings',
 			expect.stringMatching(/^Appearance: /),
 		]);
 	});
@@ -104,10 +107,10 @@ describe('the logo and the name (Phase 64)', () => {
 		expect(brand.querySelector('.brand-mark')).toHaveAttribute('aria-hidden', 'true');
 	});
 
-	it('leave the foot to the appearance switch, with no line above it', () => {
+	it('leave the foot to Settings and the appearance switch, with no line above it', () => {
 		const { container } = render(NavRail, { tab: 'home', onSelect: vi.fn() });
 		const foot = container.querySelector('.rail-foot') as HTMLElement;
-		expect([...foot.children].map((child) => child.classList[0])).toEqual(['appearance']);
+		expect([...foot.children].map((child) => child.classList[0])).toEqual(['rail-item', 'appearance']);
 		expect(STYLE.match(/\.rail-foot\s*\{([^}]*)\}/)?.[1]).not.toMatch(/border/);
 	});
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
 	import type { Container } from './types';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
 
@@ -21,27 +22,24 @@
 	const published = $derived(container.ports.filter((port) => port.host_port !== null).length);
 </script>
 
-<ConfirmDialogShell title="Delete {container.name}?" {onCancel}>
+<ConfirmDialogShell title={t('Delete {name}?', { name: container.name })} {onCancel}>
 	<p class="dialog-warning">
-		Its writable layer — everything the container itself wrote, not to a mounted volume — is
-		deleted with it. This cannot be undone.
+		{t('Its writable layer — everything the container itself wrote, not to a mounted volume — is deleted with it. This cannot be undone.')}
 	</p>
 	<p class="dialog-note">
-		Image: <span class="dialog-mono">{container.image}</span>
+		{t('Image:')} <span class="dialog-mono">{container.image}</span>
 	</p>
 	{#if published > 0}
 		<p class="dialog-note">
-			{published === 1 ? 'The port it published frees up' : `The ${published} ports it published free up`}
-			once it is gone.
+			{tn(published, 'The port it published frees up once it is gone.', 'The {n} ports it published free up once it is gone.')}
 		</p>
 	{/if}
 	<p class="dialog-note">
-		A volume this container wrote to is not touched — volumes are removed separately, from the
-		cleanup tab, once nothing refers to them any more.
+		{t('A volume this container wrote to is not touched — volumes are removed separately, from the cleanup tab, once nothing refers to them any more.')}
 	</p>
 
 	{#snippet actions()}
-		<button type="button" class="btn btn-secondary" onclick={onCancel}>Cancel</button>
-		<button type="button" class="btn btn-destructive" onclick={onConfirm}>Delete</button>
+		<button type="button" class="btn btn-secondary" onclick={onCancel}>{t('Cancel')}</button>
+		<button type="button" class="btn btn-destructive" onclick={onConfirm}>{t('Delete')}</button>
 	{/snippet}
 </ConfirmDialogShell>

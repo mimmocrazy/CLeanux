@@ -300,7 +300,7 @@ describe('a column of numbers is right-aligned and set in fixed-width figures', 
 		);
 		for (const name of ['CPU', 'Memory']) {
 			expect(readFileSync(join(LIB, 'StackList.svelte'), 'utf8')).toMatch(
-				new RegExp(`<span class="header numeric"[^>]*>${name}</span>`)
+				new RegExp(`<span class="header numeric"[^>]*>(${name}|\\{t\\('${name}'\\)\\})</span>`)
 			);
 		}
 	});

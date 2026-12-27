@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
+	import { plural } from './sentence';
 	import { untrack } from 'svelte';
 	import type { AppGroup, GroupedProcess } from './types';
 	import Badge from './Badge.svelte';
@@ -37,18 +39,26 @@
 	let force = $state(untrack(() => initialForce));
 
 	/** The title says what the button does: ticking Force changes both. */
-	const verb = $derived(force ? 'Force quit' : 'Quit');
-	const title = $derived(`${verb} ${targets.length === 1 ? 'this process' : group.name}?`);
-	const summary = $derived(
-		`${targets.length === 1 ? '1 process' : `${targets.length} processes`} · ${formatMemory(totalMemory)}${
-			group.memory_exact ? '' : ' (approximate)'
-		}`
+	const verb = $derived(force ? t('Force quit') : t('Quit'));
+	const title = $derived(
+		targets.length > 1
+			? force
+				? t('Force quit {name}?', { name: group.name })
+				: t('Quit {name}?', { name: group.name })
+			: force
+				? t('Force quit this process?')
+				: t('Quit this process?')
 	);
+	const summary = $derived.by(() => {
+		const memory = formatMemory(totalMemory);
+		const said = group.memory_exact ? memory : t('{size} (approximate)', { size: memory });
+		return `${plural(targets.length, 'process', 'processes')} · ${said}`;
+	});
 </script>
 
 <ConfirmDialogShell {title} {summary} {onCancel}>
 	<p class="dialog-warning">
-		Unsaved work in {group.name} will be lost. This cannot be undone.
+		{t('Unsaved work in {name} will be lost. This cannot be undone.', { name: group.name })}
 	</p>
 
 	<ul class="dialog-list">
@@ -64,8 +74,8 @@
 				{#if process.uid !== currentUid}
 					<Badge
 						variant="check-first"
-						label="another user"
-						title="Owned by a different user account, so quitting it needs authentication"
+						label={t('another user')}
+						title={t('Owned by a different user account, so quitting it needs authentication')}
 					/>
 				{/if}
 				<span class="dialog-figure">{formatMemory(process.memory_kilobytes)}</span>
@@ -75,17 +85,17 @@
 
 	{#if needsAuthentication}
 		<p class="dialog-note">
-			Some of these belong to another user, so you will be asked to authenticate.
+			{t('Some of these belong to another user, so you will be asked to authenticate.')}
 		</p>
 	{/if}
 
 	<label class="dialog-option">
 		<Checkbox bind:checked={force} />
-		Force immediately, without asking the application to close first
+		{t('Force immediately, without asking the application to close first')}
 	</label>
 
 	{#snippet actions()}
-		<button type="button" class="btn btn-secondary" onclick={onCancel}>Cancel</button>
+		<button type="button" class="btn btn-secondary" onclick={onCancel}>{t('Cancel')}</button>
 		<button type="button" class="btn btn-destructive" onclick={() => onConfirm(force)}>
 			{verb}
 		</button>

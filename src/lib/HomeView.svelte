@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
+	import { plural } from './sentence';
+	import { tb } from './i18n/backend';
 	import { invoke } from '@tauri-apps/api/core';
 	import { onMount, type Snippet } from 'svelte';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -133,7 +136,7 @@
 
 	const coreCountLabel = $derived.by(() => {
 		const count = vitals?.summary?.core_count ?? perCore.length;
-		return count === 1 ? '1 Core' : `${count} Cores`;
+		return tn(count, '{n} Core', '{n} Cores');
 	});
 
 	/** `[1m, 5m, 15m]`, or nothing at all when `/proc/loadavg` was not readable. */
@@ -147,7 +150,7 @@
 
 	const lastPolledLabel = $derived(
 		lastPolledAt === null
-			? 'no reading yet'
+			? t('no reading yet')
 			: lastPolledAt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 	);
 
@@ -182,7 +185,7 @@
 	const diskSpanLabel = $derived(historySpanLabel(diskReadHistory.length, pollMs));
 	const netSpanLabel = $derived(historySpanLabel(netDownHistory.length, pollMs));
 	/** The right edge is "now" only while the figures are live. */
-	const nowLabel = $derived(pollMs <= 0 ? 'last reading' : 'now');
+	const nowLabel = $derived(pollMs <= 0 ? t('last reading') : 'now');
 
 	/** Polls in the network window that actually returned a rate — never the window's length. */
 	const networkReadings = $derived(netDownHistory.filter((v) => v !== null && Number.isFinite(v)).length);
@@ -218,30 +221,28 @@
 		cleanupParts !== null
 			? formatBytes(cleanupBytes ?? 0)
 			: cleanupFailure
-				? 'Scan failed'
+				? t('Scan failed')
 				: cleanupPending
-					? 'Scanning…'
-					: 'Not scanned yet'
+					? t('Scanning…')
+					: t('Not scanned yet')
 	);
 	const updatesStateLabel = $derived(
 		updateParts !== null
-			? updatesCount === 1
-				? '1 update'
-				: `${updatesCount} updates`
+			? plural(updatesCount ?? 0, 'update', 'updates')
 			: updatesFailure
-				? 'Scan failed'
+				? t('Scan failed')
 				: updatesPending
-					? 'Scanning…'
-					: 'Not scanned yet'
+					? t('Scanning…')
+					: t('Not scanned yet')
 	);
 
 	/**
 	 * The parts behind the hero, largest first. Pacman archives require individual review in Cleaner.
 	 */
 	const PART_LABELS = {
-		cache: { label: 'user cache' },
-		trash: { label: 'Trash' },
-		packages: { label: 'package downloads' }
+		cache: { label: t('user cache') },
+		trash: { label: t('Trash|part') },
+		packages: { label: t('package downloads') }
 	} as const;
 	const parts = $derived(
 		cleanupParts === null
@@ -257,11 +258,14 @@
 		if (cleanupParts === null) return null;
 		const said =
 			parts.length === 0
-				? 'The cache, Trash and package downloads this scan covers are already empty.'
+				? t('The cache, Trash and package downloads this scan covers are already empty.')
 				: `${parts.map((part) => `${formatBytes(part.bytes)} ${part.label}`).join(', ')}.`;
 		const check = parts.some((part) => part.key === 'packages') && cleanupReport?.pacman_cache?.length;
-		const disk = primaryCapacity && `${formatBytes(primaryCapacity.used_bytes)} of ${formatBytes(primaryCapacity.total_bytes)} is in use.`;
-		return [said, check && 'Check package downloads one by one.', disk].filter(Boolean).join(' ');
+		const disk = primaryCapacity && t('{used} of {total} is in use.', {
+			used: formatBytes(primaryCapacity.used_bytes),
+			total: formatBytes(primaryCapacity.total_bytes)
+		});
+		return [said, check && t('Check package downloads one by one.'), disk].filter(Boolean).join(' ');
 	});
 
 	const managers = $derived(UPDATE_MANAGERS.filter(({ key }) => updateParts?.[key] !== undefined));
@@ -314,7 +318,9 @@
 	const hero = $derived(figure(formatBytes(cleanupBytes ?? 0)));
 	/** What the figure counts and what it leaves out, for whoever stops on it. */
 	const heroSource = $derived(
-		`Found${scanTime ? ` at ${scanTime}` : ''} in your user cache, Trash and package downloads. Developer caches, leftovers and large files are counted in the Cleaner.`
+		scanTime
+			? t('Found at {time} in your user cache, Trash and package downloads. Developer caches, leftovers and large files are counted in the Cleaner.', { time: scanTime })
+			: t('Found in your user cache, Trash and package downloads. Developer caches, leftovers and large files are counted in the Cleaner.')
 	);
 	/** A percentage is read as one token, so CPU keeps its sign on the figure. */
 	const cpuFigure = $derived({ value: formatCpu(cpuOverall), unit: '' });
@@ -346,10 +352,10 @@
 			cleanupStatus = 'done';
 		} catch (cause) {
 			if (cleanupScan.current(cleanupToken)) {
-				cleanupScan.error = String(cause);
-				if (cleanupScan.result !== null) toasts.error(String(cause));
+				cleanupScan.error = tb(cause);
+				if (cleanupScan.result !== null) toasts.error(tb(cause));
 			}
-			cleanupError = String(cause);
+			cleanupError = tb(cause);
 			cleanupStatus = 'error';
 		} finally {
 			if (cleanupScan.current(cleanupToken)) cleanupScan.pending = false;
@@ -370,10 +376,10 @@
 			updatesStatus = 'done';
 		} catch (cause) {
 			if (updatesScan.current(updatesToken)) {
-				updatesScan.error = String(cause);
-				if (updatesScan.result !== null) toasts.error(String(cause));
+				updatesScan.error = tb(cause);
+				if (updatesScan.result !== null) toasts.error(tb(cause));
 			}
-			updatesError = String(cause);
+			updatesError = tb(cause);
 			updatesStatus = 'error';
 		} finally {
 			if (updatesScan.current(updatesToken)) updatesScan.pending = false;
@@ -442,7 +448,7 @@
 				d="M16.1716 10.9999L10.8076 5.63589L12.2218 4.22168L20 11.9999L12.2218 19.778L10.8076 18.3638L16.1716 12.9999H4V10.9999H16.1716Z"
 			></path>
 		</svg>
-		<span class="text">{scanning ? 'Stop' : 'Run Smart Scan'}</span>
+		<span class="text">{scanning ? t('Stop') : t('Run Smart Scan')}</span>
 		<span class="circle"></span>
 		<svg viewBox="0 0 24 24" class="arr-1" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
 			<path
@@ -453,28 +459,27 @@
 {/snippet}
 
 <div class="home">
-	<section class="focal" aria-label="Summary">
+	<section class="focal" aria-label={t('Summary')}>
 		<!-- The window has no titlebar of its own: this head is what a person drags it by. -->
 		<header class="head" data-tauri-drag-region>
 			<div class="titles" data-metric="cleanup" aria-live="polite" data-tauri-drag-region>
-				<h1 class="sr-only">Home</h1>
+				<h1 class="sr-only">{t('Home')}</h1>
 				{#if cleanupParts !== null && cleanupStatus !== 'running'}
 					<h2 class="hero" title={heroSource}>
 						<span data-figure>{hero.value}</span>
-						<span class="unit">{hero.unit} can be freed</span>
+						<span class="unit">{t('{size} can be freed', { size: hero.unit })}</span>
 					</h2>
 				{:else}
 					<h2 class="hero">{cleanupStateLabel}</h2>
 				{/if}
 				{#if cleanupFailure}
-					<p class="lede">The cleanup scan could not finish: {cleanupFailure}</p>
+					<p class="lede">{t('The cleanup scan could not finish: {cause}', { cause: tb(cleanupFailure) })}</p>
 				{:else if cleanupParts === null && !cleanupPending}
 					<p class="lede">
-						Smart Scan measures your cache, Trash and package downloads and checks for updates. It only looks;
-						nothing is changed.
+						{t('Smart Scan measures your cache, Trash and package downloads and checks for updates. It only looks; nothing is changed.')}
 					</p>
 				{:else if cleanupPending && cleanupParts === null}
-					<p class="lede">Measuring your cache, Trash and package downloads. Nothing is changed.</p>
+					<p class="lede">{t('Measuring your cache, Trash and package downloads. Nothing is changed.')}</p>
 				{:else if foundSentence}
 					<p class="lede" data-figure>{foundSentence}</p>
 				{/if}
@@ -482,12 +487,12 @@
 
 			<div class="verbs">
 				{#if actions}{@render actions()}{/if}
-				<RefreshControl title="Home" updatedAt={cleanupScan.updatedAt} refreshing={scanning} onRefresh={rescan} />
+				<RefreshControl title={t('Home')} updatedAt={cleanupScan.updatedAt} refreshing={scanning} onRefresh={rescan} />
 				{#if cleanupParts === null || scanning}
 					{@render scanButton()}
 				{:else}
 					<button type="button" class="btn btn-lg btn-primary" onclick={() => onNavigate('cleaner')}>
-						{cleanupBytes ? `Review ${formatBytes(cleanupBytes)}…` : 'Open Cleaner'}
+						{cleanupBytes ? t('Review {size}…', { size: formatBytes(cleanupBytes) }) : t('Open Cleaner')}
 					</button>
 				{/if}
 			</div>
@@ -506,7 +511,7 @@
 
 		{#if slabModel}
 			<!-- Every part of the slab by name and size, however thin it is drawn. -->
-			<ul class="disk-key" aria-label="What is on this disk">
+			<ul class="disk-key" aria-label={t('What is on this disk')}>
 				{#each diskParts as part (part.id)}
 					<li
 						class:hot={slabHot === part.id}
@@ -522,14 +527,14 @@
 		{/if}
 	</section>
 
-	<section class="line updates" data-metric="updates" aria-live="polite" aria-label="Updates">
+	<section class="line updates" data-metric="updates" aria-live="polite" aria-label={t('Updates')}>
 		{#if updateParts !== null}
 			{#if failedManagers.length > 0 && !updatesCount}
-				<h2 class="line-title">Update count unavailable</h2>
+				<h2 class="line-title">{t('Update count unavailable')}</h2>
 			{:else}
 				<h2 class="line-title">
 					<span data-figure>{updatesCount}</span>
-					<span class="unit">{updatesCount === 1 ? 'update pending' : 'updates pending'}</span>
+					<span class="unit">{updatesCount === 1 ? t('update pending') : t('updates pending')}</span>
 				</h2>
 			{/if}
 			<dl class="figures managers">
@@ -538,26 +543,26 @@
 				{/each}
 			</dl>
 			{#if failedManagers.length > 0}
-				<p class="line-note">Could not check {failedManagers.join(', ')}.</p>
+				<p class="line-note">{t('Could not check {names}.', { names: failedManagers.join(', ') })}</p>
 			{/if}
 		{:else}
 			<h2 class="line-title">{updatesStateLabel}</h2>
 			<p class="line-note">
 				{#if updatesFailure}
-					The update check could not finish: {updatesFailure}
+					{t('The update check could not finish: {cause}', { cause: tb(updatesFailure) })}
 				{:else}
-					Checking installed package managers without changing anything.
+					{t('Checking installed package managers without changing anything.')}
 				{/if}
 			</p>
 		{/if}
 		<button type="button" class="btn btn-sm btn-secondary open-updates" onclick={() => onNavigate('updates')}>
-			Open Updates
+			{t('Open Updates')}
 		</button>
 	</section>
 
 	<section class="now" aria-labelledby="now-title">
 		<div class="now-head">
-			<h2 id="now-title" class="now-title">Right now</h2>
+			<h2 id="now-title" class="now-title">{t('Right now')}</h2>
 			<!--
 				Paused says so, and says *when*: a frozen figure with a timestamp beside it is the only
 				honest version of this state.
@@ -565,7 +570,7 @@
 			{#if paused}
 				<p class="poll-state" role="status">
 					<Pause size={13} strokeWidth={2} aria-hidden="true" />
-					Paused — showing the reading taken at {lastPolledLabel}.
+					{t('Paused — showing the reading taken at {time}.', { time: lastPolledLabel })}
 				</p>
 			{/if}
 			<RefreshInterval milliseconds={pollMs} onChange={onIntervalChange} />
@@ -581,7 +586,7 @@
 				<button
 					type="button"
 					class="cell-link"
-					aria-label="CPU {formatCpu(cpuOverall)} — show running apps"
+					aria-label={t('CPU {percent} — show running apps', { percent: formatCpu(cpuOverall) })}
 					onclick={() => onNavigate('applications')}
 				></button>
 				{@render instrumentHead('CPU', vitals?.cpu_model_name ?? null)}
@@ -594,10 +599,10 @@
 							format={formatCpu}
 							from={cpuSpanLabel}
 							to={nowLabel}
-							label="CPU load over the last {cpuHistory.length} readings"
+							label={t('CPU load over the last {n} readings', { n: cpuHistory.length })}
 						/>
 					{:else}
-						<p class="measuring">Measuring… CPU usage needs a second reading</p>
+						<p class="measuring">{t('Measuring… CPU usage needs a second reading')}</p>
 					{/if}
 				</div>
 				<div
@@ -614,29 +619,29 @@
 					{/each}
 				</div>
 				<dl class="facts">
-					{@render fact(coreCountLabel, `busiest ${formatCpu(busiestCore)}`)}
-					{@render fact('Speed', formatFrequency(vitals?.cpu_frequency_ghz ?? null))}
-					{@render fact('Package', temperatureLabel)}
-					{@render fact('Load average', [0, 1, 2].map((i) => formatLoad(loadAverage?.[i])).join('  '), 'Over the last 1, 5 and 15 minutes')}
-					{@render fact('Processes', formatCount(taskCount))}
-					{@render fact('Threads', formatCount(threadCount))}
+					{@render fact(coreCountLabel, t('busiest {percent}', { percent: formatCpu(busiestCore) }))}
+					{@render fact(t('Speed'), formatFrequency(vitals?.cpu_frequency_ghz ?? null))}
+					{@render fact(t('Package'), temperatureLabel)}
+					{@render fact(t('Load average'), [0, 1, 2].map((i) => formatLoad(loadAverage?.[i])).join('  '), t('Over the last 1, 5 and 15 minutes'))}
+					{@render fact(t('Processes'), formatCount(taskCount))}
+					{@render fact(t('Threads'), formatCount(threadCount))}
 				</dl>
 			</article>
 
-			<article class="instrument" data-metric="memory" aria-label="Memory">
+			<article class="instrument" data-metric="memory" aria-label={t('Memory')}>
 				<button
 					type="button"
 					class="cell-link"
-					aria-label="Memory {formatMemory(memoryUsedKb)} in use — show running apps"
+					aria-label={t('Memory {size} in use — show running apps', { size: formatMemory(memoryUsedKb) })}
 					onclick={() => onNavigate('applications')}
 				></button>
 				{@render instrumentHead(
-					'Memory',
-					memoryTotalKb > 0 ? `${formatMemory(memoryTotalKb)} usable by the system` : null
+					t('Memory'),
+					memoryTotalKb > 0 ? t('{size} usable by the system', { size: formatMemory(memoryTotalKb) }) : null
 				)}
 				<p class="reading">
 					<span class="reading-value" data-figure>{memFigure.value}</span>
-					<span class="unit">{memFigure.unit} in use</span>
+					<span class="unit">{t('{size} in use', { size: memFigure.unit })}</span>
 				</p>
 				<div class="plot">
 					<Silhouette
@@ -645,7 +650,7 @@
 						format={formatShare}
 						from={memSpanLabel}
 						to={nowLabel}
-						label="Memory in use over the last {memHistory.length} readings"
+						label={t('Memory in use over the last {n} readings', { n: memHistory.length })}
 					/>
 				</div>
 				{#if memoryComposition}
@@ -658,32 +663,32 @@
 				{/if}
 				<dl class="facts">
 					<div>
-						<dt><i class="key s1"></i>In use</dt>
+						<dt><i class="key s1"></i>{t('In use')}</dt>
 						<dd data-figure>
 							{memoryComposition ? formatMemory(memoryComposition.usedKb) : '—'}
 							{#if memoryUsedPercent !== null}<span class="muted">{formatShare(memoryUsedPercent)}</span>{/if}
 						</dd>
 					</div>
 					<div>
-						<dt><i class="key s2"></i>Cache</dt>
+						<dt><i class="key s2"></i>{t('Cache')}</dt>
 						<dd>
 							<span data-figure>{memoryComposition ? formatMemory(memoryComposition.cacheKb) : '—'}</span>
 						</dd>
 					</div>
 					<div>
-						<dt><i class="key s3"></i>Free</dt>
+						<dt><i class="key s3"></i>{t('Free')}</dt>
 						<dd data-figure>{memoryComposition ? formatMemory(memoryComposition.freeKb) : '—'}</dd>
 					</div>
-					{@render fact('Available', vitals ? formatMemory(memoryAvailableKb) : '—')}
+					{@render fact(t('Available'), vitals ? formatMemory(memoryAvailableKb) : '—')}
 					<div>
-						<dt>Swap</dt>
+						<dt>{t('Swap')}</dt>
 						<dd data-figure>
 							{#if !summary}—{:else if swapTotalKb > 0}{formatMemory(summary.swap_used_kilobytes ?? 0)}
-								<span class="muted">of {formatMemory(swapTotalKb)}</span>{:else}None{/if}
+								<span class="muted">{t('of {total}', { total: formatMemory(swapTotalKb) })}</span>{:else}{t('None')}{/if}
 						</dd>
 					</div>
 					<div>
-						<dt>Biggest app</dt>
+						<dt>{t('Biggest app')}</dt>
 						<dd class="named">
 							{#if topProcess}<span class="who">{topProcess.name}</span>
 								<span class="muted" data-figure>{formatMemory(topProcess.memory_kilobytes)}</span>{:else}—{/if}
@@ -692,19 +697,19 @@
 				</dl>
 			</article>
 
-			<article class="instrument" data-metric="disk" aria-label="Disk">
-				<button type="button" class="cell-link" aria-label="Disk — show storage" onclick={() => onNavigate('disk')}
+			<article class="instrument" data-metric="disk" aria-label={t('Disk')}>
+				<button type="button" class="cell-link" aria-label={t('Disk — show storage')} onclick={() => onNavigate('disk')}
 				></button>
 				{@render instrumentHead(
-					'Disk',
-					primaryFilesystem ? `${primaryFilesystem.medium_label} · mounted at ${primaryFilesystem.mount_point}` : null
+					t('Disk'),
+					primaryFilesystem ? `${tb(primaryFilesystem.medium_label)} · ${t('mounted at {place}', { place: primaryFilesystem.mount_point })}` : null
 				)}
 				{#if diskFigure === null}
 					<p class="card-empty">{diskEmptyReason}</p>
 				{:else}
 					<p class="reading">
 						<span class="reading-value" data-figure>{diskFigure.value}</span>
-						<span class="unit">{diskFigure.unit} free</span>
+						<span class="unit">{t('{size} free', { size: diskFigure.unit })}</span>
 					</p>
 				{/if}
 				<div class="plot">
@@ -715,7 +720,7 @@
 						minCeiling={1024}
 						from={diskSpanLabel}
 						to={nowLabel}
-						label="Disk read and write over the last {diskReadHistory.length} readings"
+						label={t('Disk read and write over the last {n} readings', { n: diskReadHistory.length })}
 					/>
 				</div>
 				{#if primaryFilesystem !== null && primaryCapacity !== null}
@@ -725,35 +730,38 @@
 						aria-valuenow={Math.round(diskUsedFraction * 100)}
 						aria-valuemin="0"
 						aria-valuemax="100"
-						aria-label="{primaryFilesystem.mount_point} is {Math.round(diskUsedFraction * 100)}% full"
+						aria-label={t('{place} is {percent}% full', {
+							place: primaryFilesystem.mount_point,
+							percent: Math.round(diskUsedFraction * 100)
+						})}
 					>
 						<div class="fill" class:tight={diskUsedFraction >= 0.9} style:transform="scaleX({diskUsedFraction})"></div>
 					</div>
 				{/if}
 				<dl class="facts">
-					<div><dt><i class="key s1"></i>Reading</dt><dd data-figure>{formatRate(diskReadRate)}</dd></div>
-					<div><dt><i class="key s2"></i>Writing</dt><dd data-figure>{formatRate(diskWriteRate)}</dd></div>
+					<div><dt><i class="key s1"></i>{t('Reading')}</dt><dd data-figure>{formatRate(diskReadRate)}</dd></div>
+					<div><dt><i class="key s2"></i>{t('Writing')}</dt><dd data-figure>{formatRate(diskWriteRate)}</dd></div>
 					{#if primaryFilesystem !== null && primaryCapacity !== null}
-						{@render fact('Full', `${Math.round(diskUsedFraction * 100)}%`)}
-						{@render fact('Used', formatBytes(primaryCapacity.used_bytes))}
-						{@render fact('Total', formatBytes(primaryCapacity.total_bytes))}
-						{@render fact('Filesystem', primaryFilesystem.fs_type)}
+						{@render fact(t('Full'), `${Math.round(diskUsedFraction * 100)}%`)}
+						{@render fact(t('Used'), formatBytes(primaryCapacity.used_bytes))}
+						{@render fact(t('Total'), formatBytes(primaryCapacity.total_bytes))}
+						{@render fact(t('Filesystem'), primaryFilesystem.fs_type)}
 					{/if}
 				</dl>
 			</article>
 
-			<article class="instrument" data-metric="network" aria-label="Network">
-				<button type="button" class="cell-link" aria-label="Network — show open ports" onclick={() => onNavigate('ports')}
+			<article class="instrument" data-metric="network" aria-label={t('Network')}>
+				<button type="button" class="cell-link" aria-label={t('Network — show open ports')} onclick={() => onNavigate('ports')}
 				></button>
 				{@render instrumentHead(
-					'Network',
+					t('Network'),
 					vitals?.network_interface
 						? [networkIfaceKindLabel, vitals.network_interface.name].filter(Boolean).join(' · ')
 						: null
 				)}
 				<p class="reading">
 					<span class="reading-value" data-figure>{netFigure.value}</span>
-					<span class="unit">{netFigure.unit} down</span>
+					<span class="unit">{t('{rate} down', { rate: netFigure.unit })}</span>
 				</p>
 				<div class="plot">
 					<Silhouette
@@ -763,7 +771,7 @@
 						minCeiling={1024}
 						from={netSpanLabel}
 						to={nowLabel}
-						label="Network download and upload over the last {netDownHistory.length} readings"
+						label={t('Network download and upload over the last {n} readings', { n: netDownHistory.length })}
 					/>
 				</div>
 				<div class="comp-bar" data-testid="network-composition" aria-hidden="true">
@@ -772,21 +780,21 @@
 						<i class="s2" style:width="{(networkUpTotal / networkSessionTotal) * 100}%"></i>
 					{/if}
 				</div>
-				<dl class="facts" title="Totals count from when you opened Home">
-					<div><dt><i class="key s1"></i>Downloaded</dt><dd data-figure>{formatBytes(networkDownTotal)}</dd></div>
-					<div><dt><i class="key s2"></i>Uploaded</dt><dd data-figure>{formatBytes(networkUpTotal)}</dd></div>
-					{@render fact('Upload', formatRate(vitals?.network?.up_bytes_per_second ?? null))}
+				<dl class="facts" title={t('Totals count from when you opened Home')}>
+					<div><dt><i class="key s1"></i>{t('Downloaded')}</dt><dd data-figure>{formatBytes(networkDownTotal)}</dd></div>
+					<div><dt><i class="key s2"></i>{t('Uploaded')}</dt><dd data-figure>{formatBytes(networkUpTotal)}</dd></div>
+					{@render fact(t('Upload'), formatRate(vitals?.network?.up_bytes_per_second ?? null))}
 					{@render fact(
-						'Peak down',
+						t('Peak down'),
 						networkReadings > 0 || networkDownPeak > 0 ? formatRate(networkDownPeak) : '—'
 					)}
 					<div>
-						<dt>Readings</dt>
+						<dt>{t('Readings')}</dt>
 						<dd data-figure data-testid="network-readings">
-							{netDownHistory.length > 0 ? `${networkReadings} of ${netDownHistory.length}` : '—'}
+							{netDownHistory.length > 0 ? t('{n} of {total}', { n: networkReadings, total: netDownHistory.length }) : '—'}
 						</dd>
 					</div>
-					{@render fact('Interval', intervalLabel(pollMs))}
+					{@render fact(t('Interval'), intervalLabel(pollMs))}
 				</dl>
 			</article>
 		</div>

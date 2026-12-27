@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { formatCpu, formatMemory } from './format';
 	import Segmented from './Segmented.svelte';
@@ -49,7 +50,7 @@
 
 	const METRICS: { value: FlowMetric; label: string }[] = [
 		{ value: 'cpu', label: 'CPU' },
-		{ value: 'memory', label: 'Memory' }
+		{ value: 'memory', label: t('Memory') }
 	];
 	/** Height of the scale's top line, as a share of the picture. */
 	const TOP = 0.94;
@@ -68,15 +69,16 @@
 	/** Whatever is not named, as one entry. */
 	const restOf = (reading: Reading, of: FlowMetric) => Math.max(0, totalOf(reading, of) - named.reduce((sum, key) => sum + valueOf(reading.apps.get(key), of), 0));
 	const say = (value: number) => (metric === 'cpu' ? formatCpu(value) : formatMemory(value));
+	const used = (figure: string) => (metric === 'cpu' ? t('{figure} CPU', { figure }) : t('{figure} in memory', { figure }));
 	const leader = $derived.by(() => {
 		if (!last) return null;
 		const top = [...last.apps.values()].sort((a, b) => valueOf(b, metric) - valueOf(a, metric))[0];
 		return top && valueOf(top, metric) > 0 ? top.name : null;
 	});
 	const headline = $derived.by(() => {
-		if (!measured) return 'Measuring CPU';
-		const figure = `${say(total)} ${metric === 'cpu' ? 'CPU' : 'in memory'}`;
-		return leader ? `${figure}, mostly ${leader}` : figure;
+		if (!measured) return t('Measuring CPU');
+		const figure = used(say(total));
+		return leader ? t('{figure}, mostly {app}', { figure, app: leader }) : figure;
 	});
 
 	/** Longer than this without a reading and the picture starts again. */
@@ -84,11 +86,11 @@
 	const shown = $derived(pictured(readings, gap, metric));
 	const covered = $derived(shown.length > 1 ? shown[shown.length - 1].at - shown[0].at : 0);
 	const caption = $derived.by(() => {
-		if (every <= 0) return 'One reading, taken when you refresh.';
-		if (shown.length === 0) return 'CPU is the difference between two readings.';
-		if (covered < 1500) return 'Right now, by app.';
+		if (every <= 0) return t('One reading, taken when you refresh.');
+		if (shown.length === 0) return t('CPU is the difference between two readings.');
+		if (covered < 1500) return t('Right now, by app.');
 		const seconds = Math.round(Math.min(covered, SPAN_MS) / 1000);
-		return seconds >= 115 ? 'The last two minutes, by app.' : `The last ${seconds} seconds, by app.`;
+		return seconds >= 115 ? t('The last two minutes, by app.') : t('The last {n} seconds, by app.', { n: seconds });
 	});
 
 	/** With readings off: the last one, lying down. */
@@ -96,7 +98,7 @@
 		if (!last || !measured || total <= 0) return [];
 		const shares = named.map((key) => ({ key, name: last.apps.get(key)?.name ?? '', value: valueOf(last.apps.get(key), metric) }));
 		shares.sort((a, b) => b.value - a.value);
-		return [...shares, { key: REST, name: 'Everything else', value: restOf(last, metric) }].filter((s) => s.value / total > 0.002);
+		return [...shares, { key: REST, name: t('Everything else'), value: restOf(last, metric) }].filter((s) => s.value / total > 0.002);
 	});
 
 	let host = $state<HTMLDivElement | null>(null);
@@ -273,7 +275,7 @@
 	/** The name of every band that has one now. */
 	const titles = $derived([...named, REST].map((key) => ({ key, name: nameOf(key) })));
 	function nameOf(key: string): string {
-		if (key === REST) return 'Everything else';
+		if (key === REST) return t('Everything else');
 		return last?.apps.get(key)?.name ?? [...readings].reverse().find((r) => r.apps.has(key))?.apps.get(key)?.name ?? '';
 	}
 
@@ -386,8 +388,8 @@
 	const said = $derived.by(() => {
 		if (!mark) return null;
 		const row = mark.rows.find((each) => each.key === hotKey);
-		const total = `${mark.total} ${metric === 'cpu' ? 'CPU' : 'in memory'}`;
-		return `${row ? `${nameOf(row.key)} ${row.figure} of ${total}` : total}, ${mark.ago}`;
+		const total = used(mark.total);
+		return `${row ? t('{app} {figure} of {total}', { app: nameOf(row.key), figure: row.figure, total }) : total}, ${mark.ago}`;
 	});
 
 	/** Reads the moment under the pointer, and lights the band there. */
@@ -404,7 +406,7 @@
 		const lit = stack[under] ?? null;
 		if (lit !== hot) onHot(lit);
 		const seconds = Math.round((last.at - reading.at) / 1000);
-		const ago = seconds < 1 ? 'now' : `${seconds} s ago`;
+		const ago = seconds < 1 ? t('now') : t('{n} s ago', { n: seconds });
 		const all = say(totalOf(reading, metric));
 		if (mark && mark.at === reading.at && mark.ago === ago && mark.total === all) return;
 		mark = {
@@ -567,12 +569,12 @@
 				<p>
 					{caption}
 					{#if every <= 0 && onEvery}
-						<button type="button" class="offer" onclick={() => onEvery(2)}>Read every 2 seconds</button>
+						<button type="button" class="offer" onclick={() => onEvery(2)}>{t('Read every 2 seconds')}</button>
 					{/if}
 				</p>
 			{/if}
 		</div>
-		<Segmented options={METRICS} value={metric} label="Measure" onChange={onMetric} />
+		<Segmented options={METRICS} value={metric} label={t('Measure')} onChange={onMetric} />
 	</header>
 
 	{#if every > 0}

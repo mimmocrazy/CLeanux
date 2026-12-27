@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
+	import { plural } from './sentence';
 	import type { StackAction, StackMembers } from './types';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
 	import { keyed } from './keyed';
@@ -24,37 +26,43 @@
 
 	const { members, action, onCancel, onConfirm }: Props = $props();
 
-	const label = $derived(members.project ?? 'the containers outside a stack');
-	const verb = $derived(action[0].toUpperCase() + action.slice(1));
+	const label = $derived(members.project ?? t('the containers outside a stack'));
+	const verb = $derived(action === 'start' ? t('Start') : action === 'stop' ? t('Stop') : t('Restart'));
+	const title = $derived(
+		action === 'start' ? t('Start {name}?', { name: label }) : action === 'stop' ? t('Stop {name}?', { name: label }) : t('Restart {name}?', { name: label })
+	);
 	const unchanged = $derived(members.names.length - members.affected);
 
-	/** The state the untouched containers are already in. */
-	const already = $derived(action === 'start' ? 'running' : 'stopped');
-	/** What will have happened to the ones that are touched. */
-	const done = $derived(
-		action === 'start' ? 'started' : action === 'stop' ? 'stopped' : 'restarted'
-	);
+	const touched = $derived.by(() => {
+		const figures = { n: members.affected, all: plural(members.names.length, 'container', 'containers') };
+		if (action === 'start') return t('{n} of {all} will be started.', figures);
+		return action === 'stop' ? t('{n} of {all} will be stopped.', figures) : t('{n} of {all} will be restarted.', figures);
+	});
 </script>
 
-<ConfirmDialogShell title="{verb} {label}?" testId="stack-action-dialog" {onCancel}>
+<ConfirmDialogShell {title} testId="stack-action-dialog" {onCancel}>
 	<p class="dialog-note" data-testid="stack-action-summary">
-		<span class="affected">
-			{members.affected} of {members.names.length} container{members.names.length === 1
-				? ''
-				: 's'} will be {done}.
-		</span>
+		<span class="affected">{touched}</span>
 		{#if unchanged > 0 && action !== 'restart'}
-			The other {unchanged === 1 ? 'one is' : `${unchanged} are`} already {already} and will not
-			be touched.
+			{action === 'start'
+				? tn(
+						unchanged,
+						'The other one is already running and will not be touched.',
+						'The other {n} are already running and will not be touched.'
+					)
+				: tn(
+						unchanged,
+						'The other one is already stopped and will not be touched.',
+						'The other {n} are already stopped and will not be touched.'
+					)}
 		{/if}
 	</p>
 
 	{#if action === 'stop' || action === 'restart'}
 		<p class="dialog-warning">
-			Anything these containers are in the middle of will be interrupted. Data in a volume
-			survives; data written only inside a container's own writable layer survives a
-			{action === 'stop' ? 'stop' : 'restart'} too, but unsaved work inside a running process does
-			not.
+			{action === 'stop'
+				? t("Anything these containers are in the middle of will be interrupted. Data in a volume survives; data written only inside a container's own writable layer survives a stop too, but unsaved work inside a running process does not.")
+				: t("Anything these containers are in the middle of will be interrupted. Data in a volume survives; data written only inside a container's own writable layer survives a restart too, but unsaved work inside a running process does not.")}
 		</p>
 	{/if}
 
@@ -65,20 +73,18 @@
 	</ul>
 
 	<p class="dialog-note">
-		There is no stack operation in the Docker API — a stack is a Compose label, not something
-		the daemon acts on. Each container above is a separate request, and if one fails the rest
-		still run; you will be told exactly which one did not.
+		{t('There is no stack operation in the Docker API — a stack is a Compose label, not something the daemon acts on. Each container above is a separate request, and if one fails the rest still run; you will be told exactly which one did not.')}
 	</p>
 
 	{#snippet actions()}
-		<button type="button" class="btn btn-secondary" onclick={onCancel}>Cancel</button>
+		<button type="button" class="btn btn-secondary" onclick={onCancel}>{t('Cancel')}</button>
 		<button
 			type="button"
 			class="btn {action === 'start' ? 'btn-primary' : 'btn-destructive'}"
 			disabled={members.affected === 0}
 			onclick={onConfirm}
 		>
-			{members.affected === 0 ? 'Nothing to do' : `${verb} ${members.affected}`}
+			{members.affected === 0 ? t('Nothing to do') : `${verb} ${members.affected}`}
 		</button>
 	{/snippet}
 </ConfirmDialogShell>

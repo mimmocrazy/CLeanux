@@ -247,7 +247,7 @@ export function registerUpdates(): void {
 	}));
 	register('refresh_apt_index', () => after(1100, () => {
 		indexAge = 0;
-		return 'Package lists refreshed';
+		return 'The package index is up to date';
 	}));
 	register('upgrade_apt_all', () => installApt());
 	register('upgrade_apt_selected', (args) => installApt(args?.names));

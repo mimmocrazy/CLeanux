@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, locale } from './i18n/index.svelte';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 
 	/**
@@ -17,18 +18,18 @@
 	const { title, updatedAt = null, refreshing = false, onRefresh }: Props = $props();
 
 	const updatedLabel = $derived(
-		updatedAt ? updatedAt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : null
+		updatedAt ? updatedAt.toLocaleTimeString(locale.tag, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : null
 	);
 </script>
 
 {#if updatedLabel}
-	<span class="updated">updated <time datetime={updatedAt?.toISOString()}>{updatedLabel}</time></span>
+	<span class="updated">{t('updated')} <time datetime={updatedAt?.toISOString()}>{updatedLabel}</time></span>
 {/if}
 <button
 	type="button"
 	class="btn btn-icon btn-ghost refresh"
 	class:spinning={refreshing}
-	aria-label="Refresh {title}"
+	aria-label={t('Refresh {name}', { name: title })}
 	aria-busy={refreshing}
 	disabled={refreshing}
 	onclick={onRefresh}

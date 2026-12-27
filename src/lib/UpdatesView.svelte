@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
+	import { tb } from './i18n/backend';
 	import { invoke } from '@tauri-apps/api/core';
 	import { onMount } from 'svelte';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
@@ -67,7 +69,7 @@
 			try {
 				updatesAvailability.record(await invoke<boolean>('updates_available'));
 			} catch (cause) {
-				toasts.error(String(cause));
+				toasts.error(tb(cause));
 			}
 		}
 		if (updatesAvailability.available) {
@@ -83,8 +85,8 @@
 			updatesScan.set(await invoke<UpdateReport>('scan_updates'), token);
 		} catch (cause) {
 			if (!updatesScan.current(token)) return;
-			if (report === null) updatesScan.error = String(cause);
-			else toasts.error(String(cause));
+			if (report === null) updatesScan.error = tb(cause);
+			else toasts.error(tb(cause));
 		} finally {
 			if (updatesScan.current(token)) updatesScan.pending = false;
 		}
@@ -102,11 +104,11 @@
 
 	/** How old the index is, in the words a person would use. */
 	function indexAge(seconds: number | null): string {
-		if (seconds === null) return 'never refreshed, or apt has not recorded it';
-		if (seconds < 3600) return 'refreshed within the last hour';
+		if (seconds === null) return t('never refreshed, or apt has not recorded it');
+		if (seconds < 3600) return t('refreshed within the last hour');
 		const hours = Math.floor(seconds / 3600);
-		if (hours < 48) return `refreshed ${hours === 1 ? '1 hour' : `${hours} hours`} ago`;
-		return `refreshed ${Math.floor(hours / 24)} days ago`;
+		if (hours < 48) return tn(hours, 'refreshed {n} hour ago', 'refreshed {n} hours ago');
+		return t('refreshed {n} days ago', { n: Math.floor(hours / 24) });
 	}
 
 	/** Asks apt what it would do, then opens the dialog with that answer. */
@@ -120,7 +122,7 @@
 		} catch (cause) {
 			// The dialog still opens, saying the preview could not be obtained. Silently
 			// proceeding without one would be installing software with no review at all.
-			toasts.error(String(cause));
+			toasts.error(tb(cause));
 		} finally {
 			previewing = false;
 		}
@@ -193,7 +195,7 @@
 			toasts.success(res);
 			await scan();
 		} catch (cause) {
-			toasts.error(String(cause));
+			toasts.error(tb(cause));
 		} finally {
 			busy = false;
 		}
@@ -207,7 +209,7 @@
 			toasts.success(res);
 			await scan();
 		} catch (cause) {
-			toasts.error(String(cause));
+			toasts.error(tb(cause));
 		} finally {
 			busy = false;
 		}
@@ -223,7 +225,7 @@
 			toasts.success(res);
 			await scan();
 		} catch (cause) {
-			toasts.error(String(cause));
+			toasts.error(tb(cause));
 		} finally {
 			busy = false;
 		}
@@ -270,7 +272,7 @@
 		} catch (cause) {
 			// A refusal from the helper — the removal guard, for instance — arrives here, and
 			// is shown as it was written rather than reworded into something vaguer.
-			toasts.error(String(cause));
+			toasts.error(tb(cause));
 		} finally {
 			busy = false;
 		}
@@ -287,33 +289,33 @@
 		if (activeTab === 'apt' && report.apt_available) {
 			return [
 				{
-					label: 'Package index',
+					label: t('Package index'),
 					text: `${sentence(indexAge(report.context.index_age_seconds))}.`,
-					action: { label: 'Refresh index…', disabled: off, run: refreshIndex }
+					action: { label: t('Refresh index…'), disabled: off, run: refreshIndex }
 				},
 				{
-					label: 'Security updates',
+					label: t('Security updates'),
 					text: report.context.unattended_upgrades
-						? 'Automatic security updates are enabled, so most of this installs itself without CLeanux.'
-						: 'Automatic security updates are not enabled in APT.'
+						? t('Automatic security updates are enabled, so most of this installs itself without CLeanux.')
+						: t('Automatic security updates are not enabled in APT.')
 				}
 			];
 		}
 		if (activeTab === 'dnf' && report.dnf_available) {
 			return [
 				{
-					label: 'Package index',
-					text: 'This list comes from what dnf last downloaded.',
-					action: { label: 'Refresh index…', disabled: off, run: refreshDnfIndex }
+					label: t('Package index'),
+					text: t('This list comes from what dnf last downloaded.'),
+					action: { label: t('Refresh index…'), disabled: off, run: refreshDnfIndex }
 				}
 			];
 		}
 		if (activeTab === 'pacman' && report.pacman_available) {
 			return [
 				{
-					label: 'Package index',
-					text: 'Refreshing it without upgrading everything soon after risks a partial upgrade, a mixed state that Arch does not support. If you refresh here, upgrade all packages soon after.',
-					action: { label: 'Refresh index…', disabled: off, run: refreshPacmanIndex }
+					label: t('Package index'),
+					text: t('Refreshing it without upgrading everything soon after risks a partial upgrade, a mixed state that Arch does not support. If you refresh here, upgrade all packages soon after.'),
+					action: { label: t('Refresh index…'), disabled: off, run: refreshPacmanIndex }
 				}
 			];
 		}
@@ -326,42 +328,46 @@
 <div class="updates">
 	{#if !available}
 		<p class="unavailable">
-			No supported package manager was found on this machine, so there is nothing here to
-			show.
+			{t('No supported package manager was found on this machine, so there is nothing here to show.')}
 		</p>
 	{:else}
 		{#if busy}
 			<StatusCallout
 				tone="info"
-				title="Working."
-				message="This operation runs to completion and cannot be interrupted."
+				title={t('Working.')}
+				message={t('This operation runs to completion and cannot be interrupted.')}
 			/>
 		{/if}
 
 		{#if report === null && loading}
-			<ProgressBar label="Scanning for updates" caption="Checking installed package managers…" />
+			<ProgressBar label={t('Scanning for updates')} caption={t('Checking installed package managers…')} />
 			<Skeleton rows={7} />
 		{:else if report === null && updatesScan.error}
 			<EmptyState
 				icon={RefreshCw}
-				title="The automatic scan failed"
+				title={t('The automatic scan failed')}
 				description={updatesScan.error}
 			/>
 		{:else if report === null}
 			<EmptyState
 				icon={RefreshCw}
-				title="Nothing scanned yet"
-				description="Checking your package managers needs no authentication. Scan to see what is upgradable, what is held back, and what this machine already updates on its own."
+				title={t('Nothing scanned yet')}
+				description={t('Checking your package managers needs no authentication. Scan to see what is upgradable, what is held back, and what this machine already updates on its own.')}
 			/>
 		{:else}
 			{#if report.context.reboot_required}
 				<!-- First, because it is about updates already installed: they are not in use yet. -->
 				<StatusCallout
 					tone="warn"
-					title="A restart is needed to finish an earlier update."
-					message="{report.context.reboot_required_by.length > 0
-						? `Asked for by ${report.context.reboot_required_by.join(', ')}. `
-						: ''}Nothing will be restarted for you."
+					title={t('A restart is needed to finish an earlier update.')}
+					message={[
+						report.context.reboot_required_by.length > 0
+							? t('Asked for by {names}.', { names: report.context.reboot_required_by.join(', ') })
+							: '',
+						t('Nothing will be restarted for you.')
+					]
+						.filter(Boolean)
+						.join(' ')}
 				/>
 			{/if}
 
@@ -418,7 +424,7 @@
 
 			{#if facts.length > 0}
 				<MachineFacts
-					title={activeTab === 'apt' ? 'What this machine already does on its own' : 'Where this list comes from'}
+					title={activeTab === 'apt' ? t('What this machine already does on its own') : t('Where this list comes from')}
 					{facts}
 				/>
 			{/if}

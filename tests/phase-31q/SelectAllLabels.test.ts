@@ -32,7 +32,7 @@ function checkboxBlocks(source: string): string[] {
 
 // Phase 64: a titled list draws its own master checkbox (`FoldGroup.svelte`), under the label the
 // list hands it.
-const MASTER_LABEL = /label: [^\n]*\? 'Deselect all' : 'Select all'/g;
+const MASTER_LABEL = /label: [^\n]*\? t\('Deselect all'\) : t\('Select all'\)/g;
 
 it('FoldGroup names its checkbox with the label it was given', () => {
 	const [master] = checkboxBlocks(read('FoldGroup.svelte'));
@@ -48,7 +48,7 @@ describe('DiskTree: header master checkbox', () => {
 
 	it("the master Checkbox's ariaLabel toggles between Select all and Deselect all", () => {
 		const [master] = checkboxBlocks(source);
-		expect(master).toMatch(/ariaLabel=\{[\s\S]*\?\s*'Deselect all'\s*:\s*'Select all'\}/);
+		expect(master).toMatch(/ariaLabel=\{[\s\S]*\?\s*t\('Deselect all'\)\s*:\s*t\('Select all'\)\}/);
 	});
 
 	it('.headers .pick gets a pointer cursor', () => {
@@ -89,7 +89,7 @@ describe('DpkgView: the Configs sub-tab master checkbox', () => {
 	// Phase 61C names the group in the label too ("Select all Removed but not purged"), so the
 	// verb flips inside a template rather than as the whole expression.
 	it('carries a dynamic Select all / Deselect all ariaLabel', () => {
-		expect(source).toMatch(/label: `\$\{all \? 'Deselect' : 'Select'\} all \$\{TITLE\}`/);
+		expect(source).toMatch(/label: all \? t\('Deselect all \{group\}', \{ group: TITLE \}\) : t\('Select all \{group\}', \{ group: TITLE \}\)/);
 	});
 });
 
@@ -113,7 +113,7 @@ describe('DockerCleanupCard: two master checkboxes', () => {
 
 	it("the separate 'Select all safe' button is not a master checkbox", () => {
 		// Phase 64: it sits beside the tabs, as the Cleaner's does.
-		expect(readFileSync(join(process.cwd(), 'src/App.svelte'), 'utf8')).toMatch(/Select all safe\s*</);
+		expect(readFileSync(join(process.cwd(), 'src/App.svelte'), 'utf8')).toMatch(/\{t\('Select all safe'\)\}\s*</);
 	});
 });
 

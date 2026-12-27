@@ -1,3 +1,4 @@
+import { t, tn, number } from './i18n/index.svelte';
 import { formatBytes } from './format';
 import { plural } from './sentence';
 import type { AppSource, InstalledApp } from './types';
@@ -44,10 +45,10 @@ export function sourceCounts(apps: InstalledApp[]): { source: AppSource; count: 
  */
 export function sourceOptions(apps: InstalledApp[]): { value: SourceFilter; label: string }[] {
 	return [
-		{ value: 'all', label: 'All sources' },
+		{ value: 'all', label: t('All sources') },
 		...sourceCounts(apps).map(({ source, count }) => ({
 			value: source,
-			label: `${sourceLabel(source)} (${count.toLocaleString('en-US')})`
+			label: `${sourceLabel(source)} (${number(count)})`
 		}))
 	];
 }
@@ -78,8 +79,8 @@ export function installedLineFor(apps: InstalledApp[] | null): string | null {
 			? ''
 			: sized.length === apps.length
 				? `, ${bytes}`
-				: `, ${bytes} for the ${sized.length.toLocaleString('en-US')} that report a size`;
-	const from = sourceCounts(apps).map(({ source, count }) => `${count.toLocaleString('en-US')} ${sourceLabel(source)}`);
+				: `, ${tn(sized.length, '{size} for the {n} that report a size|one', '{size} for the {n} that report a size', { size: bytes })}`;
+	const from = sourceCounts(apps).map(({ source, count }) => `${number(count)} ${sourceLabel(source)}`);
 	return `${total}${size}: ${from.join(', ')}.`;
 }
 

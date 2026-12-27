@@ -50,8 +50,10 @@ describe('the store card', () => {
 
 	it('is found by the same words as the menu entry', () => {
 		const template = read('packaging/linux/cleanux.desktop.hbs').toString();
-		const words = [...card.querySelectorAll('keyword')].map((word) => word.textContent);
-		expect(template).toContain(`\nKeywords=${words.join(';')};\n`);
+		const words = (selector: string) =>
+			[...card.querySelectorAll(selector)].map((word) => word.textContent).join(';');
+		expect(template).toContain(`\nKeywords=${words('keyword:not([*|lang])')};\n`);
+		expect(template).toContain(`\nKeywords[it]=${words('keyword[*|lang="it"]')};\n`);
 		const categories = [...card.querySelectorAll('categories > category')];
 		expect(template).toContain(
 			`\nCategories=${categories.map((category) => category.textContent).join(';')};\n`

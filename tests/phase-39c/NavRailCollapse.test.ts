@@ -40,7 +40,7 @@ import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import NavRail from '../../src/lib/NavRail.svelte';
-import { SECTIONS } from '../../src/lib/sections';
+import { SECTIONS, SETTINGS } from '../../src/lib/sections';
 
 const ROOT = resolve(__dirname, '../..');
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
@@ -206,8 +206,9 @@ describe('the expanded rail is exactly what it was', () => {
 		// The one JavaScript read is the tooltip; nothing else in the markup may depend on the
 		// breakpoint, or every test that renders this component tests a state it did not ask for.
 		const reads = SOURCE.match(/collapsed\.current/g) ?? [];
-		expect(reads).toHaveLength(1);
+		expect(reads).toHaveLength(2);
 		expect(SOURCE).toMatch(/title=\{collapsed\.current \? item\.label : undefined\}/);
+		expect(SOURCE).toMatch(/title=\{collapsed\.current \? SETTINGS\.label : undefined\}/);
 	});
 });
 
@@ -223,7 +224,7 @@ describe('the accessible name survives the label being hidden', () => {
 			const labels = [...container.querySelectorAll('.rail-item')].map((item) =>
 				item.getAttribute('aria-label')
 			);
-			expect(labels).toEqual(SECTIONS.map((item) => item.label));
+			expect(labels).toEqual([...SECTIONS, SETTINGS].map((item) => item.label));
 
 			unmount();
 			vi.unstubAllGlobals();
@@ -248,7 +249,7 @@ describe('the tooltip appears exactly when the label disappears', () => {
 		const titles = [...container.querySelectorAll('.rail-item')].map((item) =>
 			item.getAttribute('title')
 		);
-		expect(titles).toEqual(SECTIONS.map((item) => item.label));
+		expect(titles).toEqual([...SECTIONS, SETTINGS].map((item) => item.label));
 	});
 
 	it('carries none while expanded — a tooltip repeating a visible label is noise', () => {

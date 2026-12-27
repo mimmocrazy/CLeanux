@@ -1,3 +1,6 @@
+import { t } from '../i18n/index.svelte';
+import { plural } from '../sentence';
+import { tb } from '../i18n/backend';
 import { invoke } from '@tauri-apps/api/core';
 import { toasts } from '../toasts.svelte';
 import { appHistory } from './appHistory.svelte';
@@ -209,7 +212,7 @@ class ProcessRefreshController {
 			)
 		);
 		const failures = results.flatMap((result, i) =>
-			result.status === 'rejected' ? [`${targets[i].pid}: ${result.reason}`] : []
+			result.status === 'rejected' ? [`${targets[i].pid}: ${tb(result.reason)}`] : []
 		);
 
 		// The outcome is written *after* the refresh, not before: refresh() clears `error` when
@@ -219,11 +222,11 @@ class ProcessRefreshController {
 		// A failure is an error, not a status: the two are styled differently on purpose, and a
 		// partial failure reported in the quiet grey of a success reads as one.
 		if (failures.length === 0) {
-			const what = targets.length === 1 ? '1 process' : `${targets.length} processes`;
+			const what = plural(targets.length, 'process', 'processes');
 			// Asking is not ending: a process may take a moment, or refuse. Only a force quit ends it.
-			toasts.success(force ? `Force quit ${what}.` : `Asked ${what} to quit.`);
+			toasts.success(force ? t('Force quit {what}.', { what }) : t('Asked {what} to quit.', { what }));
 		} else {
-			toasts.error(`${failures.length} of ${targets.length} could not be quit — ${failures[0]}`);
+			toasts.error(t('{n} of {total} could not be quit — {first}', { n: failures.length, total: targets.length, first: failures[0] }));
 		}
 	}
 }

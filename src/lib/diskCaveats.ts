@@ -1,3 +1,4 @@
+import { t, tn } from './i18n/index.svelte';
 import type { DiskScanSummary } from './types';
 import { formatBytes } from './format';
 
@@ -15,17 +16,15 @@ export interface DiskCaveat {
 	text: string;
 }
 
-function plural(count: number, one: string, many: string): string {
-	return count === 1 ? one : many;
-}
 
 export function diskCaveats(summary: DiskScanSummary): DiskCaveat[] {
 	const out: DiskCaveat[] = [
 		{
 			id: 'totals',
-			text:
-				`${formatBytes(summary.disk_bytes)} on disk · ${formatBytes(summary.apparent_bytes)} ` +
-				'apparent size. Deleting frees the first figure.'
+			text: t('{disk} on disk · {apparent} apparent size. Deleting frees the first figure.', {
+				disk: formatBytes(summary.disk_bytes),
+				apparent: formatBytes(summary.apparent_bytes)
+			})
 		}
 	];
 
@@ -34,10 +33,18 @@ export function diskCaveats(summary: DiskScanSummary): DiskCaveat[] {
 		const example = summary.unreadable_examples[0];
 		out.push({
 			id: 'unreadable',
-			text:
-				`${n} ${plural(n, 'folder', 'folders')} could not be read, so what ` +
-				`${plural(n, 'it holds is', 'they hold is')} missing from these totals` +
-				(example ? ` — for example ${example}.` : '.')
+			text: example
+				? tn(
+						n,
+						'{n} folder could not be read, so what it holds is missing from these totals — for example {example}.',
+						'{n} folders could not be read, so what they hold is missing from these totals — for example {example}.',
+						{ example }
+					)
+				: tn(
+						n,
+						'{n} folder could not be read, so what it holds is missing from these totals.',
+						'{n} folders could not be read, so what they hold is missing from these totals.'
+					)
 		});
 	}
 
@@ -45,10 +52,11 @@ export function diskCaveats(summary: DiskScanSummary): DiskCaveat[] {
 		const n = summary.crossed_mounts_skipped.length;
 		out.push({
 			id: 'mounts',
-			text:
-				`${n} ${plural(n, 'folder is', 'folders are')} on another filesystem and ` +
-				`${plural(n, 'was', 'were')} not counted: deleting there would free space on a ` +
-				'different disk.'
+			text: tn(
+				n,
+				'{n} folder is on another filesystem and was not counted: deleting there would free space on a different disk.',
+				'{n} folders are on another filesystem and were not counted: deleting there would free space on a different disk.'
+			)
 		});
 	}
 
@@ -56,9 +64,11 @@ export function diskCaveats(summary: DiskScanSummary): DiskCaveat[] {
 		const n = summary.hard_links_deduplicated;
 		out.push({
 			id: 'hardlinks',
-			text:
-				`${n.toLocaleString()} ${plural(n, 'file has', 'files have')} more than one name and ` +
-				`${plural(n, 'was', 'were')} counted once, where ${plural(n, 'it was', 'they were')} first found.`
+			text: tn(
+				n,
+				'{n} file has more than one name and was counted once, where it was first found.',
+				'{n} files have more than one name and were counted once, where they were first found.'
+			)
 		});
 	}
 

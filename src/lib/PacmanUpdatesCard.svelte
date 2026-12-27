@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import type { Upgrade } from './types';
 	import EmptyState from './EmptyState.svelte';
 	import UpgradeList from './UpgradeList.svelte';
@@ -50,31 +51,31 @@
 
 {#snippet upgradeAll()}
 	<button type="button" class="btn btn-sm btn-primary" disabled={busy} onclick={onRequestUpgradeAll}>
-		Upgrade all…
+		{t('Upgrade all…')}
 	</button>
 {/snippet}
 
-<section class="manager" aria-label="pacman, system packages">
+<section class="manager" aria-label={t('pacman, system packages')}>
 	{#if !available}
-		<p class="empty">pacman is not installed on this system.</p>
+		<p class="empty">{t('pacman is not installed on this system.')}</p>
 	{:else if upgrades === null}
-		<p class="empty">{loading ? 'Asking pacman…' : 'Nothing scanned yet.'}</p>
+		<p class="empty">{loading ? t('Asking pacman…') : t('Nothing scanned yet.')}</p>
 	{:else if list.length === 0 && error}
-		<EmptyState compact icon={RefreshCw} title="The pacman scan failed" description={error} />
+		<EmptyState compact icon={RefreshCw} title={t('The pacman scan failed')} description={error} />
 	{:else if list.length === 0}
 		<EmptyState
 			compact
 			icon={PackageCheck}
-			title="Up to date"
-			description="Every package pacman knows about is up to date."
+			title={t('Up to date')}
+			description={t('Every package pacman knows about is up to date.')}
 		/>
 	{:else}
 		<UpgradeList scope="pacman"
 			groups={[
 				{
 					key: 'all',
-					title: 'Ready to install',
-					caption: 'pacman installs all of them together: upgrading only some is not supported by Arch.',
+					title: t('Ready to install'),
+					caption: t('pacman installs all of them together: upgrading only some is not supported by Arch.'),
 					lines: list.map((u) => ({ id: u.name, name: u.name, from: u.from_version, to: u.to_version })),
 					action: upgradeAll
 				}

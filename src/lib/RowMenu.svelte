@@ -13,6 +13,7 @@
 </script>
 
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import { tick } from 'svelte';
 
@@ -83,7 +84,7 @@
 	<button
 		type="button"
 		class="btn btn-sm btn-icon btn-ghost"
-		aria-label="More for {label}"
+		aria-label={t('More for {name}', { name: label })}
 		aria-haspopup="menu"
 		aria-expanded={open}
 		bind:this={trigger}
@@ -92,7 +93,7 @@
 		<Ellipsis size={16} strokeWidth={1.75} aria-hidden="true" />
 	</button>
 	{#if open}
-		<div class="menu overlay" class:up role="menu" aria-label="More for {label}" tabindex="-1" bind:this={menu} onkeydown={keydown}>
+		<div class="menu overlay" class:up role="menu" aria-label={t('More for {name}', { name: label })} tabindex="-1" bind:this={menu} onkeydown={keydown}>
 			{#each items as item (item.label)}
 				<button
 					type="button"

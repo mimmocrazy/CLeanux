@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import { onDestroy } from 'svelte';
 
 	interface Props {
@@ -7,7 +8,7 @@
 		label?: string;
 	}
 
-	const { onConfirm, durationMs = 3000, label = 'Hold to delete' }: Props = $props();
+	const { onConfirm, durationMs = 3000, label = t('Hold to delete') }: Props = $props();
 
 	let progress = $state(0);
 	let interval: ReturnType<typeof setInterval> | null = null;

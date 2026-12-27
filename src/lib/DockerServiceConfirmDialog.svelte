@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
 
 	/**
@@ -20,26 +21,27 @@
 	const { runningCount, onCancel, onConfirm }: Props = $props();
 </script>
 
-<ConfirmDialogShell title="Stop Docker?" {onCancel}>
+<ConfirmDialogShell title={t('Stop Docker?')} {onCancel}>
 	<p class="dialog-warning">
 		{#if runningCount > 0}
-			{runningCount === 1
-				? 'The 1 container running now will stop with it.'
-				: `All ${runningCount} containers running now will stop with them.`} Nothing is removed —
-			starting Docker again brings back what was running, unless it was started with
+			{tn(
+				runningCount,
+				'The 1 container running now will stop with it.',
+				'All {n} containers running now will stop with them.'
+			)}
+			{t('Nothing is removed — starting Docker again brings back what was running, unless it was started with')}
 			<code>--rm</code>.
 		{:else}
-			Nothing is running right now, so nothing stops with it.
+			{t('Nothing is running right now, so nothing stops with it.')}
 		{/if}
 	</p>
 
 	<p class="dialog-note">
-		Runs <code>systemctl stop docker.service</code> as root, through the CLeanux helper. You will
-		be asked to authenticate.
+		{t('Runs')} <code>systemctl stop docker.service</code> {t('as root, through the CLeanux helper. You will be asked to authenticate.')}
 	</p>
 
 	{#snippet actions()}
-		<button type="button" class="btn btn-secondary" onclick={onCancel}>Cancel</button>
-		<button type="button" class="btn btn-destructive" onclick={onConfirm}>Stop Docker</button>
+		<button type="button" class="btn btn-secondary" onclick={onCancel}>{t('Cancel')}</button>
+		<button type="button" class="btn btn-destructive" onclick={onConfirm}>{t('Stop Docker')}</button>
 	{/snippet}
 </ConfirmDialogShell>

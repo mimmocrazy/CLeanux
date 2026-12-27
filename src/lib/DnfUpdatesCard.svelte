@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import type { Upgrade } from './types';
 	import ActionBar from './ActionBar.svelte';
 	import EmptyState from './EmptyState.svelte';
@@ -75,35 +76,35 @@
 
 {#snippet upgradeAll()}
 	<button type="button" class="btn btn-sm btn-primary" disabled={busy} onclick={onRequestUpgradeAll}>
-		Upgrade all…
+		{t('Upgrade all…')}
 	</button>
 {/snippet}
 
-<section class="manager" aria-label="dnf, system packages">
+<section class="manager" aria-label={t('dnf, system packages')}>
 	{#if !available}
-		<p class="empty">dnf is not installed on this system.</p>
+		<p class="empty">{t('dnf is not installed on this system.')}</p>
 	{:else if upgrades === null}
-		<p class="empty">{loading ? 'Asking dnf…' : 'Nothing scanned yet.'}</p>
+		<p class="empty">{loading ? t('Asking dnf…') : t('Nothing scanned yet.')}</p>
 	{:else if list.length === 0 && error}
-		<EmptyState compact icon={RefreshCw} title="The dnf scan failed" description={error} />
+		<EmptyState compact icon={RefreshCw} title={t('The dnf scan failed')} description={error} />
 	{:else if list.length === 0}
 		<EmptyState
 			compact
 			icon={PackageCheck}
-			title="Up to date"
-			description="Every package dnf knows about is up to date."
+			title={t('Up to date')}
+			description={t('Every package dnf knows about is up to date.')}
 		/>
 	{:else}
 		<UpgradeList scope="dnf"
 			groups={[
 				{
 					key: 'all',
-					title: 'Ready to install',
+					title: t('Ready to install'),
 					lines: list.map((u) => ({ id: u.name, name: u.name, to: u.to_version, note: u.origin })),
 					action: upgradeAll
 				}
 			]}
-			noteLabel="Source"
+			noteLabel={t('Source')}
 			{selected}
 			onToggle={toggle}
 			onToggleGroup={toggleAll}
@@ -111,7 +112,7 @@
 
 		<ActionBar count={selected.size} noun={['package', 'packages']}>
 			<button type="button" class="btn btn-sm" disabled={busy} onclick={requestSelected}>
-				Upgrade selected…
+				{t('Upgrade selected…')}
 			</button>
 		</ActionBar>
 	{/if}

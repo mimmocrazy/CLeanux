@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { formatBytes, formatShare } from './format';
 	import { Spring, clamp, mix, onFrame, smooth, wake } from './spring';
@@ -272,7 +273,7 @@
 		tip = {
 			x: clamp(event.clientX - at.left, 110, Math.max(110, size.w - 110)),
 			y: Math.max(event.clientY - at.top, 40),
-			name: count > 1 ? `${name} applications` : name,
+			name: count > 1 ? t('{names} applications', { names: name }) : name,
 			detail: `${formatBytes(bytes)} · ${formatShare((bytes / total) * 100)}`
 		};
 	}

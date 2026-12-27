@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
+	import { plural, listed } from './sentence';
 	import { CATEGORY_TITLES, needsAuthentication, type CleanupGroup } from './cleanerItems';
 	import { formatBytes } from './format';
 	import { toneOfGroup } from './viz/diskModel';
@@ -29,11 +31,11 @@
 
 	const CONSEQUENCES: Partial<Record<CleanupGroup['category'], string>> = {
 		pacman_cache:
-			'Older versions may be unavailable from the repositories. Keep any archive you need for a downgrade.',
+			t('Older versions may be unavailable from the repositories. Keep any archive you need for a downgrade.'),
 		leftover_app_data:
-			"No currently installed Snap or Flatpak has this name. Deleting it removes that app's settings, saved data and any account sign-in it held — reinstalling the app will not bring this back.",
+			t("No currently installed Snap or Flatpak has this name. Deleting it removes that app's settings, saved data and any account sign-in it held — reinstalling the app will not bring this back."),
 		large_files:
-			"These are your own files — documents, downloads, media — not cache or leftover app data. Nothing here was checked against what's installed; review the list above carefully before deleting."
+			t("These are your own files — documents, downloads, media — not cache or leftover app data. Nothing here was checked against what's installed; review the list above carefully before deleting.")
 	};
 
 	const itemCount = $derived(groups.reduce((total, group) => total + group.items.length, 0));
@@ -47,14 +49,18 @@
 		groups.some((group) => group.category === 'leftover_app_data' || group.category === 'large_files')
 	);
 	/** How many and how much, once, in the question itself; the line under it says where from. */
-	const title = $derived(`Delete ${itemCount === 1 ? '1 item' : `${itemCount} items`}, ${formatBytes(totalBytes)}?`);
+	const title = $derived(
+		t('Delete {items}, {size}?', { items: plural(itemCount, 'item', 'items'), size: formatBytes(totalBytes) })
+	);
 	const summary = $derived(
-		groups.length === 1 ? `From ${CATEGORY_TITLES[groups[0].category]}` : `From ${groups.length} places`
+		groups.length === 1
+			? t('From {place}', { place: CATEGORY_TITLES[groups[0].category] })
+			: t('From {n} places', { n: groups.length })
 	);
 </script>
 
 <ConfirmDialogShell {title} {summary} size="wide" {onCancel}>
-	<p class="dialog-warning">This cannot be undone.</p>
+	<p class="dialog-warning">{t('This cannot be undone.')}</p>
 
 	<!-- One scroller for the whole selection, so a long group cannot push the verbs off screen. -->
 	<div class="dialog-list">
@@ -85,21 +91,21 @@
 	{#if authenticating.length > 0}
 		<p class="dialog-note">
 			{#if groups.length > authenticating.length}
-				You'll be asked to authenticate for {authenticating
-					.map((group) => CATEGORY_TITLES[group.category].toLowerCase())
-					.join(' and ')}: the system owns them, so they are deleted last, after everything else.
+				{t("You'll be asked to authenticate for {places}: the system owns them, so they are deleted last, after everything else.", {
+					places: listed(authenticating.map((group) => CATEGORY_TITLES[group.category].toLowerCase()))
+				})}
 			{:else}
-				This directory is owned by the system, so you will be asked to authenticate.
+				{t('This directory is owned by the system, so you will be asked to authenticate.')}
 			{/if}
 		</p>
 	{/if}
 
 	{#snippet actions()}
-		<button type="button" class="btn btn-secondary" onclick={onCancel}>Cancel</button>
+		<button type="button" class="btn btn-secondary" onclick={onCancel}>{t('Cancel')}</button>
 		{#if holdToDelete}
-			<HoldToDeleteButton {onConfirm} label="Hold to delete" />
+			<HoldToDeleteButton {onConfirm} label={t('Hold to delete')} />
 		{:else}
-			<button type="button" class="btn btn-destructive" onclick={onConfirm}>Delete</button>
+			<button type="button" class="btn btn-destructive" onclick={onConfirm}>{t('Delete')}</button>
 		{/if}
 	{/snippet}
 </ConfirmDialogShell>

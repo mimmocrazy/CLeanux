@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.svelte';
 import type { CleanupReport, DiskEntry, DiskScan, Filesystem } from '../types';
 
 /**
@@ -125,7 +126,7 @@ export function piecesFor(groups: readonly ItemGroup[], limit = PIECE_LIMIT): Mo
 		if (folded.length > 0) {
 			pieces.push({
 				id: `${group.key}:…`,
-				label: folded.length === 1 ? folded[0].name : `${folded.length} smaller items`,
+				label: folded.length === 1 ? folded[0].name : t('{n} smaller items', { n: folded.length }),
 				bytes: folded.reduce((s, i) => s + i.size_bytes, 0),
 				tone: group.tone,
 				shade: (pieces.length % 2) * FREED_SHADE,
@@ -141,7 +142,7 @@ export function freedModelFor(groups: readonly ItemGroup[]): DiskModel | null {
 	const pieces = piecesFor(groups);
 	const bytes = pieces.reduce((sum, piece) => sum + piece.bytes, 0);
 	if (bytes === 0) return null;
-	return { total: bytes, used: bytes, available: 0, bands: [{ id: FREED, label: 'Can be freed', bytes, tone: 'cache', pieces }], rest: [], measured: true };
+	return { total: bytes, used: bytes, available: 0, bands: [{ id: FREED, label: t('Can be freed'), bytes, tone: 'cache', pieces }], rest: [], measured: true };
 }
 
 const under = (path: string, folder: string) =>
@@ -158,14 +159,14 @@ export function mountOf(path: string, filesystems: readonly Filesystem[]): strin
 
 /** What a top-level folder is called by people who do not think in paths. */
 const FOLDER_NAMES: Record<string, string> = {
-	'/home': 'Home folder',
-	'/usr': 'Apps and system',
-	'/var': 'App and system data',
-	'/opt': 'Extra apps',
-	'/snap': 'Snap apps',
-	'/root': 'Root account',
-	'/boot': 'Startup files',
-	'/tmp': 'Temporary files'
+	get '/home'() { return t('Home folder'); },
+	get '/usr'() { return t('Apps and system'); },
+	get '/var'() { return t('App and system data'); },
+	get '/opt'() { return t('Extra apps'); },
+	get '/snap'() { return t('Snap apps'); },
+	get '/root'() { return t('Root account'); },
+	get '/boot'() { return t('Startup files'); },
+	get '/tmp'() { return t('Temporary files'); }
 };
 const FOLDER_TONES: Record<string, Tone> = { '/home': 'home', '/usr': 'apps', '/var': 'docker' };
 const SPARE_TONES: Tone[] = ['home', 'apps', 'docker'];
@@ -214,10 +215,10 @@ function usedBands(used: number, scan: DiskScan | null, mount: string, freed: re
 		const left = f.bytes - parts.reduce((s, c) => s + c.bytes, 0);
 		// Parts that claim more than their folder are not its parts; the folder stays whole.
 		if (parts.length < 2 || left < 0) return whole;
-		if (left > 0) parts.push({ id: `used:${f.path}/…`, label: `Other in ${f.label}`, bytes: left });
+		if (left > 0) parts.push({ id: `used:${f.path}/…`, label: t('Other in {place}', { place: f.label }), bytes: left });
 		return { ...whole, pieces: parts.map((c, i) => ({ ...c, tone, shade: SHADES[i % SHADES.length] })) };
 	});
-	if (used - named > 0) bands.push(band('used:rest', 'Everything else', used - named, 'system'));
+	if (used - named > 0) bands.push(band('used:rest', t('Everything else'), used - named, 'system'));
 	return bands;
 }
 
@@ -253,8 +254,8 @@ export function diskModelFor(
 	const pieces = squeeze === 1 ? all : all.map((p) => ({ ...p, bytes: p.bytes * squeeze }));
 	const freed = wanted * squeeze;
 	const split = usedBands(used - freed, scan, mount, here.flatMap((g) => g.items), filesystems, inside, removed);
-	const bands = split ?? (used - freed > 0 ? [band('used', 'In use', used - freed, 'home')] : []);
-	if (pieces.length > 0) bands.push({ id: FREED, label: 'Can be freed', bytes: freed, tone: 'cache', pieces });
+	const bands = split ?? (used - freed > 0 ? [band('used', t('In use'), used - freed, 'home')] : []);
+	if (pieces.length > 0) bands.push({ id: FREED, label: t('Can be freed'), bytes: freed, tone: 'cache', pieces });
 	const available = Math.min(capacity.available_bytes, total - used);
 	return {
 		total,
@@ -262,8 +263,8 @@ export function diskModelFor(
 		available,
 		bands,
 		rest: [
-			{ id: 'free', label: 'Free', bytes: available },
-			{ id: 'reserved', label: 'Reserved for the system', bytes: Math.max(0, total - used - available) }
+			{ id: 'free', label: t('Free'), bytes: available },
+			{ id: 'reserved', label: t('Reserved for the system'), bytes: Math.max(0, total - used - available) }
 		],
 		measured: split !== null
 	};

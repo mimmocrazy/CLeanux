@@ -12,6 +12,8 @@
 </script>
 
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
+	import { tb } from './i18n/backend';
 	import { invoke } from '@tauri-apps/api/core';
 	import { onMount } from 'svelte';
 	import HardDrive from '@lucide/svelte/icons/hard-drive';
@@ -121,9 +123,9 @@
 	 * this option disappears from view again the moment a real one is picked.
 	 */
 	const rootOptions = $derived([
-		{ value: UNSELECTED_ROOT, label: 'Select a folder' },
-		{ value: '', label: 'Home folder' },
-		...filesystems.map((fs) => ({ value: fs.mount_point, label: fs.mount_point === '/' ? 'Whole disk' : fs.mount_point }))
+		{ value: UNSELECTED_ROOT, label: t('Select a folder') },
+		{ value: '', label: t('Home folder') },
+		...filesystems.map((fs) => ({ value: fs.mount_point, label: fs.mount_point === '/' ? t('Whole disk') : fs.mount_point }))
 	]);
 
 	/**
@@ -223,7 +225,7 @@
 			level = result.level;
 			measuredAt = new Date();
 		} catch (cause) {
-			toasts.error(String(cause));
+			toasts.error(tb(cause));
 			scan = null;
 			level = null;
 			measuredAt = null;
@@ -256,7 +258,7 @@
 			const result = await invoke<DiskLevel>('disk_children', { path });
 			if (generation === openGeneration) level = result;
 		} catch (cause) {
-			if (generation === openGeneration) toasts.error(String(cause));
+			if (generation === openGeneration) toasts.error(tb(cause));
 		}
 	}
 
@@ -271,7 +273,7 @@
 		try {
 			return await invoke<DiskLevel>('disk_children', { path });
 		} catch (cause) {
-			toasts.error(String(cause));
+			toasts.error(tb(cause));
 			throw cause;
 		}
 	}
@@ -287,7 +289,7 @@
 		try {
 			return await invoke<DiskLevel>('disk_children', { path, limit });
 		} catch (cause) {
-			toasts.error(String(cause));
+			toasts.error(tb(cause));
 			throw cause;
 		}
 	}
@@ -315,7 +317,7 @@
 			tree?.clearSelection();
 			await startScan();
 		} catch (cause) {
-			toasts.error(String(cause));
+			toasts.error(tb(cause));
 		}
 	}
 </script>
@@ -327,7 +329,7 @@
 		<Select
 			value={root}
 			options={rootOptions}
-			ariaLabel="Folder to measure"
+			ariaLabel={t('Folder to measure')}
 			disabled={scanning}
 			onChange={(value) => {
 				root = value;
@@ -336,7 +338,7 @@
 			}}
 		/>
 		{#if scanning}
-			<button type="button" class="btn" onclick={cancelScan}>Cancel</button>
+			<button type="button" class="btn" onclick={cancelScan}>{t('Cancel')}</button>
 		{/if}
 	</div>
 {/snippet}
@@ -349,8 +351,8 @@
 	{#if !scanning && scan !== null && !scan.complete}
 		<StatusCallout
 			tone="warn"
-			title="This scan was cancelled, so the totals below are incomplete."
-			message="Nothing can be deleted from a partial scan — run it again first."
+			title={t('This scan was cancelled, so the totals below are incomplete.')}
+			message={t('Nothing can be deleted from a partial scan — run it again first.')}
 		/>
 	{/if}
 
@@ -361,17 +363,17 @@
 	     space the tree will take. -->
 	{#if scanning}
 		<ProgressBar
-			label="Measuring disk usage"
+			label={t('Measuring disk usage')}
 			caption={progress === null
-				? 'Measuring…'
-				: `Measured ${progress.entries.toLocaleString()} items, ${formatBytes(progress.bytes)} so far…`}
+				? t('Measuring…')
+				: t('Measured {n} items, {size} so far…', { n: progress.entries, size: formatBytes(progress.bytes) })}
 		/>
 		<Skeleton rows={8} />
 	{:else if scan === null}
 		<EmptyState
 			icon={HardDrive}
-			title="Select a folder to analyze"
-			description="Pick Home folder or a mounted filesystem above and the scan starts right away. Reading sizes needs no authentication; deleting stays limited to your home folder."
+			title={t('Select a folder to analyze')}
+			description={t('Pick Home folder or a mounted filesystem above and the scan starts right away. Reading sizes needs no authentication; deleting stays limited to your home folder.')}
 		/>
 	{:else if level}
 		<DiskTree
@@ -400,7 +402,7 @@
 				})),
 				{
 					mark: '',
-					text: 'Reading sizes needs no authentication and changes nothing. Deleting is limited to your home folder, and every deletion is listed for you to confirm first.'
+					text: t('Reading sizes needs no authentication and changes nothing. Deleting is limited to your home folder, and every deletion is listed for you to confirm first.')
 				}
 			]}
 		/>

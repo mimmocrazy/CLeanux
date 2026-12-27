@@ -8,6 +8,8 @@
 </script>
 
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
+	import { plural } from './sentence';
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
@@ -115,7 +117,7 @@
 	 */
 	const SORTABLE: { id: SortColumn; label: string }[] = [
 		{ id: 'cpu', label: 'CPU' },
-		{ id: 'memory', label: 'Memory' }
+		{ id: 'memory', label: t('Memory') }
 	];
 
 	/**
@@ -128,10 +130,13 @@
 	 */
 	const ioCoverage = $derived(
 		metrics === null
-			? 'Disk I/O has not been measured yet.'
+			? t('Disk I/O has not been measured yet.')
 			: !metrics.has_io_baseline
-				? 'Disk I/O appears after the next refresh: a rate only exists between two readings.'
-				: `Disk I/O measured for ${metrics.processes_measured} of ${metrics.processes_total} processes — the kernel denies the rest to this user.`
+				? t('Disk I/O appears after the next refresh: a rate only exists between two readings.')
+				: t('Disk I/O measured for {n} of {total} processes — the kernel denies the rest to this user.', {
+						n: metrics.processes_measured,
+						total: metrics.processes_total
+					})
 	);
 
 	/**
@@ -158,11 +163,11 @@
 	function ioTitle(group: AppGroup): string {
 		const io = groupIo(group);
 		if (io.rate === null) {
-			return 'Not measured: the kernel does not let this user read /proc/<pid>/io for these processes';
+			return t('Not measured: the kernel does not let this user read /proc/<pid>/io for these processes');
 		}
 		return io.partial
-			? 'Partial: only some processes in this application could be measured'
-			: 'Bytes reaching the disk, read and written';
+			? t('Partial: only some processes in this application could be measured')
+			: t('Bytes reaching the disk, read and written');
 	}
 
 	/** One process's total disk I/O, or null when the kernel would not say. */
@@ -480,26 +485,26 @@
 		const notes: Footnote[] = [
 			{
 				mark: '1',
-				text: `${ioCoverage} It counts bytes that actually reached the disk, so a file served from the page cache does not appear.`
+				text: `${ioCoverage} ${t('It counts bytes that actually reached the disk, so a file served from the page cache does not appear.')}`
 			}
 		];
 		const shown = [...userGroups, ...(showSystem ? systemGroups : [])];
 		if (shown.some((group) => group.cpu_percent === null)) {
 			notes.push({
 				mark: '—',
-				text: 'CPU usage appears after the next refresh — it can only be measured as a change between two readings.'
+				text: t('CPU usage appears after the next refresh — it can only be measured as a change between two readings.')
 			});
 		}
 		if (shown.some((group) => !group.memory_exact)) {
 			notes.push({
 				mark: '≈',
-				text: 'A memory total marked this way is approximate: those processes belong to another user, where the kernel only reports a figure that counts shared memory more than once.'
+				text: t('A memory total marked this way is approximate: those processes belong to another user, where the kernel only reports a figure that counts shared memory more than once.')
 			});
 		}
 		if (shown.some((group) => groupIo(group).partial)) {
 			notes.push({
 				mark: '*',
-				text: 'A Disk I/O total marked this way covers only the processes the kernel let this user measure, not the whole application.'
+				text: t('A Disk I/O total marked this way covers only the processes the kernel let this user measure, not the whole application.')
 			});
 		}
 		return notes;
@@ -526,7 +531,7 @@
 		<button
 			type="button"
 			class="btn btn-sm btn-icon btn-ghost"
-			aria-label="More for {label}"
+			aria-label={t('More for {name}', { name: label })}
 			aria-haspopup="menu"
 			aria-expanded={menuFor === id}
 			onclick={(event) => openMenu(id, event.currentTarget)}
@@ -534,7 +539,7 @@
 			<Ellipsis size={16} strokeWidth={1.75} aria-hidden="true" />
 		</button>
 		{#if menuFor === id}
-			<div class="menu overlay" role="menu" aria-label="More for {label}" tabindex="-1" bind:this={menuEl} onkeydown={menuKeydown}>
+			<div class="menu overlay" role="menu" aria-label={t('More for {name}', { name: label })} tabindex="-1" bind:this={menuEl} onkeydown={menuKeydown}>
 				{@render items()}
 			</div>
 		{/if}
@@ -560,7 +565,9 @@
 							type="button"
 							class="disclose"
 							class:open
-							aria-label="{open ? 'Hide' : 'Show'} the {group.processes.length} processes of {group.name}"
+							aria-label={open
+								? t('Hide the {n} processes of {name}', { n: group.processes.length, name: group.name })
+								: t('Show the {n} processes of {name}', { n: group.processes.length, name: group.name })}
 							aria-expanded={open}
 							onclick={() => toggle(group)}
 						>
@@ -572,7 +579,7 @@
 					<AppIcon src={group.icon_data_uri} name={group.name} colorKey={group.key} size={32} />
 					<span class="who">
 						<span class="app-name">{group.name}</span>
-						<span class="under">{under(`${group.processes.length} ${group.processes.length === 1 ? 'process' : 'processes'}`, io.rate, io.partial)}</span>
+						<span class="under">{under(plural(group.processes.length, 'process', 'processes'), io.rate, io.partial)}</span>
 					</span>
 					<span class="origin">{formatOrigin(group.origin)}</span>
 				</span>
@@ -581,8 +588,8 @@
 			<td
 				class="num"
 				title={group.memory_exact
-					? 'Proportional set size: shared memory counted once'
-					: 'Approximate: some processes could only be measured by RSS, which counts shared memory more than once'}
+					? t('Proportional set size: shared memory counted once')
+					: t('Approximate: some processes could only be measured by RSS, which counts shared memory more than once')}
 			>
 				{@render reading(
 					group.key,
@@ -599,25 +606,25 @@
 			<td class="num"><span class="figure">{group.processes.length}</span></td>
 			<td class="actions">
 				<span class="row-verbs">
-					<button type="button" class="btn btn-sm btn-ghost" onclick={() => ask(group, group.processes)}>Quit</button>
+					<button type="button" class="btn btn-sm btn-ghost" onclick={() => ask(group, group.processes)}>{t('Quit')}</button>
 					{#snippet groupItems()}
 						{#if isExpandable(group)}
 							<button type="button" role="menuitem" onclick={() => { toggle(group); closeMenu(true); }}>
-								{open ? 'Hide processes' : 'Show processes'}
+								{open ? t('Hide processes') : t('Show processes')}
 							</button>
 						{/if}
 						<button
 							type="button"
 							role="menuitem"
 							aria-label={isEffectivelySystem(group)
-								? `Move ${group.name} to the main Applications list`
-								: `Move ${group.name} to the system list`}
+								? t('Move {name} to the main Applications list', { name: group.name })
+								: t('Move {name} to the system list', { name: group.name })}
 							onclick={() => { toggleSystemOverride(group); closeMenu(true); }}
 						>
-							{isEffectivelySystem(group) ? 'Move to the main list' : 'Move to the system list'}
+							{isEffectivelySystem(group) ? t('Move to the main list') : t('Move to the system list')}
 						</button>
 						<button type="button" role="menuitem" onclick={() => ask(group, group.processes, true)}>
-							Force quit…
+							{t('Force quit…')}
 						</button>
 					{/snippet}
 					{@render overflow(group.key, group.name, groupItems)}
@@ -646,7 +653,7 @@
 					<td class="num"></td>
 					<td class="actions">
 						<span class="row-verbs">
-							<button type="button" class="btn btn-sm btn-ghost" onclick={() => ask(group, [process])}>Quit</button>
+							<button type="button" class="btn btn-sm btn-ghost" onclick={() => ask(group, [process])}>{t('Quit')}</button>
 						</span>
 					</td>
 				</tr>
@@ -678,7 +685,7 @@
 				</span>
 			</td>
 			<td class="num">{@render reading(group.key, process.cpu_percent, formatCpu(process.cpu_percent), 'cpu')}</td>
-			<td class="num" title={process.memory_exact ? undefined : 'Approximate: measured by RSS'}>
+			<td class="num" title={process.memory_exact ? undefined : t('Approximate: measured by RSS')}>
 				{@render reading(
 					group.key,
 					memoryPercent(process.memory_kilobytes),
@@ -692,19 +699,21 @@
 			<td class="num"><span class="pid">{process.pid}</span></td>
 			<td class="actions">
 				<span class="row-verbs">
-					<button type="button" class="btn btn-sm btn-ghost" onclick={() => ask(group, [process])}>Quit</button>
+					<button type="button" class="btn btn-sm btn-ghost" onclick={() => ask(group, [process])}>{t('Quit')}</button>
 					{#snippet processItems()}
 						<button
 							type="button"
 							role="menuitem"
 							aria-label={isEffectivelySystem(group)
-								? `Move ${group.name} to the main Applications list`
-								: `Move ${group.name} to the system list`}
+								? t('Move {name} to the main Applications list', { name: group.name })
+								: t('Move {name} to the system list', { name: group.name })}
 							onclick={() => { toggleSystemOverride(group); closeMenu(true); }}
 						>
-							{isEffectivelySystem(group) ? `Move ${group.name} to the main list` : `Move ${group.name} to the system list`}
+							{isEffectivelySystem(group)
+								? t('Move {name} to the main list', { name: group.name })
+								: t('Move {name} to the system list', { name: group.name })}
 						</button>
-						<button type="button" role="menuitem" onclick={() => ask(group, [process], true)}>Force quit…</button>
+						<button type="button" role="menuitem" onclick={() => ask(group, [process], true)}>{t('Force quit…')}</button>
 					{/snippet}
 					{@render overflow(id, `${process.label} (${process.pid})`, processItems)}
 				</span>
@@ -739,7 +748,7 @@
 				<tr>
 					<th class="name-cell" aria-sort={sortState('name')}>
 						<button type="button" class="sort spec-label" class:active={sortColumn === 'name'} onclick={() => onSort('name')}>
-							Name
+							{t('Name')}
 							{#if sortColumn === 'name'}
 								{#if sortDescending}<ArrowDown size={12} strokeWidth={2} aria-hidden="true" />{:else}<ArrowUp size={12} strokeWidth={2} aria-hidden="true" />{/if}
 							{/if}
@@ -755,9 +764,9 @@
 							</button>
 						</th>
 					{/each}
-					<th class="num io-head spec-label" title={ioCoverage}>Disk I/O<sup>1</sup></th>
-					<th class="num spec-label">{grouped ? 'Processes' : 'PID'}</th>
-					<th class="actions"><span class="visually-hidden">Actions</span></th>
+					<th class="num io-head spec-label" title={ioCoverage}>{t('Disk I/O')}<sup>1</sup></th>
+					<th class="num spec-label">{grouped ? t('Processes') : 'PID'}</th>
+					<th class="actions"><span class="visually-hidden">{t('Actions')}</span></th>
 				</tr>
 			</thead>
 
@@ -779,7 +788,9 @@
 						<td colspan={columnCount}>
 							<button type="button" class="system-toggle" aria-expanded={showSystem} onclick={() => onShowSystemChange(!showSystem)}>
 								<span class="disclose" class:open={showSystem} aria-hidden="true"><ChevronRight size={14} strokeWidth={1.75} /></span>
-								{showSystem ? 'Hide' : 'Show'} system processes ({systemCount})
+								{showSystem
+									? t('Hide system processes ({n})', { n: systemCount })
+									: t('Show system processes ({n})', { n: systemCount })}
 							</button>
 						</td>
 					</tr>
@@ -796,7 +807,7 @@
 
 		{#if userGroups.length === 0 && systemGroups.length === 0}
 			<p class="empty">
-				{search ? `Nothing matches “${search}”.` : 'No applications running.'}
+				{search ? t('Nothing matches “{query}”.', { query: search }) : t('No applications running.')}
 			</p>
 		{/if}
 	</div>

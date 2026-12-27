@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
+	import { tb } from './i18n/backend';
 	import { invoke } from '@tauri-apps/api/core';
 	import { onMount } from 'svelte';
 	import AutostartList from './AutostartList.svelte';
@@ -52,7 +54,7 @@
 				void rescan();
 			}
 		} catch (cause) {
-			toasts.error(String(cause));
+			toasts.error(tb(cause));
 		}
 	});
 
@@ -66,8 +68,8 @@
 		} catch (cause) {
 			if (!startupScan.current(token)) return;
 			// With nothing on screen the failure is the page; over a list, a toast is enough.
-			if (startupScan.result === null) startupScan.error = String(cause);
-			else toasts.error(String(cause));
+			if (startupScan.result === null) startupScan.error = tb(cause);
+			else toasts.error(tb(cause));
 		} finally {
 			if (startupScan.current(token)) startupScan.pending = false;
 		}
@@ -78,13 +80,13 @@
 			? [
 					{
 						mark: '',
-						text: 'Turning one off never uninstalls anything: it writes Hidden=true into your own ~/.config/autostart. The distribution\'s files are never modified, so turning it on again restores exactly what was there.'
+						text: t("Turning one off never uninstalls anything: it writes Hidden=true into your own ~/.config/autostart. The distribution's files are never modified, so turning it on again restores exactly what was there.")
 					}
 				]
 			: [
 					{
 						mark: '1',
-						text: 'Boot time is what systemd-analyze blame measured for that unit at the last boot. It is not how much sooner the machine would be usable without it: units start in parallel, and a simple service counts as started the moment it is spawned.'
+						text: t('Boot time is what systemd-analyze blame measured for that unit at the last boot. It is not how much sooner the machine would be usable without it: units start in parallel, and a simple service counts as started the moment it is spawned.')
 					}
 				]
 	);
@@ -135,7 +137,7 @@
 			toasts.success(res);
 			await rescan();
 		} catch (cause) {
-			toasts.error(String(cause));
+			toasts.error(tb(cause));
 		}
 	}
 </script>
@@ -143,16 +145,15 @@
 <div class="startup">
 	{#if !available}
 		<p class="empty">
-			This machine does not have systemd, so there is nothing here to show. CLeanux does not
-			guess at another init system's configuration.
+			{t("This machine does not have systemd, so there is nothing here to show. CLeanux does not guess at another init system's configuration.")}
 		</p>
 	{:else if report === null && startupScan.error && !loading}
-		<StatusCallout tone="error" title="The startup items could not be read" message={startupScan.error} onRetry={rescan} />
+		<StatusCallout tone="error" title={t('The startup items could not be read')} message={startupScan.error} onRetry={rescan} />
 	{:else if report === null && loading}
-		<ProgressBar label="Scanning startup items" caption="Reading login items and systemd units…" />
+		<ProgressBar label={t('Scanning startup items')} caption={t('Reading login items and systemd units…')} />
 		<Skeleton rows={6} />
 	{:else if report === null}
-		<p class="empty">Nothing scanned yet. Reading this list needs no authentication.</p>
+		<p class="empty">{t('Nothing scanned yet. Reading this list needs no authentication.')}</p>
 	{:else}
 		{#if section === 'startup'}
 			<AutostartList
@@ -164,8 +165,8 @@
 			/>
 		{:else}
 			<UnitsList
-				title="In your session"
-				subtitle="systemd user units. Changing one needs no authentication — they are yours."
+				title={t('In your session')}
+				subtitle={t('systemd user units. Changing one needs no authentication — they are yours.')}
 				units={report.user_units}
 				error={report.user_units_error}
 				needsAuthentication={false}
@@ -175,8 +176,8 @@
 			/>
 
 			<UnitsList
-				title="At boot"
-				subtitle="systemd system units, started before anyone logs in."
+				title={t('At boot')}
+				subtitle={t('systemd system units, started before anyone logs in.')}
 				units={report.system_units}
 				error={report.system_units_error}
 				needsAuthentication={true}

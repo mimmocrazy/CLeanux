@@ -1,3 +1,4 @@
+import { tb } from '../i18n/backend';
 import { invoke } from '@tauri-apps/api/core';
 import type {
 	CleanupReport,
@@ -122,7 +123,7 @@ export async function ensureScanned<T>(store: ScanStore<T>, command: string): Pr
 			store.set(result, token);
 			return result;
 		} catch (cause) {
-			if (store.current(token)) store.error = String(cause);
+			if (store.current(token)) store.error = tb(cause);
 			return null;
 		} finally {
 			if (store.current(token)) {
@@ -342,7 +343,7 @@ export async function refreshFilesystems(): Promise<void> {
 		const filesystems = await invoke<Filesystem[]>('list_filesystems');
 		if (Array.isArray(filesystems)) filesystemsScan.set(filesystems, token);
 	} catch (cause) {
-		if (filesystemsScan.current(token) && filesystemsScan.result === null) filesystemsScan.error = String(cause);
+		if (filesystemsScan.current(token) && filesystemsScan.result === null) filesystemsScan.error = tb(cause);
 	} finally {
 		if (filesystemsScan.current(token)) filesystemsScan.pending = false;
 	}

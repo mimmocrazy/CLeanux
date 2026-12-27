@@ -190,7 +190,7 @@ describe('the metric palette', () => {
 		// Phase 64: the figure is ink. The colour is on the slab, on the slice the figure counts.
 		expect(STYLE).not.toMatch(/color:\s*var\(--metric-(cleanup|updates)\)/);
 		const slab = readFileSync(join(process.cwd(), 'src/lib/viz/diskModel.ts'), 'utf8');
-		expect(slab).toMatch(/id: FREED, label: 'Can be freed', bytes: freed, tone: 'cache'/);
+		expect(slab).toMatch(/id: FREED, label: t\('Can be freed'\), bytes: freed, tone: 'cache'/);
 	});
 });
 

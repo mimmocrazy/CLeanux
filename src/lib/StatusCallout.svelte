@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import type { Snippet } from 'svelte';
 	import Info from '@lucide/svelte/icons/info';
 	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
@@ -24,10 +25,10 @@
 		retryDisabled?: boolean;
 	}
 
-	const { tone = 'info', title, message, children, onRetry, retryLabel = 'Try again', retryDisabled = false }: Props = $props();
+	const { tone = 'info', title, message, children, onRetry, retryLabel = t('Try again'), retryDisabled = false }: Props = $props();
 
 	const Icon = $derived(tone === 'error' ? CircleX : tone === 'warn' ? TriangleAlert : Info);
-	const kind = $derived(tone === 'error' ? 'Error' : tone === 'warn' ? 'Check first' : 'Note');
+	const kind = $derived(tone === 'error' ? t('Error') : tone === 'warn' ? t('Check first') : t('Note'));
 </script>
 
 <div class="callout well {tone}" role={tone === 'error' ? 'alert' : 'status'}>

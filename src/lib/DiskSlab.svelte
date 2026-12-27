@@ -22,6 +22,7 @@
 </script>
 
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { formatBytes, formatShare } from './format';
 	import { Spring, clamp, onFrame, smooth, wake } from './spring';
@@ -302,7 +303,7 @@
 	function caption(c: SlabCell, strength: number) {
 		if (!ctx || strength <= 0.01) return;
 		const bytes = drawn.filter((p) => p.band === FREED).reduce((s, p) => s + motionOf(p.id).size.x, 0);
-		const name = 'Can be freed';
+		const name = t('Can be freed');
 		const size = formatBytes(bytes);
 		ctx.font = `570 14.5px ${font}`;
 		const nameWidth = ctx.measureText(name).width;
@@ -372,7 +373,8 @@
 	const freedBytes = () => model?.bands.find((b) => b.id === FREED)?.bytes ?? 0;
 	function share(bytes: number, of: number): string {
 		if (of <= 0) return '';
-		return `${formatShare((bytes / of) * 100)} of ${view === 'slice' ? 'what was found' : 'the disk'}`;
+		const part = formatShare((bytes / of) * 100);
+		return view === 'slice' ? t('{share} of what was found', { share: part }) : t('{share} of the disk', { share: part });
 	}
 
 	/** Standing back, the part under the pointer comes forward a little inside its folder. */

@@ -1224,4 +1224,5 @@ export type TabId =
 	| 'disk'
 	| 'updates'
 	| 'ports'
-	| 'docker';
+	| 'docker'
+	| 'settings';

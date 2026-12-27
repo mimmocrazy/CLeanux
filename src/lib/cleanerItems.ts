@@ -1,3 +1,5 @@
+import { t, tn } from './i18n/index.svelte';
+import type { Plain } from './i18n/index.svelte';
 import { formatBytes } from './format';
 import { listed, plural } from './sentence';
 import type {
@@ -34,14 +36,14 @@ export interface CleanupGroup {
 
 /** The sentence-case name of each category, as the preview and its outcome messages say it. */
 export const CATEGORY_TITLES: Record<CleanupCategory, string> = {
-	cache: 'Application cache',
-	trash: 'Trash',
-	apt_archives: 'Downloaded package files (apt)',
-	dnf_cache: 'Downloaded package files (dnf)',
-	pacman_cache: 'Downloaded package files (pacman)',
-	dev_cache: 'Developer environments',
-	leftover_app_data: 'Leftover app data',
-	large_files: 'Large files'
+	get cache() { return t('Application cache'); },
+	get trash() { return t('Trash'); },
+	get apt_archives() { return t('Downloaded package files (apt)'); },
+	get dnf_cache() { return t('Downloaded package files (dnf)'); },
+	get pacman_cache() { return t('Downloaded package files (pacman)'); },
+	get dev_cache() { return t('Developer environments'); },
+	get leftover_app_data() { return t('Leftover app data'); },
+	get large_files() { return t('Large files'); }
 };
 
 /** Only the package managers' own caches are owned by root, so only they go through polkit. */
@@ -85,11 +87,11 @@ export function cacheLineFor(report: CleanupReport | null): string | null {
 	if (report === null) return null;
 	const packages = packageFilesFor(report);
 	const total = sum([...report.cache, ...report.trash, ...packages]);
-	if (total === 0) return 'Nothing to free here.';
-	return freedLine(`${formatBytes(total)} can be freed`, [
-		[sum(report.cache), 'cache'],
-		[sum(report.trash), 'trash'],
-		[sum(packages), 'package files']
+	if (total === 0) return t('Nothing to free here.');
+	return freedLine(t('{size} can be freed', { size: formatBytes(total) }), [
+		[sum(report.cache), t('cache')],
+		[sum(report.trash), t('trash')],
+		[sum(packages), t('package files')]
 	]);
 }
 
@@ -97,8 +99,8 @@ export function cacheLineFor(report: CleanupReport | null): string | null {
 export function devLineFor(report: DevCacheReport | null): string | null {
 	if (report === null) return null;
 	const all = [...report.rust, ...report.node, ...report.python];
-	if (all.length === 0) return 'No build folders found.';
-	return freedLine(`${formatBytes(sum(all))} in ${plural(all.length, 'build folder', 'build folders')}`, [
+	if (all.length === 0) return t('No build folders found.');
+	return freedLine(t('{size} in {items}', { size: formatBytes(sum(all)), items: plural(all.length, 'build folder', 'build folders') }), [
 		[sum(report.rust), 'Rust'],
 		[sum(report.node), 'Node.js'],
 		[sum(report.python), 'Python']
@@ -109,17 +111,21 @@ export function devLineFor(report: DevCacheReport | null): string | null {
 export function leftoversLineFor(report: LeftoverReport | null): string | null {
 	if (report === null) return null;
 	const all = [...report.snap, ...report.flatpak];
-	if (all.length === 0) return 'No leftovers from uninstalled apps.';
-	const from = report.snap.length === 0 ? 'Flatpak' : report.flatpak.length === 0 ? 'Snap' : 'Snap and Flatpak';
-	return `${formatBytes(sum(all))} left behind by ${plural(all.length, 'uninstalled app', 'uninstalled apps')} from ${from}.`;
+	if (all.length === 0) return t('No leftovers from uninstalled apps.');
+	const from = report.snap.length === 0 ? 'Flatpak' : report.flatpak.length === 0 ? 'Snap' : t('Snap and Flatpak');
+	return t('{size} left behind by {apps} from {from}.', {
+		size: formatBytes(sum(all)),
+		apps: plural(all.length, 'uninstalled app', 'uninstalled apps'),
+		from
+	});
 }
 
 /** Large files: how much, how many, and the threshold they were found at. */
 export function largeFilesLineFor(files: LargeFileItem[] | null, minSizeBytes: number): string | null {
 	if (files === null) return null;
-	const over = `over ${formatBytes(minSizeBytes)}`;
-	if (files.length === 0) return `No files ${over}.`;
-	return `${formatBytes(sum(files))} in ${plural(files.length, 'file', 'files')} ${over}.`;
+	const least = formatBytes(minSizeBytes);
+	if (files.length === 0) return t('No files over {least}.', { least });
+	return t('{size} in {files} over {least}.', { size: formatBytes(sum(files)), files: plural(files.length, 'file', 'files'), least });
 }
 
 /**
@@ -137,15 +143,15 @@ export function packagesLineFor(
 	if (available.snap && snap !== null) {
 		const n = snap.revisions.length;
 		kept ||= n > 0;
-		if (n > 0) said.push(`${formatBytes(snap.total_bytes)} in ${plural(n, 'old snap revision', 'old snap revisions')}`);
+		if (n > 0) said.push(t('{size} in {items}', { size: formatBytes(snap.total_bytes), items: plural(n, 'old snap revision', 'old snap revisions') }));
 	}
 	if (available.flatpak && flatpak !== null) {
 		const refs = [...flatpak.user, ...flatpak.system];
 		const sized = refs.filter((ref) => ref.size_bytes !== null) as { size_bytes: number }[];
 		kept ||= refs.length > 0;
 		if (refs.length > 0) {
-			const floor = sized.length < refs.length ? 'at least ' : '';
-			said.push(`${floor}${formatBytes(sum(sized))} in ${plural(refs.length, 'unused runtime', 'unused runtimes')}`);
+			const figures = { size: formatBytes(sum(sized)), items: plural(refs.length, 'unused runtime', 'unused runtimes') };
+			said.push(sized.length < refs.length ? t('at least {size} in {items}', figures) : t('{size} in {items}', figures));
 		}
 	}
 	if (kept) {
@@ -153,30 +159,38 @@ export function packagesLineFor(
 		return `${line.charAt(0).toUpperCase()}${line.slice(1)}.`;
 	}
 	const answered = (available.snap && snap !== null) || (available.flatpak && flatpak !== null);
-	return answered ? 'Nothing old kept after an update.' : null;
+	return answered ? t('Nothing old kept after an update.') : null;
 }
 
 /** Configs: what dpkg still holds for removed packages, and how many of them hold your edits. */
 export function configsLineFor(packages: ResidualPackage[] | null): string | null {
 	if (packages === null) return null;
-	if (packages.length === 0) return 'No settings left behind by removed packages.';
+	if (packages.length === 0) return t('No settings left behind by removed packages.');
 	const bytes = packages.reduce((total, pkg) => total + pkg.bytes_on_disk, 0);
 	const edited = packages.filter((pkg) => pkg.conffiles.some((file) => file.state === 'locally_modified')).length;
-	const line = `${formatBytes(bytes)} of settings from ${plural(packages.length, 'removed package', 'removed packages')}.`;
+	const line = t('{size} of settings from {packages}.', {
+		size: formatBytes(bytes),
+		packages: plural(packages.length, 'removed package', 'removed packages')
+	});
 	if (edited === 0) return line;
-	return `${line} You edited ${packages.length === 1 ? 'them' : `${edited.toLocaleString('en-US')} of them`}, so look before purging.`;
+	return `${line} ${packages.length === 1 ? t('You edited them, so look before purging.') : tn(edited, 'You edited {n} of them, so look before purging.|one', 'You edited {n} of them, so look before purging.')}`;
 }
 
 /**
  * Phase 64 — what happens after one of these caches is deleted, for the ones whose owner is
  * known by the folder's name. A folder that is not here gets no note: guessing would be a promise.
  */
-const AFTER_DELETING: Record<string, readonly string[]> = {
+const AFTER_DELETING = {
 	'Downloaded again when needed': ['uv', 'pip', 'npm', 'yarn', 'pnpm', 'pypoetry', 'puppeteer', 'ms-playwright', 'Cypress', 'electron', 'electron-builder', 'node-gyp', 'huggingface', 'winetricks'],
 	'Rebuilt as you browse': ['mozilla', 'firefox', 'google-chrome', 'chromium', 'BraveSoftware', 'microsoft-edge', 'vivaldi', 'opera', 'epiphany'],
 	'Rebuilt as you build': ['go-build', 'ccache', 'sccache'],
 	'Redrawn when you open a folder': ['thumbnails'],
 	'Rebuilt when an app starts': ['fontconfig', 'mesa_shader_cache', 'mesa_shader_cache_db', 'gstreamer-1.0', 'babl', 'gegl-0.4']
-};
-const NOTE_BY_NAME = new Map(Object.entries(AFTER_DELETING).flatMap(([note, names]) => names.map((n) => [n, note] as const)));
-export const afterDeleting = (cacheName: string): string | undefined => NOTE_BY_NAME.get(cacheName);
+} satisfies Partial<Record<Plain, readonly string[]>>;
+const NOTE_BY_NAME = new Map(
+	Object.entries(AFTER_DELETING).flatMap(([note, names]) => names.map((n) => [n, note as keyof typeof AFTER_DELETING] as const))
+);
+export function afterDeleting(cacheName: string): string | undefined {
+	const note = NOTE_BY_NAME.get(cacheName);
+	return note && t(note);
+}

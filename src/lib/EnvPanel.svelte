@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
+	import { plural } from './sentence';
+	import { tb } from './i18n/backend';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
 	import StatusCallout from './StatusCallout.svelte';
 	import { invoke } from '@tauri-apps/api/core';
@@ -54,7 +57,7 @@
 			error = null;
 		} catch (cause) {
 			if (gen !== generation) return;
-			error = String(cause);
+			error = tb(cause);
 			report = null;
 		} finally {
 			if (gen === generation) loading = false;
@@ -74,7 +77,7 @@
 			error = null;
 		} catch (cause) {
 			if (gen !== generation) return;
-			error = String(cause);
+			error = tb(cause);
 		} finally {
 			if (gen === generation) revealing = null;
 		}
@@ -82,8 +85,8 @@
 
 	const summary = $derived.by(() => {
 		if (!report || report.variables.length === 0) return undefined;
-		const count = `${report.variables.length} variable${report.variables.length === 1 ? '' : 's'}`;
-		return report.masked > 0 ? `${count} · ${report.masked} hidden` : count;
+		const count = plural(report.variables.length, 'variable', 'variables');
+		return report.masked > 0 ? `${count} · ${tn(report.masked, '{n} hidden|one', '{n} hidden')}` : count;
 	});
 
 	function hide(key: string) {
@@ -101,22 +104,20 @@
 
 <!-- Phase 64: over the page, not under the list. Below a long list of containers it opened off
      the bottom of the window, and the button that asked for it looked as if it did nothing. -->
-<ConfirmDialogShell title="Environment of {container.name}" {summary} size="wide" testId="env-panel" onCancel={onClose}>
+<ConfirmDialogShell title={t('Environment of {name}', { name: container.name })} {summary} size="wide" testId="env-panel" onCancel={onClose}>
 	{#if loading}
-		<p class="muted">Reading the container's configuration…</p>
+		<p class="muted">{t("Reading the container's configuration…")}</p>
 	{:else if error}
 		<StatusCallout tone="error" title={error} />
 	{/if}
 
 	{#if report}
 		{#if report.variables.length === 0}
-			<p class="muted">This container has no environment variables set.</p>
+			<p class="muted">{t('This container has no environment variables set.')}</p>
 		{:else}
 			{#if report.guessed}
 				<p class="caution">
-					Which values are hidden is guessed from the variable's <em>name</em>. A secret stored
-					under an unusual name is shown in full here, and an ordinary value with an alarming name
-					is hidden for nothing. Read it as a precaution, not as a guarantee.
+					{t("Which values are hidden is guessed from the variable's")} <em>{t('name')}</em>{t('. A secret stored under an unusual name is shown in full here, and an ordinary value with an alarming name is hidden for nothing. Read it as a precaution, not as a guarantee.')}
 				</p>
 			{/if}
 
@@ -131,12 +132,12 @@
 							<span class="value revealed" data-testid="revealed-value"
 								>{revealed[variable.key]}</span
 							>
-							<button type="button" class="btn btn-sm btn-ghost" onclick={() => hide(variable.key)}>Hide</button>
+							<button type="button" class="btn btn-sm btn-ghost" onclick={() => hide(variable.key)}>{t('Hide')}</button>
 						{:else}
 							<span class="value hidden">
-								hidden{variable.value_length !== null
-									? `, ${variable.value_length} character${variable.value_length === 1 ? '' : 's'}`
-									: ''}
+								{variable.value_length === null
+									? t('hidden')
+									: tn(variable.value_length, 'hidden, {n} character', 'hidden, {n} characters')}
 							</span>
 							{#if variable.value_length !== null && variable.value_length > 0}
 								<button
@@ -145,10 +146,10 @@
 									disabled={revealing === variable.key}
 									onclick={() => reveal(variable.key)}
 								>
-									{revealing === variable.key ? 'Reading…' : 'Reveal'}
+									{revealing === variable.key ? t('Reading…') : t('Reveal')}
 								</button>
 							{:else}
-								<span class="muted empty">set to an empty value</span>
+								<span class="muted empty">{t('set to an empty value')}</span>
 							{/if}
 						{/if}
 					</li>
@@ -158,7 +159,7 @@
 	{/if}
 
 	{#snippet actions()}
-		<button type="button" class="btn" onclick={onClose}>Close</button>
+		<button type="button" class="btn" onclick={onClose}>{t('Close')}</button>
 	{/snippet}
 </ConfirmDialogShell>
 

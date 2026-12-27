@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tb } from './i18n/backend';
 	import { invoke } from '@tauri-apps/api/core';
 	import { onMount } from 'svelte';
 	import FlatpakUnusedList from './FlatpakUnusedList.svelte';
@@ -60,7 +61,7 @@
 			} catch (cause) {
 				// A failure here must not hide the cards behind an error: the honest fallback is
 				// "we could not tell", which is what `false` already renders as.
-				toasts.error(String(cause));
+				toasts.error(tb(cause));
 			}
 		}
 		if (packageManagers.snap) void ensureScanned(snapScan, 'scan_snap_revisions');
@@ -89,8 +90,8 @@
 			store.set(await invoke<T>(command), token);
 		} catch (cause) {
 			if (!store.current(token)) return;
-			if (store.result === null) store.error = String(cause);
-			else toasts.error(String(cause));
+			if (store.result === null) store.error = tb(cause);
+			else toasts.error(tb(cause));
 		} finally {
 			if (store.current(token)) store.pending = false;
 		}
@@ -119,7 +120,7 @@
 			await scanSnap();
 			void refreshFilesystems();
 		} catch (cause) {
-			toasts.error(String(cause));
+			toasts.error(tb(cause));
 		}
 	}
 
@@ -136,7 +137,7 @@
 			await scanFlatpak();
 			void refreshFilesystems();
 		} catch (cause) {
-			toasts.error(String(cause));
+			toasts.error(tb(cause));
 		}
 	}
 </script>

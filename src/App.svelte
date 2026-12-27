@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './lib/i18n/index.svelte';
 	import { onMount, untrack } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { Construction, Download } from '@lucide/svelte';
@@ -23,6 +24,7 @@
 	import PortsView from './lib/PortsView.svelte';
 	import PurgeConfirmDialog from './lib/PurgeConfirmDialog.svelte';
 	import ResizeHandles from './lib/ResizeHandles.svelte';
+	import SettingsView from './lib/SettingsView.svelte';
 	import StartupView from './lib/StartupView.svelte';
 	import UpdatesView from './lib/UpdatesView.svelte';
 	import FilterBar from './lib/FilterBar.svelte';
@@ -141,47 +143,47 @@
 
 	/**
 	 * One lookup beside `SECTIONS`, rather than the 25-line `{#if tab === …}` chain this
-	 * replaces. Two sections say something different depending on which inner tab is open, so
-	 * those two are functions; the rest are strings, and a string is the honest shape for a
-	 * sentence that never changes.
+	 * replaces. Every one is a function: two sections say something different depending on which
+	 * inner tab is open, and all of them follow the language, which can change while this is mounted.
 	 */
-	const SUBTITLES: Record<TabId, string | (() => string)> = {
-		home: '',
+	const SUBTITLES: Record<TabId, () => string> = {
+		home: () => '',
 		applications: () => {
 			if (applicationsTab === 'live') {
-				return 'What is running now, grouped by app. Nothing is quit until you choose to.';
+				return t('What is running now, grouped by app. Nothing is quit until you choose to.');
 			}
 			if (applicationsTab === 'installed') {
-				return 'Every application your package managers know about. Nothing is uninstalled until you confirm.';
+				return t('Every application your package managers know about. Nothing is uninstalled until you confirm.');
 			}
 			if (applicationsTab === 'startup') {
-				return 'What runs at login. Reading this list needs no authentication.';
+				return t('What runs at login. Reading this list needs no authentication.');
 			}
-			return 'systemd units in your session and at boot. Reading this list needs no authentication.';
+			return t('systemd units in your session and at boot. Reading this list needs no authentication.');
 		},
 		cleaner: () => {
 			switch (cleanerTab) {
 				case 'packages':
-					return 'Old snap revisions and unused Flatpak runtimes. Nothing is removed without your confirmation.';
+					return t('Old snap revisions and unused Flatpak runtimes. Nothing is removed without your confirmation.');
 				case 'cache':
-					return 'Nothing is deleted without a preview and your confirmation.';
+					return t('Nothing is deleted without a preview and your confirmation.');
 				case 'dev':
-					return 'Build and cache directories left behind by Node.js, Rust and Python projects. Nothing is deleted without a preview and your confirmation.';
+					return t('Build and cache directories left behind by Node.js, Rust and Python projects. Nothing is deleted without a preview and your confirmation.');
 				case 'leftovers':
-					return 'Per-app data left behind by Snap and Flatpak apps you removed. Nothing is deleted without a preview and your confirmation.';
+					return t('Per-app data left behind by Snap and Flatpak apps you removed. Nothing is deleted without a preview and your confirmation.');
 				case 'bigfiles':
-					return 'Your own files at or above the selected size. Nothing is deleted without a preview and your confirmation.';
+					return t('Your own files at or above the selected size. Nothing is deleted without a preview and your confirmation.');
 				default:
-					return 'Packages you removed but never purged. Nothing is purged without your confirmation.';
+					return t('Packages you removed but never purged. Nothing is purged without your confirmation.');
 			}
 		},
-		updates:
-			'Check for updates across your package managers. Installing system updates requires authentication.',
-		ports:
-			"What is listening, and which process holds it. Looking needs no authentication; naming another user's process does.",
-		disk: 'Where the space actually went. Measuring reads only what you can already read; deleting is limited to your home folder.',
-		docker:
-			'Containers, live CPU and memory, and what Docker is holding on to. Nothing is removed without a preview and your confirmation.'
+		updates: () =>
+			t('Check for updates across your package managers. Installing system updates requires authentication.'),
+		ports: () =>
+			t("What is listening, and which process holds it. Looking needs no authentication; naming another user's process does."),
+		disk: () => t('Where the space actually went. Measuring reads only what you can already read; deleting is limited to your home folder.'),
+		docker: () =>
+			t('Containers, live CPU and memory, and what Docker is holding on to. Nothing is removed without a preview and your confirmation.'),
+		settings: () => t('How CLeanux looks and which language it speaks. Every choice applies at once.')
 	};
 
 	// Before the screen changes and while the outgoing slab is still laid out: Home and the Cleaner
@@ -206,18 +208,17 @@
 	});
 	/** What the section will never do behind your back, said after its figures. */
 	const promise = $derived.by(() => {
-		if (tab === 'cleaner') return cleanerTab === 'configs' ? 'Nothing is purged until you confirm.' : 'Nothing is deleted until you confirm.';
-		if (tab === 'disk') return 'Deleting is limited to your home folder.';
-		if (tab === 'updates') return 'Nothing is installed until you confirm.';
-		if (tab === 'docker') return 'Nothing is removed until you confirm.';
-		if (tab === 'applications' && applicationsTab === 'live') return 'Nothing is closed until you confirm.';
-		if (tab === 'applications' && applicationsTab === 'installed') return 'Nothing is uninstalled until you confirm.';
+		if (tab === 'cleaner') return cleanerTab === 'configs' ? t('Nothing is purged until you confirm.') : t('Nothing is deleted until you confirm.');
+		if (tab === 'disk') return t('Deleting is limited to your home folder.');
+		if (tab === 'updates') return t('Nothing is installed until you confirm.');
+		if (tab === 'docker') return t('Nothing is removed until you confirm.');
+		if (tab === 'applications' && applicationsTab === 'live') return t('Nothing is closed until you confirm.');
+		if (tab === 'applications' && applicationsTab === 'installed') return t('Nothing is uninstalled until you confirm.');
 		return '';
 	});
 	const subtitle = $derived.by(() => {
 		if (figures) return promise ? `${figures} ${promise}` : figures;
-		const entry = SUBTITLES[tab];
-		return typeof entry === 'function' ? entry() : entry;
+		return SUBTITLES[tab]();
 	});
 
 	/** Which sections put a segmented control in the header's second row. */
@@ -310,7 +311,7 @@
 	const startupHint = $derived.by(() => {
 		const report = startupScan.result;
 		if (report === null || startupSearch.trim() === '') return undefined;
-		return `${filterAutostart(report.autostart, startupSearch).length} of ${report.autostart.length}`;
+		return t('{n} of {total}', { n: filterAutostart(report.autostart, startupSearch).length, total: report.autostart.length });
 	});
 	const servicesHint = $derived.by(() => {
 		const report = startupScan.result;
@@ -318,7 +319,7 @@
 		const units = [...report.user_units, ...report.system_units];
 		const shown = filterUnits(units, servicesSearch, showUnchangeable).length;
 		const listed = filterUnits(units, '', showUnchangeable).length;
-		return `${shown.toLocaleString('en-US')} of ${listed.toLocaleString('en-US')}`;
+		return t('{n} of {total}', { n: shown, total: listed });
 	});
 	const hiddenUnits = $derived(hiddenUnitCount(startupScan.result));
 
@@ -474,15 +475,14 @@
 	/**
 	 * `Ctrl` `+` / `-` / `0`, on the window rather than on any one view.
 	 *
-	 * The toast is how the step is visible at all: there is no settings screen for this, and a
-	 * zoom that changed by an amount you have to guess at is a zoom you press twice by mistake.
+	 * The toast is how the step is visible from any screen but Settings, and a zoom that changed by an amount you have to guess at is a zoom you press twice by mistake.
 	 */
 	function onKeyDown(event: KeyboardEvent) {
 		const scale = handleZoomKey(event);
 		if (scale === null) return;
 
 		event.preventDefault();
-		toasts.info(`Interface at ${uiScale.label}`);
+		toasts.info(t('Interface at {size}', { size: uiScale.label }));
 		updatePreferences({ ui_scale: scale });
 	}
 
@@ -694,19 +694,19 @@
 					<button
 						type="button"
 						class="btn btn-sm btn-ghost"
-						title="The images that have no name left"
+						title={t('The images that have no name left')}
 						disabled={!dockerView?.hasSafe()}
 						onclick={() => dockerView?.selectSafe()}
 					>
-						Select all safe
+						{t('Select all safe')}
 					</button>
 					<button
 						type="button"
 						class="btn btn-sm btn-ghost"
-						title="Everything marked “Check first” too: named images and every volume"
+						title={t('Everything marked “Check first” too: named images and every volume')}
 						onclick={() => dockerView?.selectEverything()}
 					>
-						Select all
+						{t('Select all')}
 					</button>
 				{/snippet}
 
@@ -717,7 +717,7 @@
 						disabled={!cleanupView?.hasSafeItems()}
 						onclick={() => cleanupView?.selectSafe()}
 					>
-						Select all safe
+						{t('Select all safe')}
 					</button>
 				{/snippet}
 
@@ -726,8 +726,8 @@
 						<FilterBar
 							search={portsSearch}
 							onSearch={(value) => (portsSearch = value)}
-							searchLabel="Search ports"
-							placeholder="Search by port, program or address"
+							searchLabel={t('Search ports')}
+							placeholder={t('Search by port, program or address')}
 						/>
 					{:else if tab === 'cleaner'}
 						<FilterBar>
@@ -740,16 +740,16 @@
 						<FilterBar
 							search={installedSearch}
 							onSearch={(value) => (installedSearch = value)}
-							searchLabel="Search installed applications"
-							placeholder="Search by name or package"
+							searchLabel={t('Search installed applications')}
+							placeholder={t('Search by name or package')}
 							hint={installedSearch || installedSource !== 'all'
-								? `${installedShown.toLocaleString('en-US')} of ${installedApps.length.toLocaleString('en-US')}`
+								? t('{n} of {total}', { n: installedShown, total: installedApps.length })
 								: undefined}
 						>
 							<Select
 								value={installedSource}
 								options={sourceOptions(installedApps)}
-								ariaLabel="Filter by source"
+								ariaLabel={t('Filter by source')}
 								onChange={(value) => (installedSource = value as SourceFilter)}
 							/>
 						</FilterBar>
@@ -757,31 +757,33 @@
 						<FilterBar
 							search={startupSearch}
 							onSearch={(value) => (startupSearch = value)}
-							searchLabel="Search login items"
-							placeholder="Search by name or command"
+							searchLabel={t('Search login items')}
+							placeholder={t('Search by name or command')}
 							hint={startupHint}
 						/>
 					{:else if applicationsTab === 'services'}
 						<FilterBar
 							search={servicesSearch}
 							onSearch={(value) => (servicesSearch = value)}
-							searchLabel="Search services"
-							placeholder="Search by name or description"
+							searchLabel={t('Search services')}
+							placeholder={t('Search by name or description')}
 							hint={servicesHint}
 						>
 							<Switch
 								bind:checked={showUnchangeable}
-								label="Show units that cannot be changed{hiddenUnits > 0 ? ` (${hiddenUnits})` : ''}"
+								label={hiddenUnits > 0
+									? t('Show units that cannot be changed ({n})', { n: hiddenUnits })
+									: t('Show units that cannot be changed')}
 							/>
 						</FilterBar>
 					{:else}
 						<FilterBar
 							{search}
 							onSearch={(value) => (search = value)}
-							searchLabel="Search applications"
-							placeholder="Search by name, path or PID"
+							searchLabel={t('Search applications')}
+							placeholder={t('Search by name, path or PID')}
 						>
-							<Switch bind:checked={groupByApp} label="Group by app" />
+							<Switch bind:checked={groupByApp} label={t('Group by app')} />
 							<RefreshInterval
 								milliseconds={preferences.current.refresh_seconds * 1000}
 								disabled={dialogOpen}
@@ -805,8 +807,8 @@
 					<button
 						type="button"
 						class="btn btn-icon btn-ghost"
-						aria-label="Export system report"
-						title="Export system report"
+						aria-label={t('Export system report')}
+						title={t('Export system report')}
 						onclick={() => exportSystemReport()}
 					>
 						<Download size={16} strokeWidth={1.75} aria-hidden="true" />
@@ -876,7 +878,7 @@
 													onEvery={(seconds) => updatePreferences({ refresh_seconds: seconds })}
 												/>
 											{:else}
-												<Loader label="Reading your applications" />
+												<Loader label={t('Reading your applications')} />
 											{/if}
 										{:else if applicationsTab === 'installed'}
 											<InstalledView bind:this={installedView} search={installedSearch} source={installedSource} />
@@ -892,8 +894,8 @@
 											{#if configsUnsupported}
 												<EmptyState
 													icon={Construction}
-													title="Coming soon for Fedora/Arch"
-													description="Residual-config cleanup is Debian/Ubuntu-only today — it purges the leftover configuration dpkg keeps after a package is removed. Fedora's .rpmnew/.rpmsave and Arch's .pacnew/.pacsave files are a different mechanism, and support for them is planned for a later version."
+													title={t('Coming soon for Fedora/Arch')}
+													description={t("Residual-config cleanup is Debian/Ubuntu-only today — it purges the leftover configuration dpkg keeps after a package is removed. Fedora's .rpmnew/.rpmsave and Arch's .pacnew/.pacsave files are a different mechanism, and support for them is planned for a later version.")}
 												/>
 											{:else}
 												<DpkgView
@@ -938,6 +940,8 @@
 										<DiskView bind:this={diskView} onReport={(report) => (diskReport = report)} />
 									{:else if tab === 'docker'}
 										<DockerView bind:this={dockerView} view={dockerTab} />
+									{:else if tab === 'settings'}
+										<SettingsView onScaleChange={(scale) => updatePreferences({ ui_scale: scale })} />
 									{/if}
 									{#snippet failed(error, reset)}
 										<!-- What was read may be what broke it: trying again reads it again. -->

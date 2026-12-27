@@ -1,3 +1,5 @@
+import { t, tn, number, decimals, type Plain } from './i18n/index.svelte';
+
 /** Formatting helpers for the process list. */
 
 /**
@@ -7,7 +9,7 @@
  */
 export function formatMemory(kilobytes: number): string {
 	if (!Number.isFinite(kilobytes) || kilobytes < 0) {
-		return 'unknown';
+		return t('unknown');
 	}
 	if (kilobytes < 1024) {
 		return `${Math.round(kilobytes)} kB`;
@@ -15,12 +17,15 @@ export function formatMemory(kilobytes: number): string {
 
 	const megabytes = kilobytes / 1024;
 	if (megabytes < 1024) {
-		return `${megabytes < 10 ? megabytes.toFixed(1) : Math.round(megabytes)} MB`;
+		return `${short(megabytes)} MB`;
 	}
 
 	const gigabytes = megabytes / 1024;
-	return `${gigabytes.toFixed(1)} GB`;
+	return `${decimals(gigabytes, 1)} GB`;
 }
+
+/** One decimal below ten, none from there up. */
+const short = (value: number): string => (value < 10 ? decimals(value, 1) : String(Math.round(value)));
 
 /**
  * Renders a byte count the way a person reads it: "1.2 GB", not "1258291000 bytes".
@@ -30,7 +35,7 @@ export function formatMemory(kilobytes: number): string {
  */
 export function formatBytes(bytes: number): string {
 	if (!Number.isFinite(bytes) || bytes < 0) {
-		return 'unknown';
+		return t('unknown');
 	}
 	if (bytes < 1024) {
 		return `${Math.round(bytes)} B`;
@@ -38,16 +43,16 @@ export function formatBytes(bytes: number): string {
 
 	const kilobytes = bytes / 1024;
 	if (kilobytes < 1024) {
-		return `${kilobytes < 10 ? kilobytes.toFixed(1) : Math.round(kilobytes)} kB`;
+		return `${short(kilobytes)} kB`;
 	}
 
 	const megabytes = kilobytes / 1024;
 	if (megabytes < 1024) {
-		return `${megabytes < 10 ? megabytes.toFixed(1) : Math.round(megabytes)} MB`;
+		return `${short(megabytes)} MB`;
 	}
 
 	const gigabytes = megabytes / 1024;
-	return `${gigabytes.toFixed(1)} GB`;
+	return `${decimals(gigabytes, 1)} GB`;
 }
 
 /**
@@ -83,17 +88,17 @@ export function formatShare(percent: number): string {
 		return '0%';
 	}
 	if (percent < 0.05) {
-		return '< 0.1%';
+		return `< ${decimals(0.1, 1)}%`;
 	}
 	if (percent < 1) {
-		return `${percent.toFixed(1)}%`;
+		return `${decimals(percent, 1)}%`;
 	}
 	return `${Math.round(percent)}%`;
 }
 
 /** "1 process" / "7 processes" — never "1 processes". */
 export function formatProcessCount(count: number): string {
-	return count === 1 ? '1 process' : `${count} processes`;
+	return tn(count, '{n} process', '{n} processes');
 }
 
 /**
@@ -111,7 +116,7 @@ export function formatCpu(percent: number | null): string {
 	if (percent < 0.05) {
 		return '0%';
 	}
-	return `${percent < 10 ? percent.toFixed(1) : Math.round(percent)}%`;
+	return `${short(percent)}%`;
 }
 
 /**
@@ -124,7 +129,7 @@ export function formatLoad(value: number | null | undefined): string {
 	if (value === null || value === undefined || !Number.isFinite(value)) {
 		return '—';
 	}
-	return value.toFixed(2);
+	return decimals(value, 2);
 }
 
 /**
@@ -137,7 +142,7 @@ export function formatCount(value: number | null | undefined): string {
 	if (value === null || value === undefined || !Number.isFinite(value)) {
 		return '—';
 	}
-	return Math.round(value).toLocaleString('en-US');
+	return number(Math.round(value));
 }
 
 /**
@@ -187,7 +192,7 @@ export function formatFrequency(ghz: number | null): string {
 	if (ghz === null || !Number.isFinite(ghz)) {
 		return '—';
 	}
-	return `${ghz.toFixed(1)} GHz`;
+	return `${decimals(ghz, 1)} GHz`;
 }
 
 /** A file descriptor count, or a dash when the kernel would not say. */
@@ -211,12 +216,13 @@ export function formatThreadCount(count: number | null | undefined): string {
  */
 export function formatDuration(seconds: number): string {
 	if (!Number.isFinite(seconds) || seconds < 0) {
-		return 'unknown';
+		return t('unknown');
 	}
 	if (seconds < 60) {
-		return 'just now';
+		return t('just now');
 	}
 
+	// The day's letter is the only one that changes: "3d 4h" is "3g 4h" in Italian.
 	const minutes = Math.floor(seconds / 60);
 	if (minutes < 60) {
 		return `${minutes}m`;
@@ -230,7 +236,7 @@ export function formatDuration(seconds: number): string {
 
 	const days = Math.floor(hours / 24);
 	const remainingHours = hours % 24;
-	return remainingHours === 0 ? `${days}d` : `${days}d ${remainingHours}h`;
+	return remainingHours === 0 ? t('{n}d', { n: days }) : `${t('{n}d', { n: days })} ${remainingHours}h`;
 }
 
 /**
@@ -258,17 +264,27 @@ export function secondsSinceStart(
 export function formatOrigin(origin: { kind: string; name?: string; app_id?: string }): string {
 	switch (origin.kind) {
 		case 'deb':
-			return 'System package';
+			return t('System package');
 		case 'snap':
 			return 'Snap';
 		case 'flatpak':
 			return 'Flatpak';
 		case 'user':
-			return 'Installed';
+			return t('Installed|one');
 		default:
-			return 'Unknown';
+			return t('Unknown');
 	}
 }
+
+const STATE_NAMES = {
+	running: 'running',
+	paused: 'paused',
+	restarting: 'restarting',
+	exited: 'exited',
+	created: 'created',
+	dead: 'dead',
+	removing: 'removing'
+} as const satisfies Record<Extract<import('./types').ContainerState, string>, Plain>;
 
 /**
  * Renders a container state as a word.
@@ -277,7 +293,19 @@ export function formatOrigin(origin: { kind: string; name?: string; app_id?: str
  * name: relabelling it "other" would hide what the daemon actually said.
  */
 export function formatContainerState(state: import('./types').ContainerState): string {
-	return typeof state === 'string' ? state : state.unknown;
+	return typeof state === 'string' ? t(STATE_NAMES[state]) : state.unknown;
+}
+
+/**
+ * Whether a bare `docker rm` would succeed on a container in this state: the same three
+ * `crates/cleanux-docker`'s `ContainerState::is_deletable` recognises. `paused` is still running
+ * underneath, `removing` is already mid-removal, and an unrecognised state is refused the same way
+ * the backend refuses it: this build cannot reason about what it is.
+ *
+ * It asks the state and never its name, which is a translation.
+ */
+export function isDeletableState(state: import('./types').ContainerState): boolean {
+	return state === 'created' || state === 'exited' || state === 'dead';
 }
 
 /**
@@ -373,7 +401,7 @@ export function formatContainerCpu(percent: number | null | undefined): string {
 		return '0%';
 	}
 	// Above one core, the decimal is noise next to a three-digit percentage.
-	return percent < 10 ? `${percent.toFixed(1)}%` : `${Math.round(percent)}%`;
+	return `${short(percent)}%`;
 }
 
 /**
@@ -394,42 +422,42 @@ export function formatRelativeAge(
 	nowEpochSeconds: number = Date.now() / 1000
 ): string {
 	if (unixSeconds === null || unixSeconds === undefined || !Number.isFinite(unixSeconds)) {
-		return 'modification time unknown';
+		return t('modification time unknown');
 	}
 
 	const seconds = Math.max(0, nowEpochSeconds - unixSeconds);
 	const days = Math.floor(seconds / 86_400);
 
 	if (days < 1) {
-		return 'today';
+		return t('today');
 	}
 	if (days === 1) {
-		return 'yesterday';
+		return t('yesterday');
 	}
 	if (days < 30) {
-		return `${days} days ago`;
+		return t('{n} days ago', { n: days });
 	}
 
 	const months = Math.floor(days / 30);
 	if (months < 12) {
-		return months === 1 ? '1 month ago' : `${months} months ago`;
+		return tn(months, '{n} month ago', '{n} months ago');
 	}
 
 	const years = Math.floor(days / 365);
-	return years === 1 ? '1 year ago' : `${years} years ago`;
+	return tn(years, '{n} year ago', '{n} years ago');
 }
 
 /** Says *why* a CPU figure is missing, for the title attribute behind the dash. */
 export function explainUnmeasured(reason: import('./types').Unmeasured | null | undefined): string {
 	switch (reason) {
 		case 'no_baseline':
-			return 'Waiting for a second reading — CPU usage only exists as a difference between two.';
+			return t('Waiting for a second reading — CPU usage only exists as a difference between two.');
 		case 'counter_stalled':
-			return 'The host CPU counter did not move between readings, so there is nothing to divide by.';
+			return t('The host CPU counter did not move between readings, so there is nothing to divide by.');
 		case 'not_running':
-			return 'The container is not running.';
+			return t('The container is not running.');
 		case 'missing':
-			return 'The daemon sent a sample without the fields this calculation needs.';
+			return t('The daemon sent a sample without the fields this calculation needs.');
 		default:
 			return '';
 	}

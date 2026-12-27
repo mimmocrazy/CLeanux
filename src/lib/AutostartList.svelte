@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import AppIcon from './AppIcon.svelte';
 	import Badge from './Badge.svelte';
 	import StatusCallout from './StatusCallout.svelte';
@@ -39,27 +40,27 @@
 	const { entries, error = null, desktop, search = '', onRequestChange }: Props = $props();
 
 	const SOURCES: Record<AutostartSource, { label: string; title: string }> = {
-		system: { label: 'System', title: 'From /etc/xdg/autostart, installed by the distribution or an application.' },
-		user: { label: 'Yours', title: 'Your own entry in ~/.config/autostart.' },
-		shadowed: { label: 'Your copy', title: 'Your copy in ~/.config/autostart overrides the system one.' }
+		system: { label: t('System'), title: t('From /etc/xdg/autostart, installed by the distribution or an application.') },
+		user: { label: t('Yours'), title: t('Your own entry in ~/.config/autostart.') },
+		shadowed: { label: t('Your copy'), title: t('Your copy in ~/.config/autostart overrides the system one.') }
 	};
 
 	const shown = $derived(filterAutostart(entries, search));
 </script>
 
 {#if entries.length === 0 && error}
-	<StatusCallout tone="error" title="The login items scan failed" message={error} />
+	<StatusCallout tone="error" title={t('The login items scan failed')} message={error} />
 {:else if entries.length === 0}
-	<p class="empty">Nothing runs at login on this machine.</p>
+	<p class="empty">{t('Nothing runs at login on this machine.')}</p>
 {:else}
 	<div class="table-card bleed">
 		<table class="list">
 			<thead>
 				<tr>
-					<th class="name-cell spec-label">Name</th>
-					<th class="source-cell spec-label">Source</th>
-					<th class="status-cell spec-label">Status</th>
-					<th class="actions"><span class="visually-hidden">Actions</span></th>
+					<th class="name-cell spec-label">{t('Name')}</th>
+					<th class="source-cell spec-label">{t('Source')}</th>
+					<th class="status-cell spec-label">{t('Status')}</th>
+					<th class="actions"><span class="visually-hidden">{t('Actions')}</span></th>
 				</tr>
 			</thead>
 			<tbody>
@@ -71,7 +72,7 @@
 								<AppIcon src={entry.icon_data_uri} name={entry.name} colorKey={entry.id} size={24} />
 								<span class="stack">
 									<span class="app-name">{entry.name}</span>
-									<code class="exec" title={entry.exec || undefined}>{entry.exec || '(no Exec= line)'}</code>
+									<code class="exec" title={entry.exec || undefined}>{entry.exec || t('(no Exec= line)')}</code>
 								</span>
 							</span>
 						</td>
@@ -80,15 +81,18 @@
 						</td>
 						<td class="status-cell">
 							<span class="status">
-								<Badge label={entry.hidden ? 'disabled' : 'enabled'} dot={entry.hidden ? 'idle' : undefined} />
+								<Badge label={entry.hidden ? t('disabled') : t('enabled')} dot={entry.hidden ? 'idle' : undefined} />
 								{#if entry.no_display}
-									<span class="qualifier" title="Runs without showing a window (NoDisplay=true).">no window</span>
+									<span class="qualifier" title={t('Runs without showing a window (NoDisplay=true).')}>{t('no window')}</span>
 								{/if}
 								{#if !applies}
 									<span
 										class="qualifier"
-										title={`Only runs in ${entry.only_show_in.join(', ') || 'another desktop'} — this session reports itself as ${desktop || 'no desktop'}.`}
-										>other desktop</span
+										title={t('Only runs in {desktops} — this session reports itself as {desktop}.', {
+											desktops: entry.only_show_in.join(', ') || t('another desktop'),
+											desktop: desktop || t('no desktop')
+										})}
+										>{t('other desktop')}</span
 									>
 								{/if}
 							</span>
@@ -103,10 +107,10 @@
 								<button
 									type="button"
 									class="btn btn-sm btn-ghost"
-									aria-label="{entry.hidden ? 'Enable' : 'Disable'} {entry.name}…"
+									aria-label="{entry.hidden ? t('Enable') : t('Disable')} {entry.name}…"
 									onclick={() => onRequestChange(entry, entry.hidden)}
 								>
-									{entry.hidden ? 'Enable…' : 'Disable…'}
+									{entry.hidden ? t('Enable…') : t('Disable…')}
 								</button>
 							</span>
 						</td>
@@ -116,7 +120,7 @@
 		</table>
 
 		{#if shown.length === 0}
-			<p class="empty">Nothing matches the current search.</p>
+			<p class="empty">{t('Nothing matches the current search.')}</p>
 		{/if}
 	</div>
 {/if}

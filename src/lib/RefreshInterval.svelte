@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import Select from './Select.svelte';
 
 	/**
@@ -18,7 +19,7 @@
 	const { milliseconds, onChange, disabled = false }: Props = $props();
 
 	const INTERVALS = [
-		{ value: '0', label: 'Off' },
+		{ value: '0', label: t('Off') },
 		{ value: '2000', label: '2 s' },
 		{ value: '5000', label: '5 s' },
 		{ value: '10000', label: '10 s' }
@@ -34,8 +35,8 @@
 </script>
 
 <div class="refresh-interval">
-	<span class="label" aria-hidden="true">Auto-refresh</span>
-	<Select value={String(milliseconds)} {options} ariaLabel="Automatic refresh" {disabled} onChange={(v) => onChange(Number(v))} />
+	<span class="label" aria-hidden="true">{t('Auto-refresh')}</span>
+	<Select value={String(milliseconds)} {options} ariaLabel={t('Automatic refresh')} {disabled} onChange={(v) => onChange(Number(v))} />
 </div>
 
 <style>

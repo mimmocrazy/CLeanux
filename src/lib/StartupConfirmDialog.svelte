@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import type { StartupChange } from './types';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
 
@@ -26,24 +27,28 @@
 	const { change, onCancel, onConfirm }: Props = $props();
 
 	const KINDS: Record<StartupChange['kind'], string> = {
-		autostart: 'a login item',
-		user_unit: 'a systemd user service',
-		system_unit: 'a systemd system service'
+		autostart: t('a login item'),
+		user_unit: t('a systemd user service'),
+		system_unit: t('a systemd system service')
 	};
 
-	const verb = $derived(change.enable ? 'Enable' : 'Disable');
+	const verb = $derived(change.enable ? t('Enable') : t('Disable'));
 
 	/** What the change amounts to on disk, in the terms the user could verify themselves. */
 	const mechanism = $derived.by(() => {
 		switch (change.kind) {
 			case 'autostart':
 				return change.enable
-					? `Removes the CLeanux entry for ${change.id} from ~/.config/autostart, or sets Hidden=false in your own copy.`
-					: `Writes Hidden=true into ~/.config/autostart/${change.id}. The distribution's own file in /etc/xdg/autostart is not touched.`;
+					? t('Removes the CLeanux entry for {id} from ~/.config/autostart, or sets Hidden=false in your own copy.', { id: change.id })
+					: t("Writes Hidden=true into ~/.config/autostart/{id}. The distribution's own file in /etc/xdg/autostart is not touched.", { id: change.id });
 			case 'user_unit':
-				return `Runs systemctl --user ${change.enable ? 'enable' : 'disable'} ${change.id}. No authentication: this is your own session manager.`;
+				return t('Runs {command}. No authentication: this is your own session manager.', {
+					command: `systemctl --user ${change.enable ? 'enable' : 'disable'} ${change.id}`
+				});
 			case 'system_unit':
-				return `Runs systemctl ${change.enable ? 'enable' : 'disable'} ${change.id} as root, through the CLeanux helper.`;
+				return t('Runs {command} as root, through the CLeanux helper.', {
+					command: `systemctl ${change.enable ? 'enable' : 'disable'} ${change.id}`
+				});
 		}
 	});
 
@@ -51,47 +56,48 @@
 </script>
 
 <ConfirmDialogShell
-	title="{verb} {change.label}?"
+	title={change.enable ? t('Enable {name}?', { name: change.label }) : t('Disable {name}?', { name: change.label })}
 	summary="{KINDS[change.kind]} · {change.id}"
 	{onCancel}
 >
 	<p class="dialog-note effect">
 		{#if change.enable}
-			It will start again from your next login. Nothing is started now.
+			{t('It will start again from your next login. Nothing is started now.')}
 		{:else}
-			It will not start at your next login. Nothing is removed or uninstalled.
+			{t('It will not start at your next login. Nothing is removed or uninstalled.')}
 		{/if}
 	</p>
 
 	{#if !change.enable && change.active}
 		<p class="dialog-warning">
-			It is running right now, and disabling does not stop it. It keeps running until you
-			log out or reboot.
+			{t('It is running right now, and disabling does not stop it. It keeps running until you log out or reboot.')}
 		</p>
 	{/if}
 
 	{#if !change.enable && change.triggeredBy.length > 0}
 		<p class="dialog-warning">
-			{change.triggeredBy.join(', ')} can still start it on demand, so disabling it will not
-			necessarily keep it from running.
+			{t('{names} can still start it on demand, so disabling it will not necessarily keep it from running.', {
+				names: change.triggeredBy.join(', ')
+			})}
 		</p>
 	{/if}
 
 	{#if !change.enable && change.requiredBy.length > 0}
 		<p class="dialog-warning">
-			{change.requiredBy.join(', ')} {change.requiredBy.length === 1 ? 'requires' : 'require'}
-			it, and may fail without it.
+			{change.requiredBy.length === 1
+				? t('{names} requires it, and may fail without it.', { names: change.requiredBy[0] })
+				: t('{names} require it, and may fail without it.', { names: change.requiredBy.join(', ') })}
 		</p>
 	{/if}
 
 	<p class="dialog-note">{mechanism}</p>
 
 	{#if needsAuthentication}
-		<p class="dialog-note">This changes a system service, so you will be asked to authenticate.</p>
+		<p class="dialog-note">{t('This changes a system service, so you will be asked to authenticate.')}</p>
 	{/if}
 
 	{#snippet actions()}
-		<button type="button" class="btn btn-secondary" onclick={onCancel}>Cancel</button>
+		<button type="button" class="btn btn-secondary" onclick={onCancel}>{t('Cancel')}</button>
 		<button
 			type="button"
 			class="btn {change.enable ? 'btn-primary' : 'btn-destructive'}"

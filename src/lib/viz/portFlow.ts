@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.svelte';
 import { holdersOf, type OpenPort, type Reach } from '../portGroups';
 import { REST } from './appMosaic';
 
@@ -69,7 +70,7 @@ export function portFlowFor(main: readonly OpenPort[], limit = PROGRAM_LIMIT): P
 		});
 	if (folded.length > 0) {
 		const ports = folded.flatMap(([, list]) => list);
-		entries.push({ key: REST, ports, name: `${folded.length} more`, identified: true, count: folded.length });
+		entries.push({ key: REST, ports, name: t('{n} more', { n: folded.length }), identified: true, count: folded.length });
 	}
 
 	const reaches = new Map<string, FlowReach>();

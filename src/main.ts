@@ -1,5 +1,6 @@
 import { mount } from 'svelte';
 import App from './App.svelte';
+import { locale } from './lib/i18n/index.svelte';
 import { applyAppearance, readStoredAppearance } from './lib/stores/appearance.svelte';
 import '@fontsource-variable/inter/opsz.css';
 import '@fontsource/jetbrains-mono/400.css';
@@ -10,6 +11,7 @@ import './app.css';
 // Phase 61D.1: the chosen theme goes on <html> before anything paints, so a light-mode user
 // never sees a dark first frame.
 applyAppearance(readStoredAppearance());
+locale.apply();
 
 const target = document.getElementById('app');
 if (!target) {

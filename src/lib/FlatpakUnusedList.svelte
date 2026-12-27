@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import type { FlatpakReport, UnusedRef } from './types';
 	import EmptyState from './EmptyState.svelte';
 	import FoldGroup from './FoldGroup.svelte';
@@ -41,16 +42,16 @@
 	const installations = $derived([
 		{
 			key: 'user' as const,
-			title: 'Your Flatpak runtimes',
-			qualifier: 'in your home folder, no authentication',
-			verb: 'Clean your installation',
+			title: t('Your Flatpak runtimes'),
+			qualifier: t('in your home folder, no authentication'),
+			verb: t('Clean your installation'),
 			refs: report?.user ?? []
 		},
 		{
 			key: 'system' as const,
-			title: 'System Flatpak runtimes',
-			qualifier: 'shared by every account, asks to authenticate',
-			verb: 'Clean the system installation',
+			title: t('System Flatpak runtimes'),
+			qualifier: t('shared by every account, asks to authenticate'),
+			verb: t('Clean the system installation'),
 			refs: report?.system ?? []
 		}
 	]);
@@ -72,27 +73,26 @@
 <div class="flatpak">
 	{#if !available || report === null}
 		<section class="alone" aria-labelledby="flatpak-unused">
-			<h2 id="flatpak-unused">Unused Flatpak runtimes</h2>
+			<h2 id="flatpak-unused">{t('Unused Flatpak runtimes')}</h2>
 			{#if !available}
-				<p class="nothing">Flatpak is not installed, so there are no runtimes to clean.</p>
+				<p class="nothing">{t('Flatpak is not installed, so there are no runtimes to clean.')}</p>
 			{:else if loading}
-				<ProgressBar label="Asking flatpak" caption="Checking both installations for runtimes no application still needs." />
+				<ProgressBar label={t('Asking flatpak')} caption={t('Checking both installations for runtimes no application still needs.')} />
 			{:else if error}
-				<StatusCallout tone="error" title="The Flatpak scan failed" message={error} onRetry={onScan} />
+				<StatusCallout tone="error" title={t('The Flatpak scan failed')} message={error} onRetry={onScan} />
 			{:else}
 				<EmptyState
 					compact
-					title="Nothing scanned yet"
-					description="Applications share runtimes, and the last one to go leaves its runtime behind. A scan asks flatpak which are unused and removes nothing."
+					title={t('Nothing scanned yet')}
+					description={t('Applications share runtimes, and the last one to go leaves its runtime behind. A scan asks flatpak which are unused and removes nothing.')}
 				/>
 			{/if}
 		</section>
 	{:else if shown.length === 0}
 		<section class="alone" aria-labelledby="flatpak-unused">
-			<h2 id="flatpak-unused">Unused Flatpak runtimes</h2>
+			<h2 id="flatpak-unused">{t('Unused Flatpak runtimes')}</h2>
 			<p class="nothing">
-				No unused runtimes: every runtime in both installations is still needed by an application you
-				have.
+				{t('No unused runtimes: every runtime in both installations is still needed by an application you have.')}
 			</p>
 		</section>
 	{:else}
@@ -112,7 +112,7 @@
 							aria-label={group.verb}
 							onclick={() => onRequestClean(group.key, group.refs)}
 						>
-							Clean…
+							{t('Clean…')}
 						</button>
 					{/snippet}
 				<ul>
@@ -131,11 +131,15 @@
 		{/each}
 
 		{#if empty.length > 0}
-			<p class="nothing">Nothing unused in {empty.map((group) => group.title.toLowerCase()).join(' or ')}.</p>
+			<p class="nothing">{empty.length === 1
+					? t('Nothing unused in {place}.', { place: empty[0].title.toLowerCase() })
+					: t('Nothing unused in {place} or {other}.', {
+							place: empty[0].title.toLowerCase(),
+							other: empty[1].title.toLowerCase()
+						})}</p>
 		{/if}
 		<p class="note">
-			Flatpak decides the unused set again when the cleanup runs, so what it removes can differ from
-			this list if something changed in between.
+			{t('Flatpak decides the unused set again when the cleanup runs, so what it removes can differ from this list if something changed in between.')}
 		</p>
 	{/if}
 </div>

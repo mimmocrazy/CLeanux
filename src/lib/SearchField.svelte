@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import Search from '@lucide/svelte/icons/search';
 	import X from '@lucide/svelte/icons/x';
 
@@ -26,7 +27,7 @@
 
 	const {
 		value,
-		placeholder = 'Search',
+		placeholder = t('Search'),
 		ariaLabel,
 		hint,
 		shortcut = true,
@@ -71,7 +72,7 @@
 		<span class="hint">{hint}</span>
 	{/if}
 	{#if value}
-		<button type="button" class="clear" aria-label="Clear search" onclick={() => onSearch('')}>
+		<button type="button" class="clear" aria-label={t('Clear search')} onclick={() => onSearch('')}>
 			<X size={13} strokeWidth={1.75} aria-hidden="true" />
 		</button>
 	{/if}

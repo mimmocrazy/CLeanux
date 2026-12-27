@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import type { FlatpakUpdate } from './types';
 	import EmptyState from './EmptyState.svelte';
 	import UpgradeList, { type UpgradeLine } from './UpgradeList.svelte';
@@ -50,29 +51,29 @@
 
 {#snippet updateUser()}
 	<button type="button" class="btn btn-sm" disabled={busy} onclick={onRequestUpdateUser}>
-		Update yours…
+		{t('Update yours…')}
 	</button>
 {/snippet}
 
 {#snippet updateSystem()}
 	<button type="button" class="btn btn-sm" disabled={busy} onclick={onRequestUpdateSystem}>
-		Update system apps…
+		{t('Update system apps…')}
 	</button>
 {/snippet}
 
 <section class="manager" aria-label="Flatpak">
 	{#if !available}
-		<p class="empty">Flatpak is not installed on this system.</p>
+		<p class="empty">{t('Flatpak is not installed on this system.')}</p>
 	{:else if updates === null}
-		<p class="empty">{loading ? 'Asking flatpak…' : 'Nothing scanned yet.'}</p>
+		<p class="empty">{loading ? t('Asking flatpak…') : t('Nothing scanned yet.')}</p>
 	{:else if list.length === 0 && error}
-		<EmptyState compact icon={RefreshCw} title="The Flatpak scan failed" description={error} />
+		<EmptyState compact icon={RefreshCw} title={t('The Flatpak scan failed')} description={error} />
 	{:else if list.length === 0}
 		<EmptyState
 			compact
 			icon={Boxes}
-			title="Up to date"
-			description="Every Flatpak app and runtime is up to date."
+			title={t('Up to date')}
+			description={t('Every Flatpak app and runtime is up to date.')}
 		/>
 	{:else}
 		<!-- Two installations, two verbs, never merged: the user one needs no password, and
@@ -81,20 +82,20 @@
 			groups={[
 				{
 					key: 'user',
-					title: 'Your installation',
-					caption: user.length === 0 ? 'Nothing to update here.' : 'Only for you: no authentication needed.',
+					title: t('Your installation'),
+					caption: user.length === 0 ? t('Nothing to update here.') : t('Only for you: no authentication needed.'),
 					lines: user.map(line),
 					action: user.length === 0 ? undefined : updateUser
 				},
 				{
 					key: 'system',
-					title: 'System installation',
-					caption: system.length === 0 ? 'Nothing to update here.' : 'For everyone on this machine: asks you to authenticate.',
+					title: t('System installation'),
+					caption: system.length === 0 ? t('Nothing to update here.') : t('For everyone on this machine: asks you to authenticate.'),
 					lines: system.map(line),
 					action: system.length === 0 ? undefined : updateSystem
 				}
 			]}
-			noteLabel="Branch"
+			noteLabel={t('Branch')}
 		/>
 	{/if}
 </section>

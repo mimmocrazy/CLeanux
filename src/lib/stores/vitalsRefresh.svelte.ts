@@ -1,3 +1,4 @@
+import { tb } from '../i18n/backend';
 import { invoke } from '@tauri-apps/api/core';
 import { pushSample, type SparkPoint } from '../sparkline';
 import type { SystemVitals } from '../types';
@@ -191,7 +192,7 @@ class VitalsRefreshController {
 				this.networkDownPeak = Math.max(this.networkDownPeak, next.network.down_bytes_per_second);
 			}
 		} catch (cause) {
-			if (generation === this.generation) this.vitalsError = String(cause);
+			if (generation === this.generation) this.vitalsError = tb(cause);
 		}
 	}
 }

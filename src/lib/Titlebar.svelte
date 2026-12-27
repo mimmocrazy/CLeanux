@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import Minus from '@lucide/svelte/icons/minus';
 	import Square from '@lucide/svelte/icons/square';
@@ -37,13 +38,13 @@
 	     pointer and stays a drag region (Phase 39B) now that the strip lets clicks through. -->
 	<div class="top-edge" data-tauri-drag-region aria-hidden="true"></div>
 	<div class="controls">
-		<button type="button" class="control control-minimize" aria-label="Minimize" onclick={minimize}>
+		<button type="button" class="control control-minimize" aria-label={t('Minimize')} onclick={minimize}>
 			<Minus size={16} strokeWidth={1.75} aria-hidden="true" />
 		</button>
 		<button
 			type="button"
 			class="control control-maximize"
-			aria-label={windowChrome.maximized ? 'Restore' : 'Maximize'}
+			aria-label={windowChrome.maximized ? t('Restore') : t('Maximize')}
 			onclick={() => windowChrome.toggleMaximize()}
 		>
 			{#if windowChrome.maximized}
@@ -52,7 +53,7 @@
 				<Square size={14} strokeWidth={1.75} aria-hidden="true" />
 			{/if}
 		</button>
-		<button type="button" class="control control-close" aria-label="Close" onclick={close}>
+		<button type="button" class="control control-close" aria-label={t('Close')} onclick={close}>
 			<X size={16} strokeWidth={1.75} aria-hidden="true" />
 		</button>
 	</div>

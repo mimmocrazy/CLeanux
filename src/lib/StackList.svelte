@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
 	import Checkbox from './Checkbox.svelte';
 	import ContainerRow from './ContainerRow.svelte';
 	import FoldGroup from './FoldGroup.svelte';
@@ -74,6 +75,24 @@
 	 * that does nothing still gets pressed and still reads as though it did. It is disabled with
 	 * the reason on it rather than hidden, so the state of the stack is visible either way.
 	 */
+	const ACTIONS = {
+		start: {
+			all: 'Start all…',
+			none: 'Nothing to start: every container in this stack is already in that state',
+			some: 'start {n} of {total} — you will be shown them first'
+		},
+		stop: {
+			all: 'Stop all…',
+			none: 'Nothing to stop: every container in this stack is already in that state',
+			some: 'stop {n} of {total} — you will be shown them first'
+		},
+		restart: {
+			all: 'Restart all…',
+			none: 'Nothing to restart: every container in this stack is already in that state',
+			some: 'restart {n} of {total} — you will be shown them first'
+		}
+	} as const;
+
 	function wouldChange(stack: Stack, action: StackAction): number {
 		return stack.containers.filter((container) => {
 			const live = container.state === 'running' || container.state === 'restarting';
@@ -89,45 +108,45 @@
 	     from `--container-row-columns` rather than being restated here: see `src/app.css`. -->
 	<div class="headers">
 		{#if master}
-			<label class="pick" title="Select all containers that can be deleted">
+			<label class="pick" title={t('Select all containers that can be deleted')}>
 				<Checkbox
 					disabled={master.disabled}
 					checked={master.checked}
 					indeterminate={master.indeterminate}
-					ariaLabel={master.checked ? 'Deselect all' : 'Select all deletable containers'}
+					ariaLabel={master.checked ? t('Deselect all') : t('Select all deletable containers')}
 					onCheckedChange={master.toggle}
 				/>
 			</label>
 		{:else}
-			<span class="header"><span class="visually-hidden">Select</span></span>
+			<span class="header"><span class="visually-hidden">{t('Select')}</span></span>
 		{/if}
-		<span class="header">Container</span>
-		<span class="header">State</span>
-		<span class="header ports">Ports</span>
-		<span class="header numeric" title="100% is one core">CPU</span>
-		<span class="header numeric">Memory</span>
-		<span class="header actions"><span class="visually-hidden">Actions</span></span>
+		<span class="header">{t('Container')}</span>
+		<span class="header">{t('State')}</span>
+		<span class="header ports">{t('Ports')}</span>
+		<span class="header numeric" title={t('100% is one core')}>CPU</span>
+		<span class="header numeric">{t('Memory')}</span>
+		<span class="header actions"><span class="visually-hidden">{t('Actions')}</span></span>
 	</div>
 
 	{#each keyed(stacks, (stack) => stack.project ?? ' standalone') as { key, item: stack } (key)}
-		{@const name = stack.project ?? 'Not part of a stack'}
+		{@const name = stack.project ?? t('Not part of a stack')}
 		<div class="stack">
-			<FoldGroup id="stacks/{stack.project ?? ' standalone'}" title={name} qualifier="{running(stack)} of {stack.containers.length} running">
+			<FoldGroup id="stacks/{stack.project ?? ' standalone'}" title={name} qualifier={tn(running(stack), '{n} of {total} running|one', '{n} of {total} running', { total: stack.containers.length })}>
 				{#snippet action()}
 					<span data-testid="stack-actions">
 						<RowMenu
-							label={stack.project ?? 'the containers in no stack'}
+							label={stack.project ?? t('the containers in no stack')}
 							items={(['start', 'stop', 'restart'] as const).map((action) => {
 								const affected = wouldChange(stack, action);
 								return {
-									label: `${action[0].toUpperCase() + action.slice(1)} all…`,
+									label: t(ACTIONS[action].all),
 									testId: `stack-${action}`,
 									note: affected > 0 ? affected : undefined,
 									disabled: affected === 0 || stackBusy === stack.project,
 									title:
 										affected === 0
-											? `Nothing to ${action}: every container in this stack is already in that state`
-											: `${action} ${affected} of ${stack.containers.length} — you will be shown them first`,
+											? t(ACTIONS[action].none)
+											: t(ACTIONS[action].some, { n: affected, total: stack.containers.length }),
 									run: () => onStackAction(stack.project, action)
 								};
 							})}

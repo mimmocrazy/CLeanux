@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import type { PortRelease } from './types';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
 
@@ -20,32 +21,35 @@
 	const port = $derived(release.socket.local.slice(release.socket.local.lastIndexOf(':') + 1));
 </script>
 
-<ConfirmDialogShell title="Quit {release.holder.comm} to free port {port}?" {onCancel}>
+<ConfirmDialogShell title={t('Quit {name} to free port {port}?', { name: release.holder.comm, port })} {onCancel}>
 	<p class="dialog-note">
-		This asks <strong>{release.holder.comm}</strong> (pid {release.holder.pid}) to quit. The
-		port is released because the process ends, not instead of it.
+		{t('This asks')} <strong>{release.holder.comm}</strong>
+		{t('(pid {pid}) to quit. The port is released because the process ends, not instead of it.', {
+			pid: String(release.holder.pid)
+		})}
 	</p>
 
-	<p class="dialog-warning">Unsaved work in that process will be lost. This cannot be undone.</p>
+	<p class="dialog-warning">{t('Unsaved work in that process will be lost. This cannot be undone.')}</p>
 
 	<ul class="dialog-list">
-		<li><span class="dialog-name">Socket</span><span class="dialog-mono">{release.socket.local}</span></li>
-		<li><span class="dialog-name">Protocol</span><span class="dialog-mono">{release.socket.protocol.toUpperCase()}</span></li>
+		<li><span class="dialog-name">{t('Socket')}</span><span class="dialog-mono">{release.socket.local}</span></li>
+		<li><span class="dialog-name">{t('Protocol')}</span><span class="dialog-mono">{release.socket.protocol.toUpperCase()}</span></li>
 		<li>
-			<span class="dialog-name">Process</span>
+			<span class="dialog-name">{t('Process')}</span>
 			<span class="dialog-mono">{release.holder.comm} ({release.holder.pid})</span>
 		</li>
 	</ul>
 
 	{#if release.socket.holders.length > 1}
 		<p class="dialog-note">
-			{release.socket.holders.length} processes share this socket, so the port stays open until
-			the others end too. Only the one named above will be signalled.
+			{t('{n} processes share this socket, so the port stays open until the others end too. Only the one named above will be signalled.', {
+				n: release.socket.holders.length
+			})}
 		</p>
 	{/if}
 
 	{#snippet actions()}
-		<button type="button" class="btn btn-secondary" onclick={onCancel}>Cancel</button>
-		<button type="button" class="btn btn-destructive" onclick={onConfirm}>Quit</button>
+		<button type="button" class="btn btn-secondary" onclick={onCancel}>{t('Cancel')}</button>
+		<button type="button" class="btn btn-destructive" onclick={onConfirm}>{t('Quit')}</button>
 	{/snippet}
 </ConfirmDialogShell>

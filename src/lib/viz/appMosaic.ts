@@ -4,6 +4,7 @@
  * Pure: which tiles there are and what colour each one is. An application whose size nobody
  * reported has no tile, because a tile is a size; the table below the picture still lists it.
  */
+import { t } from '../i18n/index.svelte';
 import type { InstalledApp } from '../types';
 import { apart, hashed } from './appTone';
 
@@ -39,7 +40,7 @@ export function appTilesFor(apps: readonly InstalledApp[], limit = TILE_LIMIT): 
 	// One application on its own is not "1 smaller": it keeps its name.
 	if (folded.length < 2) return sized;
 	const bytes = folded.reduce((sum, tile) => sum + tile.bytes, 0);
-	return [...own, { id: REST, name: `${folded.length} smaller`, icon: null, bytes, count: folded.length }];
+	return [...own, { id: REST, name: t('{n} smaller', { n: folded.length }), icon: null, bytes, count: folded.length }];
 }
 
 /** The tone nearest the icon's own colour. Without one, a tone that stays the application's. */

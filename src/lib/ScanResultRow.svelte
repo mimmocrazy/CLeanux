@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import type { Snippet } from 'svelte';
 	import Badge from './Badge.svelte';
 	import Checkbox from './Checkbox.svelte';
@@ -47,7 +48,7 @@
 		size,
 		badge,
 		detail,
-		discloseLabel = (expanded) => (expanded ? 'Hide details' : 'Show details')
+		discloseLabel = (expanded) => (expanded ? t('Hide details') : t('Show details'))
 	}: Props = $props();
 
 	let expanded = $state(false);
@@ -73,7 +74,7 @@
 						{/each}
 					{/if}
 					{#if titleHint}
-						<span class="hint" title={titleHint}>from {titleHint}</span>
+						<span class="hint" title={titleHint}>{t('from {path}', { path: titleHint })}</span>
 					{/if}
 				</span>
 			</label>
@@ -88,7 +89,7 @@
 					{/each}
 				{/if}
 				{#if titleHint}
-					<span class="hint" title={titleHint}>from {titleHint}</span>
+					<span class="hint" title={titleHint}>{t('from {path}', { path: titleHint })}</span>
 				{/if}
 			</span>
 		{/if}
@@ -98,7 +99,7 @@
 			     every row of a list of hundreds is noise. Only the exception, "check first", earns a
 			     badge; a row with no badge at all now reads as the safe, ordinary case. -->
 			{#if badge === 'check-first'}
-				<Badge variant={badge} label="Check first" />
+				<Badge variant={badge} label={t('Check first')} />
 			{/if}
 			<span class="size">{sizeText}</span>
 		</div>

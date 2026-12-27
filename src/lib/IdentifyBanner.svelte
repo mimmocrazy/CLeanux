@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
 	import type { ScanSummary } from './types';
 
 	/**
@@ -37,21 +38,38 @@
 {#if summary.unattributed > 0}
 	<div class="unnamed">
 		<p class="detail">
-			<strong>{summary.unattributed} of {summary.total} sockets could not be attributed to a process.</strong>
+			<strong>
+				{t('{n} of {total} sockets could not be attributed to a process.', {
+					n: summary.unattributed,
+					total: summary.total
+				})}
+			</strong>
 			{#if canIdentify}
-				{#if summary.unattributed_other_user < summary.unattributed}{summary.unattributed_other_user} of them{:else}{summary.unattributed === 1 ? 'It' : 'They'}{/if}
-				{summary.unattributed_other_user === 1 ? 'belongs' : 'belong'} to another user, so the name needs
-				authentication. Identify only looks; it changes nothing.
+				{summary.unattributed_other_user < summary.unattributed
+					? tn(
+							summary.unattributed_other_user,
+							'{n} of them belongs to another user, so the name needs authentication.',
+							'{n} of them belong to another user, so the name needs authentication.'
+						)
+					: tn(
+							summary.unattributed,
+							'It belongs to another user, so the name needs authentication.',
+							'They belong to another user, so the name needs authentication.'
+						)}
+				{t('Identify only looks; it changes nothing.')}
 			{:else if summary.unattributed_other_user > 0}
-				The kernel does not associate {summary.unattributed_other_user === 1 ? 'it' : 'them'} with a
-				process, so authenticating would not help.
+				{tn(
+					summary.unattributed_other_user,
+					'The kernel does not associate it with a process, so authenticating would not help.',
+					'The kernel does not associate them with a process, so authenticating would not help.'
+				)}
 			{:else}
-				Their holders exited between the two reads, so authenticating would not help.
+				{t('Their holders exited between the two reads, so authenticating would not help.')}
 			{/if}
 		</p>
 		{#if canIdentify}
 			<button type="button" class="btn btn-sm btn-secondary" disabled={identifying} onclick={onIdentify}>
-				{identifying ? 'Identifying…' : 'Identify'}
+				{identifying ? t('Identifying…') : t('Identify')}
 			</button>
 		{/if}
 	</div>
@@ -60,16 +78,17 @@
 {#if outcome}
 	<p class="outcome" role="status">
 		{#if outcome.named === 0}
-			Nothing new could be named out of {outcome.requested} asked about — those sockets are no
-			longer held by any process.
+			{t('Nothing new could be named out of {n} asked about — those sockets are no longer held by any process.', {
+				n: outcome.requested
+			})}
 		{:else}
-			Named {outcome.named} of the {outcome.requested} sockets asked about.
+			{t('Named {n} of the {total} sockets asked about.', { n: outcome.named, total: outcome.requested })}
 			{#if outcome.named < outcome.requested}
-				The rest were released between the scan and the check.
+				{t('The rest were released between the scan and the check.')}
 			{/if}
 		{/if}
 		{#if outcome.truncated}
-			This scan hit a safety limit partway through, so the list above may be incomplete.
+			{t('This scan hit a safety limit partway through, so the list above may be incomplete.')}
 		{/if}
 	</p>
 {/if}

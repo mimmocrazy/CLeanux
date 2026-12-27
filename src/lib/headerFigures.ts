@@ -1,3 +1,6 @@
+import { t, tn, number } from './i18n/index.svelte';
+import type { Plain } from './i18n/index.svelte';
+import { tb } from './i18n/backend';
 import { groupPorts } from './portGroups';
 import { formatBytes } from './format';
 import { cleanupBytesFor, cleanupPartsFor, updatePartsFor } from './homeMetrics';
@@ -34,7 +37,8 @@ const appsOpen = (listing: ProcessListing, overrides: Record<string, boolean>) =
 export function runningLineFor(listing: ProcessListing | null, overrides: Record<string, boolean> = {}): string | null {
 	if (listing === null) return null;
 	const processes = listing.groups.reduce((sum, group) => sum + group.processes.length, 0);
-	return `${plural(appsOpen(listing, overrides), 'app', 'apps')} open, ${plural(processes, 'process', 'processes')} in all.`;
+	const apps = tn(appsOpen(listing, overrides), '{n} app open', '{n} apps open');
+	return t('{open}, {all} in all.', { open: apps, all: plural(processes, 'process', 'processes') });
 }
 
 /**
@@ -45,7 +49,8 @@ export function portsLineFor(scan: SocketScan | null): string | null {
 	if (scan === null) return null;
 	const { total } = scan.summary;
 	const { main } = groupPorts(scan.sockets);
-	return `${plural(main.length, 'main port', 'main ports')} open, ${plural(total, 'socket', 'sockets')} in all.`;
+	const open = tn(main.length, '{n} main port open', '{n} main ports open');
+	return t('{open}, {all} in all.', { open, all: plural(total, 'socket', 'sockets') });
 }
 
 /** What the Disk view last measured, as it reports it to the shell. */
@@ -63,13 +68,13 @@ export function diskLineFor(filesystems: Filesystem[] | null, report: DiskReport
 	const said: string[] = [];
 	const summary = report?.summary ?? null;
 	if (summary !== null) {
-		const size = `${report?.complete ? '' : 'At least '}${formatBytes(summary.disk_bytes)}`;
-		said.push(`${size} measured in ${plural(summary.entries_seen, 'item', 'items')}.`);
+		const figures = { size: formatBytes(summary.disk_bytes), items: plural(summary.entries_seen, 'item', 'items') };
+		said.push(report?.complete ? t('{size} measured in {items}.', figures) : t('At least {size} measured in {items}.', figures));
 	}
 	const root = Array.isArray(filesystems) ? filesystems.find((fs) => fs.mount_point === '/') : undefined;
 	const capacity = root?.capacity ?? null;
 	if (capacity !== null && capacity.total_bytes > 0) {
-		said.push(`${formatBytes(capacity.available_bytes)} free of ${formatBytes(capacity.total_bytes)} on this disk.`);
+		said.push(t('{free} free of {total} on this disk.', { free: formatBytes(capacity.available_bytes), total: formatBytes(capacity.total_bytes) }));
 	}
 	return said.length > 0 ? said.join(' ') : null;
 }
@@ -86,15 +91,17 @@ export function dockerLineFor(listing: ContainerListing | null, reclaimable: Rec
 		const running = containers.filter((c) => c.state === 'running' || c.state === 'restarting').length;
 		said.push(
 			containers.length === 0
-				? 'No containers on this machine.'
-				: `${running.toLocaleString('en-US')} of ${plural(containers.length, 'container', 'containers')} running.`
+				? t('No containers on this machine.')
+				: t('{running} of {all} running.', { running, all: plural(containers.length, 'container', 'containers') })
 		);
 	}
 	if (reclaimable !== null) {
-		const bytes = reclaimableBytes(reclaimable);
+		const size = formatBytes(reclaimableBytes(reclaimable));
 		const unknown = reclaimable.sizes_unknown;
 		said.push(
-			`${formatBytes(bytes)} can be freed${unknown > 0 ? `, plus ${plural(unknown, 'item', 'items')} of unknown size` : ''}.`
+			unknown > 0
+				? t('{size} can be freed, plus {items} of unknown size.', { size, items: plural(unknown, 'item', 'items') })
+				: t('{size} can be freed.', { size })
 		);
 	}
 	return said.length > 0 ? said.join(' ') : null;
@@ -109,8 +116,8 @@ export type UpdatesManager = 'apt' | 'snap' | 'flatpak' | 'dnf' | 'pacman';
  */
 export function updatesLineFor(report: UpdateReport | null, manager: UpdatesManager): string | null {
 	if (report === null) return null;
-	const waiting = (n: number, one: string, many: string, from: string) =>
-		n === 0 ? `Nothing to update from ${from}.` : `${plural(n, one, many)} to update.`;
+	const waiting = (n: number, one: Plain, many: Plain, from: string) =>
+		n === 0 ? t('Nothing to update from {from}.', { from }) : t('{items} to update.', { items: plural(n, one, many) });
 
 	if (manager === 'apt') {
 		if (!report.apt_available || report.apt_error) return null;
@@ -118,23 +125,28 @@ export function updatesLineFor(report: UpdateReport | null, manager: UpdatesMana
 		const phased = report.apt.filter((u) => isPhased(u.status)).length;
 		const held = report.apt.length - ready - phased;
 		const split = [
-			ready > 0 ? `${ready.toLocaleString('en-US')} ready` : '',
-			phased > 0 ? `${phased.toLocaleString('en-US')} still rolling out` : '',
-			held > 0 ? `${held.toLocaleString('en-US')} held back` : ''
+			ready > 0 ? tn(ready, '{n} ready|one', '{n} ready') : '',
+			phased > 0 ? t('{n} still rolling out', { n: phased }) : '',
+			held > 0 ? tn(held, '{n} held back|one', '{n} held back') : ''
 		].filter(Boolean);
 		const total = plural(report.apt.length, 'package', 'packages');
-		return report.apt.length === 0 ? waiting(0, '', '', 'apt') : `${total} to update: ${listed(split)}.`;
+		return report.apt.length === 0
+			? waiting(0, 'package', 'packages', 'apt')
+			: t('{items} to update: {split}.', { items: total, split: listed(split) });
 	}
 	if (manager === 'snap') {
 		if (!report.snap_available || report.snap_error) return null;
 		const next = report.snap_schedule.next;
-		return `${waiting(report.snaps.length, 'snap', 'snaps', 'snap')}${next ? ` snapd refreshes by itself next: ${next}.` : ''}`;
+		const line = waiting(report.snaps.length, 'snap', 'snaps', 'snap');
+		return next ? `${line} ${t('snapd refreshes by itself next: {next}.', { next: tb(next) })}` : line;
 	}
 	if (manager === 'flatpak') {
 		if (!report.flatpak_available || report.flatpak_error) return null;
 		const system = report.flatpaks.filter((u) => u.installation !== 'user').length;
 		const line = waiting(report.flatpaks.length, 'Flatpak', 'Flatpaks', 'Flatpak');
-		return system > 0 ? `${line} ${system.toLocaleString('en-US')} system-wide, which ${system === 1 ? 'asks' : 'ask'} for your password.` : line;
+		return system > 0
+			? `${line} ${tn(system, '{n} system-wide, which asks for your password.', '{n} system-wide, which ask for your password.')}`
+			: line;
 	}
 	if (manager === 'dnf') {
 		if (!report.dnf_available || report.dnf_error || !report.dnf) return null;
@@ -157,18 +169,19 @@ export function applicationsTabCounts(
 	overrides: Record<string, boolean> = {}
 ): Partial<Record<'live' | 'installed' | 'startup' | 'services', TabCount>> {
 	const out: Partial<Record<'live' | 'installed' | 'startup' | 'services', TabCount>> = {};
-	const count = (n: number, one: string, many: string): TabCount => {
-		const figure = n.toLocaleString('en-US');
-		return { count: figure, countLabel: `${figure} ${n === 1 ? one : many}` };
-	};
+	const count = (n: number, countLabel: string): TabCount => ({ count: number(n), countLabel });
 
 	const apps = listing ? appsOpen(listing, overrides) : 0;
-	if (apps > 0) out.live = count(apps, 'app running', 'apps running');
-	if (installed && installed.length > 0) out.installed = count(installed.length, 'application installed', 'applications installed');
+	if (apps > 0) out.live = count(apps, tn(apps, '{n} app running', '{n} apps running'));
+	if (installed && installed.length > 0) {
+		out.installed = count(installed.length, tn(installed.length, '{n} application installed', '{n} applications installed'));
+	}
 	if (startup) {
-		if (startup.autostart.length > 0) out.startup = count(startup.autostart.length, 'login item', 'login items');
+		if (startup.autostart.length > 0) {
+			out.startup = count(startup.autostart.length, plural(startup.autostart.length, 'login item', 'login items'));
+		}
 		const units = startup.user_units.length + startup.system_units.length;
-		if (units > 0) out.services = count(units, 'service', 'services');
+		if (units > 0) out.services = count(units, plural(units, 'service', 'services'));
 	}
 	return out;
 }
@@ -192,7 +205,7 @@ export function cleanerTabCounts(report: CleanupReport | null): Partial<Record<'
 	const bytes = cleanupBytesFor(cleanupPartsFor(report));
 	if (bytes === null || bytes <= 0) return {};
 	const value = formatBytes(bytes);
-	return { cache: { count: value, countLabel: `${value} can be freed` } };
+	return { cache: { count: value, countLabel: t('{size} can be freed', { size: value }) } };
 }
 
 /** What Docker could give back, in bytes it knows of. */
@@ -212,10 +225,10 @@ export function dockerTabCounts(
 	const out: ReturnType<typeof dockerTabCounts> = {};
 	const containers = listing?.stacks.reduce((sum, stack) => sum + stack.containers.length, 0) ?? 0;
 	if (containers > 0) {
-		out.containers = { count: containers.toLocaleString('en-US'), countLabel: plural(containers, 'container', 'containers') };
+		out.containers = { count: number(containers), countLabel: plural(containers, 'container', 'containers') };
 	}
 	const bytes = reclaimable ? reclaimableBytes(reclaimable) : 0;
-	if (bytes > 0) out.space = { count: formatBytes(bytes), countLabel: `${formatBytes(bytes)} can be freed` };
+	if (bytes > 0) out.space = { count: formatBytes(bytes), countLabel: t('{size} can be freed', { size: formatBytes(bytes) }) };
 	return out;
 }
 

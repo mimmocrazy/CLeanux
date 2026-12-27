@@ -1,3 +1,4 @@
+import { t, tn } from './i18n/index.svelte';
 import { plural } from './sentence';
 import type { AutostartEntry, StartupReport, Unit, UnitState } from './types';
 
@@ -75,12 +76,12 @@ export function hiddenUnitCount(report: StartupReport | null): number {
 export function startupLineFor(report: StartupReport | null): string | null {
 	if (report === null) return null;
 	const entries = report.autostart;
-	if (entries.length === 0) return 'Nothing starts by itself when you log in.';
+	if (entries.length === 0) return t('Nothing starts by itself when you log in.');
 	const on = entries.filter((entry) => !entry.hidden).length;
 	const elsewhere = entries.filter((entry) => !appliesToDesktop(entry, report.desktop)).length;
-	const line = `${on.toLocaleString('en-US')} of ${plural(entries.length, 'login item', 'login items')} on.`;
+	const line = t('{on} of {all} on.', { on, all: plural(entries.length, 'login item', 'login items') });
 	return elsewhere > 0
-		? `${line} ${elsewhere.toLocaleString('en-US')} ${elsewhere === 1 ? 'is' : 'are'} for another desktop and ${elsewhere === 1 ? 'does' : 'do'} not run here.`
+		? `${line} ${tn(elsewhere, '{n} is for another desktop and does not run here.', '{n} are for another desktop and do not run here.')}`
 		: line;
 }
 
@@ -88,7 +89,11 @@ export function startupLineFor(report: StartupReport | null): string | null {
 export function servicesLineFor(report: StartupReport | null): string | null {
 	if (report === null) return null;
 	const units = [...report.user_units, ...report.system_units];
-	const running = units.filter((unit) => unit.active).length.toLocaleString('en-US');
-	const enabled = units.filter((unit) => unit.state === 'enabled').length.toLocaleString('en-US');
-	return `${plural(units.length, 'service', 'services')}: ${running} running now, ${enabled} set to start by themselves.`;
+	const running = units.filter((unit) => unit.active).length;
+	const enabled = units.filter((unit) => unit.state === 'enabled').length;
+	return t('{all}: {running} running now, {enabled} set to start by themselves.', {
+		all: plural(units.length, 'service', 'services'),
+		running,
+		enabled
+	});
 }

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
+	import { plural } from './sentence';
 	import type { SnapRevision, UnusedRef } from './types';
 	import { formatBytes } from './format';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
@@ -38,14 +40,14 @@
 
 	const title = $derived(
 		isSnap
-			? `Remove ${revisions.length === 1 ? 'this revision' : `${revisions.length} revisions`}?`
-			: `Remove ${refs.length === 1 ? 'this runtime' : `${refs.length} runtimes`}?`
+			? tn(revisions.length, 'Remove this revision?', 'Remove {n} revisions?')
+			: tn(refs.length, 'Remove this runtime?', 'Remove {n} runtimes?')
 	);
 	const summary = $derived(
 		isSnap
-			? `${revisions.length === 1 ? '1 revision' : `${revisions.length} revisions`} · ${formatBytes(snapBytes)}`
-			: `${refs.length === 1 ? '1 runtime' : `${refs.length} runtimes`} · ${formatBytes(flatpakBytes)} · ${
-					installation === 'user' ? 'your installation' : 'system installation'
+			? `${plural(revisions.length, 'revision', 'revisions')} · ${formatBytes(snapBytes)}`
+			: `${plural(refs.length, 'runtime', 'runtimes')} · ${formatBytes(flatpakBytes)} · ${
+					installation === 'user' ? t('your installation') : t('system installation')
 				}`
 	);
 
@@ -56,14 +58,14 @@
 
 <ConfirmDialogShell {title} {summary} size="wide" {onCancel}>
 	{#if isSnap}
-		<p class="dialog-warning">This cannot be undone.</p>
+		<p class="dialog-warning">{t('This cannot be undone.')}</p>
 
 		<ul class="dialog-list">
 			{#each keyed(revisions, (revision) => revision.selector) as { key, item: revision } (key)}
 				<li>
 					<span class="name">{revision.name}</span>
 					<span class="dialog-name dialog-note dialog-mono">
-						{revision.version} · revision {revision.revision}
+						{revision.version} · {t('revision {id}', { id: String(revision.revision) })}
 					</span>
 					<span class="dialog-figure">{formatBytes(revision.size_bytes)}</span>
 				</li>
@@ -71,19 +73,16 @@
 		</ul>
 
 		<p class="dialog-note">
-			The version you currently run is not in this list, and none of the app’s data is
-			removed. Each revision is removed with <code>snap remove --revision</code>, one at a
-			time, so it is possible for some to succeed and others to fail — you will be told
-			which.
+			{t('The version you currently run is not in this list, and none of the app’s data is removed. Each revision is removed with')}
+			<code>snap remove --revision</code>{t(', one at a time, so it is possible for some to succeed and others to fail — you will be told which.')}
 		</p>
 
 		<p class="dialog-note">
-			Snapd may keep its own copy in its download cache until it prunes it, so the space
-			freed can lag behind the figures above.
+			{t('Snapd may keep its own copy in its download cache until it prunes it, so the space freed can lag behind the figures above.')}
 		</p>
 	{:else}
 		<p class="dialog-warning">
-			This cannot be undone. Reinstalling a runtime later means downloading it again.
+			{t('This cannot be undone. Reinstalling a runtime later means downloading it again.')}
 		</p>
 
 		<ul class="dialog-list">
@@ -98,22 +97,21 @@
 		</ul>
 
 		<p class="dialog-note">
-			Flatpak decides which runtimes are unused, and it decides again when the cleanup
-			runs. If anything changes in between, what is removed may differ from this list.
+			{t('Flatpak decides which runtimes are unused, and it decides again when the cleanup runs. If anything changes in between, what is removed may differ from this list.')}
 		</p>
 	{/if}
 
 	{#if needsAuthentication}
-		<p class="dialog-note">You will be asked to authenticate.</p>
+		<p class="dialog-note">{t('You will be asked to authenticate.')}</p>
 	{:else}
 		<p class="dialog-note">
-			This is in your own home folder, so you will not be asked to authenticate.
+			{t('This is in your own home folder, so you will not be asked to authenticate.')}
 		</p>
 	{/if}
 
 	{#snippet actions()}
-		<button type="button" class="btn btn-secondary" onclick={onCancel}>Cancel</button>
-		<button type="button" class="btn btn-destructive" onclick={onConfirm}>Remove</button>
+		<button type="button" class="btn btn-secondary" onclick={onCancel}>{t('Cancel')}</button>
+		<button type="button" class="btn btn-destructive" onclick={onConfirm}>{t('Remove')}</button>
 	{/snippet}
 </ConfirmDialogShell>
 

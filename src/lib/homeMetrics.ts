@@ -8,6 +8,7 @@
  * cleanup/update reports); this module only ever receives values, never reaches for them.
  */
 
+import { t, number } from './i18n/index.svelte';
 import { packageFilesFor } from './cleanerItems';
 import type { CleanupReport, Filesystem, UpdateReport } from './types';
 
@@ -153,12 +154,12 @@ export function primaryFilesystemFor(filesystems: Filesystem[] | null): Filesyst
 /** Why the Disk card has nothing to show, for the three ways that can happen. */
 export function diskEmptyReasonFor(filesystems: Filesystem[] | null): string {
 	if (filesystems === null) {
-		return 'Could not read the mount table.';
+		return t('Could not read the mount table.');
 	}
 	if (filesystems.length === 0) {
-		return 'No ordinary filesystem to report.';
+		return t('No ordinary filesystem to report.');
 	}
-	return 'No filesystem reported its size. The Disk tab lists them.';
+	return t('No filesystem reported its size. The Disk tab lists them.');
 }
 
 /**
@@ -171,17 +172,17 @@ export function diskEmptyReasonFor(filesystems: Filesystem[] | null): string {
  */
 export function historySpanLabel(samples: number, intervalMs: number): string | null {
 	if (samples < 2) return null;
-	if (intervalMs <= 0) return `${samples} readings ago`;
+	if (intervalMs <= 0) return t('{n} readings ago', { n: samples });
 	const seconds = Math.round(((samples - 1) * intervalMs) / 1000);
-	if (seconds < 120) return `${seconds} s ago`;
-	return `${Math.round(seconds / 60)} min ago`;
+	if (seconds < 120) return t('{n} s ago', { n: seconds });
+	return t('{n} min ago', { n: Math.round(seconds / 60) });
 }
 
 /** The polling interval as the Home card's "Interval" stat prints it. */
 export function intervalLabel(intervalMs: number): string {
-	if (intervalMs <= 0) return 'Paused';
+	if (intervalMs <= 0) return t('Paused');
 	const seconds = intervalMs / 1000;
-	return seconds < 60 ? `${Number(seconds.toFixed(1))} s` : `${Number((seconds / 60).toFixed(1))} min`;
+	return seconds < 60 ? `${number(Number(seconds.toFixed(1)))} s` : `${number(Number((seconds / 60).toFixed(1)))} min`;
 }
 
 /**

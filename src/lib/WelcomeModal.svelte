@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import { fade, fly } from 'svelte/transition';
 	import { easeStandard, MOTION_FAST, MOTION_SLOW } from './motion';
 	import Gauge from '@lucide/svelte/icons/gauge';
@@ -26,45 +27,45 @@
 	 */
 	const steps = [
 		{
-			title: 'Welcome to CLeanux',
+			title: t('Welcome to CLeanux'),
 			description:
-				'See what this machine is doing and what it can give back. Nothing is changed until you have seen exactly what will be touched and said yes.',
+				t('See what this machine is doing and what it can give back. Nothing is changed until you have seen exactly what will be touched and said yes.'),
 			icon: Gauge
 		},
 		{
-			title: 'Nothing happens behind your back',
+			title: t('Nothing happens behind your back'),
 			description:
-				'The app runs as you. Anything that needs root goes through a separate helper that asks for your password, does one listed thing, and records it.',
+				t('The app runs as you. Anything that needs root goes through a separate helper that asks for your password, does one listed thing, and records it.'),
 			icon: ShieldCheck
 		},
 		{
-			title: 'Applications',
+			title: t('Applications'),
 			description:
-				'What is running, grouped by app, with its memory and CPU. Quitting one first lists every process it will signal.',
+				t('What is running, grouped by app, with its memory and CPU. Quitting one first lists every process it will signal.'),
 			icon: AppWindow
 		},
 		{
-			title: 'Disk usage',
+			title: t('Disk usage'),
 			description:
-				'Where the space went, folder by folder. Deleting from here is limited to your home folder and always asks first.',
+				t('Where the space went, folder by folder. Deleting from here is limited to your home folder and always asks first.'),
 			icon: HardDrive
 		},
 		{
-			title: 'Cleaner',
+			title: t('Cleaner'),
 			description:
-				'Caches, trash, leftover app data and old packages, each listed with its size before anything is deleted.',
+				t('Caches, trash, leftover app data and old packages, each listed with its size before anything is deleted.'),
 			icon: Brush
 		},
 		{
-			title: 'Updates',
+			title: t('Updates'),
 			description:
-				"apt, Snap and Flatpak in one place, only the ones this system has. apt's own preview is shown before anything installs.",
+				t("apt, Snap and Flatpak in one place, only the ones this system has. apt's own preview is shown before anything installs."),
 			icon: RefreshCw
 		},
 		{
-			title: 'Ports and Docker',
+			title: t('Ports and Docker'),
 			description:
-				'Which process holds which port, and your containers, images and volumes. Freeing a port names the process it will end.',
+				t('Which process holds which port, and your containers, images and volumes. Freeing a port names the process it will end.'),
 			icon: Plug
 		}
 	];
@@ -131,13 +132,13 @@
 		</div>
 
 		<div class="controls">
-			<span class="count">{step + 1} of {steps.length}</span>
+			<span class="count">{t('{n} of {total}', { n: step + 1, total: steps.length })}</span>
 			<div class="buttons">
 				{#if !last}
-					<button type="button" class="btn btn-secondary" onclick={onComplete}>Skip</button>
+					<button type="button" class="btn btn-secondary" onclick={onComplete}>{t('Skip')}</button>
 				{/if}
 				<button type="button" class="btn btn-primary" bind:this={nextButton} onclick={next}>
-					{last ? 'Get started' : 'Next'}
+					{last ? t('Get started') : t('Next')}
 				</button>
 			</div>
 		</div>

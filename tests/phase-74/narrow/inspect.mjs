@@ -42,6 +42,8 @@ export function inspect() {
 				top = Math.min(top, r.top);
 				bottom = Math.max(bottom, r.bottom);
 			}
+			/* Line by line: a sentence on two lines leaves room beside the shorter one. */
+			const lines = [...range.getClientRects()];
 			const named = element.matches(NAMES) ? element : element.closest(TITLES);
 			const what = `${say(named ?? element)} "${text.slice(0, 40)}"`;
 			if (left === Infinity || right - left < 1) {
@@ -72,31 +74,60 @@ export function inspect() {
 			if (cut) {
 				const titled = element.closest('[title]');
 				if (named) problems.add(`${what} is cut`);
-				else if (!titled || !titled.title.replace(/\s+/g, ' ').includes(text.replace(/\s+/g, ' ').replace(/^(?:[·(]|from\b)\s*|\s*[·)]$/g, ''))) {
+				else if (!titled || !titled.title.replace(/\s+/g, ' ').includes(text.replace(/\s+/g, ' ').replace(/^(?:[·(]|(?:from|da)\b)\s*|\s*[·)]$/g, ''))) {
 					problems.add(`${what} is cut, and nothing gives it whole`);
 				}
 			} else if (!scrolls && right > width + 1) {
 				problems.add(`${what} is ${Math.round(right - width)} px past the edge`);
 			}
-			if (!cut && !scrolls && !away && !element.closest('[aria-hidden="true"]')) drawn.push({ element, left, right, top, bottom, text });
+			if (!cut && !scrolls && !away && !element.closest('[aria-hidden="true"]')) drawn.push({ element, lines, text });
 		}
-		/* Text over text. What floats or sticks is meant to pass over the page, so it is left out. */
-		const still = drawn.filter(({ element }) => {
-			for (let e = element; e && e !== root; e = e.parentElement) {
-				if (['sticky', 'fixed'].includes(getComputedStyle(e).position)) return false;
+		/* Text over text. What floats or sticks is meant to pass over the page, so it is only held
+		   against what floats with it: a heading's own words can still run into each other. */
+		const still = drawn.map((text) => {
+			let floats = null;
+			for (let e = text.element; e && e !== root && !floats; e = e.parentElement) {
+				if (['sticky', 'fixed'].includes(getComputedStyle(e).position)) floats = e;
 			}
-			return true;
+			return { ...text, floats };
 		});
 		for (let i = 0; i < still.length; i++) {
 			for (let j = i + 1; j < Math.min(still.length, i + 60); j++) {
 				const a = still[i], b = still[j];
-				const over = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-				const under = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-				if (over > 3 && under > 5 && a.element !== b.element && !a.element.contains(b.element) && !b.element.contains(a.element)) {
+				if (a.floats !== b.floats) continue;
+				const crossed = a.lines.some((p) =>
+					b.lines.some((q) => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 3 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 5)
+				);
+				if (crossed && a.element !== b.element && !a.element.contains(b.element) && !b.element.contains(a.element)) {
 					problems.add(`"${a.text.slice(0, 30)}" and "${b.text.slice(0, 30)}" are drawn over each other`);
 				}
 			}
 		}
 	}
-	return { width, problems: [...problems] };
+	/* A column's name over the next column's: each has a background, so the text just stops. */
+	for (const cell of document.querySelectorAll('.content th')) {
+		const range = document.createRange();
+		range.selectNodeContents(cell);
+		if (!unseen(cell) && !cell.querySelector('.visually-hidden') && range.getBoundingClientRect().right > cell.getBoundingClientRect().right + 1.5) problems.add(`th "${cell.textContent.trim()}" is wider than its column`);
+	}
+	/* The strip scrolls, but the tab you are on is one of the things it must show whole. */
+	for (const tab of document.querySelectorAll('.tablist [aria-selected="true"]')) {
+		const box = tab.getBoundingClientRect(), strip = tab.closest('.tablist').getBoundingClientRect();
+		if (box.right > strip.right + 1.5 || box.left < strip.left - 1.5) problems.add(`the open tab "${tab.textContent.trim()}" is not all in sight`);
+	}
+	/* Every word there is, the ones only a screen reader or a tooltip says included. */
+	const texts = new Set();
+	const all = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+	while (all.nextNode()) if (!all.currentNode.parentElement.closest('script, style')) texts.add(all.currentNode.textContent.trim().replace(/\s+/g, ' '));
+	for (const element of document.querySelectorAll('[title], [aria-label], [placeholder]')) {
+		for (const name of ['title', 'aria-label', 'placeholder']) if (element.hasAttribute(name)) texts.add(element.getAttribute(name).trim().replace(/\s+/g, ' '));
+	}
+	/* And the ones a stylesheet writes. */
+	for (const element of document.querySelectorAll('body *')) {
+		for (const side of ['::before', '::after']) {
+			const written = /"([^"]*[a-z]{2}[^"]*)"/i.exec(getComputedStyle(element, side).content);
+			if (written) texts.add(written[1].trim());
+		}
+	}
+	return { width, problems: [...problems], texts: [...texts].filter((text) => /[a-z]/i.test(text)) };
 }

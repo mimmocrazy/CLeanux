@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
+	import { plural } from './sentence';
 	import type { DiskEntry } from './types';
 	import { formatBytes } from './format';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
@@ -31,15 +33,21 @@
 </script>
 
 <ConfirmDialogShell
-	title="Permanently delete {entries.length === 1 ? '1 item' : `${entries.length} items`}, {formatBytes(totalBytes)}?"
+	title={t('Permanently delete {items}, {size}?', {
+		items: plural(entries.length, 'item', 'items'),
+		size: formatBytes(totalBytes)
+	})}
 	size="wide"
 	{onCancel}
 >
 	<p class="dialog-warning">
-		This does not move anything to Trash. It cannot be undone.
+		{t('This does not move anything to Trash. It cannot be undone.')}
 		{#if directories.length > 0}
-			{directories.length === 1 ? 'One item is a folder' : `${directories.length} items are folders`}
-			and everything inside will go with it.
+			{tn(
+				directories.length,
+				'One item is a folder and everything inside will go with it.',
+				'{n} items are folders and everything inside will go with it.'
+			)}
 		{/if}
 	</p>
 
@@ -53,8 +61,8 @@
 	</ul>
 
 	{#snippet actions()}
-		<button type="button" class="btn btn-secondary" onclick={onCancel}>Cancel</button>
-		<HoldToDeleteButton {onConfirm} label="Hold to delete" />
+		<button type="button" class="btn btn-secondary" onclick={onCancel}>{t('Cancel')}</button>
+		<HoldToDeleteButton {onConfirm} label={t('Hold to delete')} />
 	{/snippet}
 </ConfirmDialogShell>
 

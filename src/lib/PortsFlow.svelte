@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
+	import { plural } from './sentence';
 	import { onMount, untrack } from 'svelte';
 	import type { OpenPort } from './portGroups';
 	import { Spring, clamp, mix, onFrame, wake } from './spring';
@@ -27,7 +29,7 @@
 	const { main, tones, hot = null, onHot = () => {}, onPick = () => {} }: Props = $props();
 
 	const WHITE: Rgb = [255, 255, 255];
-	const WHERE: Record<FlowReach['kind'], string> = { network: 'from any network', address: 'through one address', here: 'from this computer only' };
+	const WHERE: Record<FlowReach['kind'], string> = { network: t('from any network'), address: t('through one address'), here: t('from this computer only') };
 
 	interface Ribbon {
 		lane: Lane;
@@ -65,7 +67,7 @@
 
 	const model = $derived(portFlowFor(main));
 	const layout = $derived(layPortFlow(model));
-	const portsOf = (n: number) => `${n} ${n === 1 ? 'port' : 'ports'}`;
+	const portsOf = (n: number) => plural(n, 'port', 'ports');
 
 	/** A program folded into the last ribbon lights that ribbon. */
 	const lit = $derived(hot === null ? null : model.programs.some(({ key }) => key === hot) ? hot : model.programs.at(-1)?.key === REST ? REST : null);
@@ -80,15 +82,21 @@
 		const ways = model.lanes
 			.filter((lane) => lane.program === program.key)
 			.map((lane) => `${laneNumbers(lane.ports, (text) => text.length < 60).replaceAll('  ', ', ')} ${WHERE[model.reaches.find(({ key }) => key === lane.reach)!.kind]}`);
-		const name = program.count > 1 ? `${program.count} more programs` : program.identified ? program.name : `Not identified, run by ${program.name}`;
+		const name = program.count > 1
+			? t('{n} more programs', { n: program.count })
+			: program.identified
+				? program.name
+				: t('Not identified, run by {owner}', { owner: program.name });
 		return { title: `${name}: ${portsOf(program.ports)}`, about: ways.join('; ') };
 	});
 	const outside = $derived(main.filter((port) => port.reach.kind !== 'here').length);
-	const ABOUT = 'Which program has them open, and who can connect. A firewall can still block it.';
+	const ABOUT = t('Which program has them open, and who can connect. A firewall can still block it.');
 	const headline = $derived(
 		outside === 0
-			? `${main.length === 1 ? 'The only main port answers' : `All ${main.length} main ports answer`} this computer only`
-			: `${outside} of ${portsOf(main.length).replace('port', 'main port')} can be reached from outside`
+			? tn(main.length, 'The only main port answers this computer only', 'All {n} main ports answer this computer only')
+			: tn(outside, '{n} of {ports} can be reached from outside|one', '{n} of {ports} can be reached from outside', {
+					ports: plural(main.length, 'main port', 'main ports')
+				})
 	);
 
 	const everything = () => [
@@ -240,13 +248,13 @@
 			const used = c.measureText(`${name} `).width;
 			c.font = `430 12px ${font}`;
 			c.fillStyle = css(palette.get('muted')!);
-			if (c.measureText('not identified').width <= room - used) c.fillText('not identified', used + 2, middle + 0.5);
+			if (c.measureText(t('not identified')).width <= room - used) c.fillText(t('not identified'), used + 2, middle + 0.5);
 			return;
 		}
 		c.fillText(fitted(end.of.name, room), 0, middle - 9);
 		c.font = `430 12px ${font}`;
 		c.fillStyle = css(palette.get('muted')!);
-		c.fillText('not identified', 0, middle + 9);
+		c.fillText(t('not identified'), 0, middle + 9);
 	}
 
 	function paintPlate(end: End<FlowReach>) {

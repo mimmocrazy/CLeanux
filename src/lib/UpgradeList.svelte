@@ -27,6 +27,7 @@
 </script>
 
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import Checkbox from './Checkbox.svelte';
 	import FoldGroup from './FoldGroup.svelte';
 	import { splitVersion } from './versions';
@@ -76,7 +77,7 @@
 			<span class="pick" title={line.name}>{@render identity(line)}</span>
 		{/if}
 		{#if installed}
-			<span class="from">{line.from}</span>
+			<span class="from" data-before={t('from')}>{line.from}</span>
 		{/if}
 		<!-- The part that changes is the part in ink: two versions differ by one number at the end. -->
 		<span class="to">{#if version.same}<span class="same">{version.same}</span>{/if}{version.changed}</span>
@@ -86,7 +87,7 @@
 					<!-- How many machines have it already: the words beside it say the same. -->
 					<span class="rollout" aria-hidden="true"><span style:inline-size="{line.percent}%"></span></span>
 				{/if}
-				{#if line.security}<span class="security">Security</span>{/if}
+				{#if line.security}<span class="security">{t('Security')}</span>{/if}
 				{#if line.note}<span class="origin" class:beside={line.security}>{line.note}</span>{/if}
 			</span>
 		{/if}
@@ -100,9 +101,9 @@
 	class:with-note={noteLabel}
 >
 	<div class="headers" aria-hidden="true">
-		<span class="first">Package</span>
-		{#if installed}<span class="from">Installed</span>{/if}
-		<span>New version</span>
+		<span class="first">{t('Package')}</span>
+		{#if installed}<span class="from">{t('Installed|one')}</span>{/if}
+		<span>{t('New version')}</span>
 		{#if noteLabel}<span>{noteLabel}</span>{/if}
 	</div>
 
@@ -121,7 +122,7 @@
 						checked: all,
 						some: ticked > 0,
 						ticked,
-						label: all ? 'Deselect all' : 'Select all',
+						label: all ? t('Deselect all') : t('Select all'),
 						onChange: () => onToggleGroup?.(group.key)
 					}}
 				>
@@ -338,7 +339,7 @@
 		}
 
 		.with-installed .row > .from:not(:empty)::before {
-			content: 'from ';
+			content: attr(data-before) ' ';
 			font-family: var(--font-body);
 		}
 

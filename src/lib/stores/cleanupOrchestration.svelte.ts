@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.svelte';
+import { tb } from '../i18n/backend';
 import { invoke } from '@tauri-apps/api/core';
 import { diskShape } from './diskShape.svelte';
 import { cleanupScan, devCacheScan, largeFilesScan, leftoversScan, refreshFilesystems } from './scans.svelte';
@@ -18,8 +20,8 @@ import type {
  * failure is a toast and the result stays, since it is still the last thing actually read.
  */
 function failed(store: { result: unknown; error: string | null }, cause: unknown): void {
-	if (store.result === null) store.error = String(cause);
-	else toasts.error(String(cause));
+	if (store.result === null) store.error = tb(cause);
+	else toasts.error(tb(cause));
 }
 
 /** Which of the four independent reports a category's items came from. */
@@ -214,15 +216,15 @@ class CleanupOrchestration {
 					category,
 					paths: items.map((item) => item.path)
 				});
-				toasts.success(res);
+				toasts.success(tb(res));
 				touched.add(reportOf(category));
 				diskShape.forget(items);
 				onDeleted?.(category);
 			} catch (cause) {
 				toasts.error(
 					groups.length === 1
-						? `Could not delete: ${cause}`
-						: `Could not delete from ${CATEGORY_TITLES[category]}: ${cause}`
+						? t('Could not delete: {cause}', { cause: tb(cause) })
+						: t('Could not delete from {place}: {cause}', { place: CATEGORY_TITLES[category], cause: tb(cause) })
 				);
 			}
 		}
@@ -261,8 +263,8 @@ class CleanupOrchestration {
 			}
 		} catch (cause) {
 			if (generation !== this.residualGeneration) return;
-			if (this.residualPackages === null) this.residualError = String(cause);
-			else toasts.error(String(cause));
+			if (this.residualPackages === null) this.residualError = tb(cause);
+			else toasts.error(tb(cause));
 		} finally {
 			if (generation === this.residualGeneration) this.dpkgLoading = false;
 		}
@@ -286,12 +288,12 @@ class CleanupOrchestration {
 			const res = await invoke<string>('purge_residual_configs', {
 				selectors: packages.map((pkg) => pkg.selector)
 			});
-			toasts.success(res);
+			toasts.success(tb(res));
 			onPurged?.();
 			await this.scanResidualConfigs();
 			await refreshFilesystems();
 		} catch (cause) {
-			toasts.error(`Could not purge: ${cause}`);
+			toasts.error(t('Could not purge: {cause}', { cause: tb(cause) }));
 		}
 	}
 }

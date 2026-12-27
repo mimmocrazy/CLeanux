@@ -7,6 +7,7 @@
 </script>
 
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import Monitor from '@lucide/svelte/icons/monitor';
@@ -15,7 +16,7 @@
 	import BrandMark from './BrandMark.svelte';
 	import { appearance } from './stores/appearance.svelte';
 	import type { TabId } from './types';
-	import { SECTIONS } from './sections';
+	import { SECTIONS, SETTINGS } from './sections';
 	import { Spring, onFrame, reducedMotion } from './spring';
 
 	/**
@@ -64,7 +65,7 @@
 	const COLLAPSE_QUERY = 'max-width: 62rem';
 	const collapsed = new MediaQuery(COLLAPSE_QUERY);
 
-	const APPEARANCE_NAMES = { system: 'System', light: 'Light', dark: 'Dark' } as const;
+	const appearanceNames = $derived({ system: t('System'), light: t('Light'), dark: t('Dark') });
 
 	const activeIndex = $derived(SECTIONS.findIndex((item) => item.id === tab));
 	let hovered = $state<number | null>(null);
@@ -75,6 +76,7 @@
 
 	let marker = $state<HTMLElement | null>(null);
 	const place = new Spring(0, 0.36, 0.82);
+	let away = false;
 
 	function paint() {
 		if (!marker || !place.moving) {
@@ -96,8 +98,12 @@
 	});
 
 	$effect(() => {
+		// On Settings the pill is gone; from there it appears on the row chosen, it does not fly in.
+		if (activeIndex < 0) return void (away = true);
 		if (reducedMotion()) place.jump(activeIndex);
+		else if (away) place.jump(activeIndex);
 		else place.go(activeIndex);
+		away = false;
 		paint();
 	});
 
@@ -108,7 +114,7 @@
 	}
 </script>
 
-<nav class="rail" aria-label="Sections">
+<nav class="rail" aria-label={t('Sections')}>
 	<div class="rail-brand" data-tauri-drag-region>
 		<BrandMark height={40} />
 		<span class="brand-name">CLeanux</span>
@@ -152,14 +158,29 @@
 		{/each}
 	</ul>
 
-	<!-- Phase 61D.1: the appearance switch. One quiet control that cycles System → Light → Dark
+	<!-- Phase 75: Settings, a row like the seven above and apart from them.
+	     Phase 61D.1: the appearance switch. One quiet control that cycles System → Light → Dark
 	     and says which one is on; the full name is its label, so a screen reader hears the state. -->
 	<div class="rail-foot">
 		<button
 			type="button"
+			class="rail-item settings"
+			class:active={tab === SETTINGS.id}
+			aria-current={tab === SETTINGS.id ? 'page' : undefined}
+			aria-label={SETTINGS.label}
+			title={collapsed.current ? SETTINGS.label : undefined}
+			onclick={() => onSelect(SETTINGS.id)}
+		>
+			<span class="rail-icon" aria-hidden="true">
+				<SETTINGS.icon size={16} strokeWidth={1.75} />
+			</span>
+			<span class="label">{SETTINGS.label}</span>
+		</button>
+		<button
+			type="button"
 			class="appearance"
-			aria-label="Appearance: {APPEARANCE_NAMES[appearance.current]}"
-			title="Appearance: {APPEARANCE_NAMES[appearance.current]}"
+			aria-label={t('Appearance: {name}', { name: appearanceNames[appearance.current] })}
+			title={t('Appearance: {name}', { name: appearanceNames[appearance.current] })}
 			onclick={() => appearance.cycle()}
 		>
 			{#if appearance.current === 'light'}
@@ -313,11 +334,29 @@
 		color: var(--color-ink-muted);
 	}
 
-	/* The switch's glyph stands under the glyphs of the list. */
 	.rail-foot {
+		--row: var(--control-md);
 		display: flex;
+		align-items: center;
+		gap: var(--space-1);
 		margin: auto 0 0;
-		padding: var(--space-3) calc(var(--space-2) + 6px);
+		padding: var(--space-3) var(--space-2);
+	}
+
+	.settings {
+		flex: 1;
+		min-width: 0;
+		transition:
+			background-color var(--motion-fast) var(--ease-standard),
+			color var(--motion-fast) var(--ease-standard);
+	}
+
+	.settings:hover {
+		background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+	}
+
+	.settings.active {
+		background: color-mix(in srgb, var(--color-ink) 11%, transparent);
 	}
 
 	.appearance {
@@ -378,13 +417,18 @@
 		}
 
 		.rail-foot {
-			justify-content: center;
-			padding-inline: 0;
+			flex-direction: column;
+			padding-inline: var(--space-1);
+		}
+
+		.settings {
+			flex: none;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.rail-item,
+		.settings,
 		.rail-icon,
 		.figure,
 		.appearance,

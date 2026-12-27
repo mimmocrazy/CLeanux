@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
+	import { tb } from './i18n/backend';
 	import { invoke } from '@tauri-apps/api/core';
 	import Plug from '@lucide/svelte/icons/plug';
 	import EmptyState from './EmptyState.svelte';
@@ -49,7 +51,7 @@
 		try {
 			portsScan.set(await invoke<SocketScan>('scan_sockets'), token);
 		} catch (cause) {
-			if (portsScan.current(token)) toasts.error(String(cause));
+			if (portsScan.current(token)) toasts.error(tb(cause));
 		} finally {
 			if (portsScan.current(token)) portsScan.pending = false;
 		}
@@ -82,7 +84,7 @@
 			// A later scan can reuse an inode for a different socket.
 			if (portsScan.result === original) merge(result);
 		} catch (cause) {
-			if (portsScan.result === original) toasts.error(String(cause));
+			if (portsScan.result === original) toasts.error(tb(cause));
 		} finally {
 			identifying = false;
 		}
@@ -162,7 +164,7 @@
 			await rescan();
 			toasts.success(message);
 		} catch (cause) {
-			toasts.error(String(cause));
+			toasts.error(tb(cause));
 		}
 	}
 </script>
@@ -173,21 +175,21 @@
 	     header's Refresh already spins, so blanking the view would cost the user their place
 	     for no honesty gained. -->
 	{#if scan === null && loading}
-		<ProgressBar label="Scanning sockets" caption="Reading /proc/net…" />
+		<ProgressBar label={t('Scanning sockets')} caption={t('Reading /proc/net…')} />
 		<Skeleton rows={6} />
 	{:else if scan === null}
 		<EmptyState
 			icon={Plug}
-			title="No sockets read yet"
-			description="Listing what is listening needs no authentication — nothing is opened, changed or contacted. Scan to see which ports are in use and which process holds each one."
+			title={t('No sockets read yet')}
+			description={t('Listing what is listening needs no authentication — nothing is opened, changed or contacted. Scan to see which ports are in use and which process holds each one.')}
 		/>
 	{:else}
 		{#if scan.tables_unavailable.length > 0}
 			<StatusCallout
-				title="{scan.tables_unavailable.join(', ')} could not be read."
-				message="Any socket in {scan.tables_unavailable.length === 1
-					? 'it'
-					: 'them'} is missing from this list. On a machine without IPv6 that is normal."
+				title={t('{names} could not be read.', { names: scan.tables_unavailable.join(', ') })}
+				message={scan.tables_unavailable.length === 1
+					? t('Any socket in it is missing from this list. On a machine without IPv6 that is normal.')
+					: t('Any socket in them is missing from this list. On a machine without IPv6 that is normal.')}
 			/>
 		{/if}
 

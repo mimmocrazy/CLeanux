@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
+	import type { Plain } from './i18n/index.svelte';
+	import { plural } from './sentence';
 	import type { Snippet } from 'svelte';
 	import { fly } from 'svelte/transition';
 
@@ -18,7 +21,7 @@
 	interface Props {
 		count: number;
 		/** Singular and plural noun for the count: `['item', 'items']`. */
-		noun?: [string, string];
+		noun?: [Plain, Plain];
 		/** The selection's total, already formatted: "1.2 GB". */
 		size?: string;
 		/** Everything the list could act on, already formatted: "4.2 GB". Needs `size`. */
@@ -28,15 +31,15 @@
 
 	const { count, noun = ['item', 'items'], size, total, children }: Props = $props();
 
-	const summary = $derived(`${count} ${count === 1 ? noun[0] : noun[1]} selected`);
+	const summary = $derived(t('{what} selected', { what: plural(count, ...noun) }));
 </script>
 
 {#if count > 0}
-	<div class="action-bar" role="region" aria-label="Selection" data-dialog-origin out:fly={{ y: 24, duration: 160 }}>
+	<div class="action-bar" role="region" aria-label={t('Selection')} data-dialog-origin out:fly={{ y: 24, duration: 160 }}>
 		<p class="summary" aria-live="polite">
 			{#if size}
 				<span class="size" data-figure>{size}</span>
-				{#if total}<span class="total">of {total}</span>{/if}
+				{#if total}<span class="total">{t('of {total}', { total })}</span>{/if}
 			{/if}
 			<span class="count" class:alone={!size}>{summary}</span>
 		</p>

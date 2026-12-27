@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
+	import { tb } from './i18n/backend';
 	import { invoke } from '@tauri-apps/api/core';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
@@ -64,7 +66,7 @@
 				packageManagers.record(await invoke<ManagerAvailability>('package_managers_available'));
 			} catch (cause) {
 				// "We could not tell" is what `false` already renders as; say why, and go on.
-				toasts.error(String(cause));
+				toasts.error(tb(cause));
 			}
 		}
 		// Gated on real availability: a machine with none of the five has nothing to ask.
@@ -83,8 +85,8 @@
 			installedAppsScan.set(await invoke<InstalledApp[]>('scan_installed_apps'), token);
 		} catch (cause) {
 			if (!installedAppsScan.current(token)) return;
-			if (installedAppsScan.result === null) installedAppsScan.error = String(cause);
-			else toasts.error(String(cause));
+			if (installedAppsScan.result === null) installedAppsScan.error = tb(cause);
+			else toasts.error(tb(cause));
 		} finally {
 			if (installedAppsScan.current(token)) installedAppsScan.pending = false;
 		}
@@ -112,7 +114,7 @@
 			const plan = await invoke<RemovalPlan>('preview_uninstall', { source: app.source, selector: app.identifier });
 			answer = { status: 'ready', plan };
 		} catch (cause) {
-			answer = { status: 'failed', reason: String(cause) };
+			answer = { status: 'failed', reason: tb(cause) };
 		}
 		// The dialog may have been closed, or opened again for another application, meanwhile.
 		if (pending === app) removal = answer;
@@ -131,7 +133,7 @@
 			await rescan();
 			void refreshFilesystems();
 		} catch (cause) {
-			toasts.error(String(cause));
+			toasts.error(tb(cause));
 		}
 	}
 
@@ -167,7 +169,7 @@
 	/** Flatpak has two installations, and which one decides whether removing it asks for a password. */
 	function origin(app: InstalledApp): string {
 		if (app.source !== 'flatpak') return sourceLabel(app.source);
-		return `Flatpak · ${app.installation === 'user' ? 'yours' : 'system'}`;
+		return `Flatpak · ${app.installation === 'user' ? t('yours') : t('system')}`;
 	}
 
 	function sortState(column: 'name' | 'size'): 'ascending' | 'descending' | 'none' {
@@ -178,22 +180,22 @@
 	const notes = [
 		{
 			mark: '1',
-			text: 'Size is what the package manager reports as installed. Some sources report none, and those rows show a dash rather than a guess.'
+			text: t('Size is what the package manager reports as installed. Some sources report none, and those rows show a dash rather than a guess.')
 		},
 		{
 			mark: '',
-			text: 'Uninstalling removes the application itself. apt leaves its configuration files behind, for Cleaner › Configs to handle separately.'
+			text: t('Uninstalling removes the application itself. apt leaves its configuration files behind, for Cleaner › Configs to handle separately.')
 		}
 	];
 </script>
 
 <section class="installed">
 	{#if apps === null && installedAppsScan.error}
-		<StatusCallout tone="error" title="The installed applications could not be read" message={installedAppsScan.error} onRetry={rescan} />
+		<StatusCallout tone="error" title={t('The installed applications could not be read')} message={installedAppsScan.error} onRetry={rescan} />
 	{:else if apps === null && packageManagers.probed && !anyManager}
-		<p class="empty">None of apt, dnf, pacman, snap or Flatpak is on this system, so there is nothing to list.</p>
+		<p class="empty">{t('None of apt, dnf, pacman, snap or Flatpak is on this system, so there is nothing to list.')}</p>
 	{:else if apps === null}
-		<Loader label="Reading installed applications" />
+		<Loader label={t('Reading installed applications')} />
 	{:else}
 		{#if pictured}
 			<div class="picture">
@@ -206,19 +208,19 @@
 					<tr>
 						<th class="name-cell" aria-sort={sortState('name')}>
 							<button type="button" class="sort spec-label" class:active={sortBy === 'name'} onclick={() => (sortBy = 'name')}>
-								Name
+								{t('Name')}
 								{#if sortBy === 'name'}<ArrowUp size={12} strokeWidth={2} aria-hidden="true" />{/if}
 							</button>
 						</th>
-						<th class="source-cell spec-label">Source</th>
-						<th class="version-cell spec-label">Version</th>
+						<th class="source-cell spec-label">{t('Source')}</th>
+						<th class="version-cell spec-label">{t('Version')}</th>
 						<th class="num" aria-sort={sortState('size')}>
 							<button type="button" class="sort spec-label" class:active={sortBy === 'size'} onclick={() => (sortBy = 'size')}>
 								{#if sortBy === 'size'}<ArrowDown size={12} strokeWidth={2} aria-hidden="true" />{/if}
-								Size<sup>1</sup>
+								{t('Size')}<sup>1</sup>
 							</button>
 						</th>
-						<th class="actions"><span class="visually-hidden">Actions</span></th>
+						<th class="actions"><span class="visually-hidden">{t('Actions')}</span></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -245,7 +247,7 @@
 							</td>
 							<td class="actions">
 								<span class="row-verbs">
-									<button type="button" class="btn btn-sm btn-ghost" aria-label="Uninstall {app.name}…" onclick={() => askUninstall(app)}>Uninstall…</button>
+									<button type="button" class="btn btn-sm btn-ghost" aria-label={t('Uninstall {name}…', { name: app.name })} onclick={() => askUninstall(app)}>{t('Uninstall…')}</button>
 								</span>
 							</td>
 						</tr>
@@ -256,8 +258,8 @@
 			{#if shown.length === 0}
 				<p class="empty">
 					{apps.length === 0
-						? 'No source answered with any application — that is unusual, and may mean one failed to answer.'
-						: 'Nothing matches the current search and source.'}
+						? t('No source answered with any application — that is unusual, and may mean one failed to answer.')
+						: t('Nothing matches the current search and source.')}
 				</p>
 			{/if}
 		</div>

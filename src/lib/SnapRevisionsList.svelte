@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 
 	import type { SnapRevision } from './types';
 	import ActionBar from './ActionBar.svelte';
@@ -42,7 +43,7 @@
 	const { available, revisions, totalBytes, loading, error = null, onScan, onRequestRemove }: Props =
 		$props();
 
-	const TITLE = 'Old snap revisions';
+	const TITLE = t('Old snap revisions');
 
 	const selection = new KeyedSelection<'all', SnapRevision>(
 		['all'],
@@ -76,19 +77,19 @@
 	<section class="snap" aria-label={TITLE}>
 		<h2>{TITLE}</h2>
 		{#if !available}
-			<p class="nothing">Snap is not installed, so there are no old revisions to clean.</p>
+			<p class="nothing">{t('Snap is not installed, so there are no old revisions to clean.')}</p>
 		{:else if revisions === null && loading}
-			<ProgressBar label="Asking snapd" caption="Listing every revision kept on disk, and what each one costs." />
+			<ProgressBar label={t('Asking snapd')} caption={t('Listing every revision kept on disk, and what each one costs.')} />
 		{:else if revisions === null && error}
-			<StatusCallout tone="error" title="The snap scan failed" message={error} onRetry={onScan} />
+			<StatusCallout tone="error" title={t('The snap scan failed')} message={error} onRetry={onScan} />
 		{:else if revisions === null}
 			<EmptyState
 				compact
-				title="Nothing scanned yet"
-				description="Snap keeps the previous revision of every package after an update, indefinitely. A scan lists them, sized, and removes nothing."
+				title={t('Nothing scanned yet')}
+				description={t('Snap keeps the previous revision of every package after an update, indefinitely. A scan lists them, sized, and removes nothing.')}
 			/>
 		{:else if list.length === 0}
-			<p class="nothing">No old revisions: snapd is keeping nothing beyond the versions you actually run.</p>
+			<p class="nothing">{t('No old revisions: snapd is keeping nothing beyond the versions you actually run.')}</p>
 		{/if}
 	</section>
 {:else}
@@ -97,13 +98,13 @@
 			id="cleaner/snap"
 			title={TITLE}
 			count={list.length}
-			qualifier="asks to authenticate"
+			qualifier={t('asks to authenticate')}
 			total={formatBytes(totalBytes)}
 			pick={{
 				checked: all,
 				some: selected.size > 0,
 				ticked: selected.size,
-				label: `${all ? 'Deselect' : 'Select'} all ${TITLE}`,
+				label: all ? t('Deselect all {group}', { group: TITLE }) : t('Select all {group}', { group: TITLE }),
 				onChange: () => selection.toggleAll('all', list)
 			}}
 		>
@@ -119,7 +120,7 @@
 								<span class="row-name">{revision.name}</span>
 								<span class="row-detail">
 									<code class="version">{revision.version}</code>
-									<span>revision {revision.revision}</span>
+									<span>{t('revision {id}', { id: String(revision.revision) })}</span>
 								</span>
 							</span>
 						</label>
@@ -133,9 +134,7 @@
 		</FoldGroup>
 	</div>
 	<p class="note">
-		Removing one leaves the version you run, and its data, untouched. Snapd may keep its own copy
-		of a revision in its download cache until it prunes it, so the space freed can lag behind the
-		figures above.
+		{t('Removing one leaves the version you run, and its data, untouched. Snapd may keep its own copy of a revision in its download cache until it prunes it, so the space freed can lag behind the figures above.')}
 	</p>
 {/if}
 
@@ -145,8 +144,8 @@
 	size={formatBytes(selectedBytes)}
 	total={formatBytes(totalBytes)}
 >
-	<button type="button" class="btn btn-sm btn-ghost" onclick={clearSelection}>Clear selection</button>
-	<button type="button" class="btn btn-sm btn-primary" onclick={requestRemove}>Remove…</button>
+	<button type="button" class="btn btn-sm btn-ghost" onclick={clearSelection}>{t('Clear selection')}</button>
+	<button type="button" class="btn btn-sm btn-primary" onclick={requestRemove}>{t('Remove…')}</button>
 </ActionBar>
 
 <style>

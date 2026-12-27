@@ -1,3 +1,5 @@
+import { t, tn } from './i18n/index.svelte';
+import { listed } from './sentence';
 import type { Holder, Socket } from './types';
 
 /**
@@ -62,10 +64,10 @@ const isEverywhere = (host: string) => host === '0.0.0.0' || host === '::' || /^
  */
 export function reachOf(sockets: readonly Socket[]): Reach {
 	const hosts = [...new Set(sockets.map((socket) => plain(splitAddress(socket.local).host)))];
-	if (hosts.some(isEverywhere)) return { kind: 'network', label: 'Any network' };
+	if (hosts.some(isEverywhere)) return { kind: 'network', label: t('Any network') };
 	const outside = hosts.filter((host) => !isLoopback(host));
-	if (outside.length === 0) return { kind: 'here', label: 'This computer' };
-	return { kind: 'address', label: outside.length === 1 ? `Via ${outside[0]}` : `Via ${outside.length} addresses` };
+	if (outside.length === 0) return { kind: 'here', label: t('This computer') };
+	return { kind: 'address', label: outside.length === 1 ? t('Via {address}', { address: outside[0] }) : t('Via {n} addresses', { n: outside.length }) };
 }
 
 const isTcp = (socket: Socket) => socket.protocol.startsWith('tcp');
@@ -93,7 +95,7 @@ function openPorts(sockets: readonly Socket[]): OpenPort[] {
 	return collect(sockets, (socket) => `${portOf(socket)}/${heldBy(socket)}`)
 		.map(([key, held]) => {
 			const kinds = [held.some(isTcp) ? 'TCP' : '', held.some((socket) => !isTcp(socket)) ? 'UDP' : ''];
-			return { key, port: portOf(held[0]), protocol: kinds.filter(Boolean).join(' and '), sockets: held, reach: reachOf(held) };
+			return { key, port: portOf(held[0]), protocol: listed(kinds.filter(Boolean)), sockets: held, reach: reachOf(held) };
 		})
 		.sort((a, b) => a.port - b.port || a.key.localeCompare(b.key));
 }
@@ -154,5 +156,5 @@ export function matchesSearch(socket: Socket, search: string): boolean {
 export function portNumbers(ports: readonly OpenPort[], shown = 2): string {
 	const numbers = [...new Set(ports.map((port) => port.port))];
 	const first = numbers.slice(0, shown).join(', ');
-	return numbers.length > shown ? `${first} and ${numbers.length - shown} more` : first;
+	return numbers.length > shown ? tn(numbers.length - shown, '{first} and {n} more|one', '{first} and {n} more|ports', { first }) : first;
 }

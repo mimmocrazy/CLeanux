@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import Select from './Select.svelte';
 
 	/**
@@ -34,11 +35,11 @@
 </script>
 
 <span class="size-threshold">
-	<span class="caption" aria-hidden="true">At least</span>
+	<span class="caption" aria-hidden="true">{t('At least')}</span>
 	<Select
 		value={String(minSizeBytes)}
 		{options}
-		ariaLabel="Minimum file size"
+		ariaLabel={t('Minimum file size')}
 		onChange={(value) => onChange(Number(value))}
 	/>
 </span>

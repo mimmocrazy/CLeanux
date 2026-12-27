@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
+	import { plural } from './sentence';
 	import type { ResidualPackage } from './types';
 	import { formatBytes } from './format';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
@@ -39,21 +41,25 @@
 </script>
 
 <ConfirmDialogShell
-	title="Purge {packages.length === 1 ? 'this package' : `${packages.length} packages`}?"
-	summary="{packages.length === 1 ? '1 package' : `${packages.length} packages`} · {filesToDelete.length === 1
-		? '1 file'
-		: `${filesToDelete.length} files`} · {formatBytes(totalBytes)}"
+	title={tn(packages.length, 'Purge this package?', 'Purge {n} packages?')}
+	summary={[
+		plural(packages.length, 'package', 'packages'),
+		plural(filesToDelete.length, 'file', 'files'),
+		formatBytes(totalBytes)
+	].join(' · ')}
 	size="wide"
 	{onCancel}
 >
-	<p class="dialog-warning">This cannot be undone.</p>
+	<p class="dialog-warning">{t('This cannot be undone.')}</p>
 
 	{#if modified.length > 0}
 		<div class="modified" role="alert">
 			<p class="dialog-warning">
-				{modified.length === 1
-					? 'You edited this configuration file. Purging deletes your version.'
-					: `You edited ${modified.length} of these configuration files. Purging deletes your versions.`}
+				{tn(
+					modified.length,
+					'You edited this configuration file. Purging deletes your version.',
+					'You edited {n} of these configuration files. Purging deletes your versions.'
+				)}
 			</p>
 			<ul class="dialog-mono">
 				{#each keyed(modified, (entry) => entry.path) as { key, item: entry } (key)}
@@ -69,7 +75,7 @@
 				<div class="package-row">
 					<span class="dialog-name name">{pkg.name}<span class="architecture">:{pkg.architecture}</span></span>
 					<span class="dialog-figure">
-						{pkg.bytes_on_disk === 0 ? 'database entry only' : formatBytes(pkg.bytes_on_disk)}
+						{pkg.bytes_on_disk === 0 ? t('database entry only') : formatBytes(pkg.bytes_on_disk)}
 					</span>
 				</div>
 
@@ -79,11 +85,11 @@
 							<li class:flagged={conffile.state === 'locally_modified'}>
 								{conffile.path}
 								{#if conffile.state === 'already_deleted'}
-									<span class="note">(already deleted)</span>
+									<span class="note">{t('(already deleted)')}</span>
 								{:else if conffile.state === 'locally_modified'}
-									<span class="note">(you edited this)</span>
+									<span class="note">{t('(you edited this)')}</span>
 								{:else if conffile.state === 'unreadable'}
-									<span class="note">(could not be read)</span>
+									<span class="note">{t('(could not be read)')}</span>
 								{/if}
 							</li>
 						{/each}
@@ -97,15 +103,14 @@
 	</ul>
 
 	<p class="dialog-note">
-		dpkg runs each package’s own <code>postrm</code> script as root while purging. That script
-		comes from the package, not from CLeanux.
+		{t('dpkg runs each package’s own')} <code>postrm</code> {t('script as root while purging. That script comes from the package, not from CLeanux.')}
 	</p>
 
-	<p class="dialog-note">You will be asked to authenticate.</p>
+	<p class="dialog-note">{t('You will be asked to authenticate.')}</p>
 
 	{#snippet actions()}
-		<button type="button" class="btn btn-secondary" onclick={onCancel}>Cancel</button>
-		<HoldToDeleteButton {onConfirm} label="Hold to purge" />
+		<button type="button" class="btn btn-secondary" onclick={onCancel}>{t('Cancel')}</button>
+		<HoldToDeleteButton {onConfirm} label={t('Hold to purge')} />
 	{/snippet}
 </ConfirmDialogShell>
 

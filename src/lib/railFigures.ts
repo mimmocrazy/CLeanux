@@ -1,3 +1,4 @@
+import { t, tn } from './i18n/index.svelte';
 import type { RailFigure } from './NavRail.svelte';
 import { formatBytes } from './format';
 import { cleanupBytesFor, cleanupPartsFor, updatePartsFor, updatesCountFor } from './homeMetrics';
@@ -24,14 +25,14 @@ export function railFiguresFor({ cleanup, updates, docker }: RailSources): Parti
 	const freeable = cleanupBytesFor(cleanupPartsFor(cleanup));
 	if (freeable !== null && freeable > 0) {
 		const value = formatBytes(freeable);
-		figures.cleaner = { value, label: `${value} can be freed` };
+		figures.cleaner = { value, label: t('{size} can be freed', { size: value }) };
 	}
 
 	const pending = updatesCountFor(updatePartsFor(updates));
 	if (pending !== null && pending > 0) {
 		figures.updates = {
 			value: String(pending),
-			label: `${pending} ${pending === 1 ? 'update' : 'updates'} pending`
+			label: tn(pending, '{n} update pending', '{n} updates pending')
 		};
 	}
 
@@ -42,7 +43,7 @@ export function railFiguresFor({ cleanup, updates, docker }: RailSources): Parti
 		if (running > 0) {
 			figures.docker = {
 				value: String(running),
-				label: `${running} ${running === 1 ? 'container' : 'containers'} running`
+				label: tn(running, '{n} container running', '{n} containers running')
 			};
 		}
 	}

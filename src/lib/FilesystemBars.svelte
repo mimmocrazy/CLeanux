@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import type { Filesystem, FilesystemCapacity } from './types';
 	import { formatBytes } from './format';
 	import { diskColor } from './diskColor';
@@ -32,11 +33,11 @@
 	}
 </script>
 
-<section class="filesystems bleed" aria-label="Filesystems">
+<section class="filesystems bleed" aria-label={t('Filesystems')}>
 	<div class="headers">
-		<span class="header">Filesystem</span>
-		<span class="header">Used</span>
-		<span class="header numeric">Free of total</span>
+		<span class="header">{t('Filesystem')}</span>
+		<span class="header">{t('Used')}</span>
+		<span class="header numeric">{t('Free of total')}</span>
 	</div>
 
 	<ul>
@@ -58,7 +59,7 @@
 							aria-valuenow={percent}
 							aria-valuemin="0"
 							aria-valuemax="100"
-							aria-label="{fs.mount_point} is {percent}% full"
+							aria-label={t('{place} is {percent}% full', { place: fs.mount_point, percent })}
 						>
 							<div
 								class="fill"
@@ -69,10 +70,10 @@
 						<span class="percent" style:color={diskColor(percent)}>{percent}%</span>
 					</div>
 
-					<span class="numbers">{free} free of {total}</span>
+					<span class="numbers">{t('{free} free of {total}', { free, total })}</span>
 				{:else}
-					<span class="unavailable">capacity unavailable</span>
-					<span class="numbers">did not answer in time</span>
+					<span class="unavailable">{t('capacity unavailable')}</span>
+					<span class="numbers">{t('did not answer in time')}</span>
 				{/if}
 			</li>
 		{/each}

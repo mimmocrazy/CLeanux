@@ -1,4 +1,5 @@
 import { readableOutcome } from './format';
+import { tb } from './i18n/backend';
 
 export type ToastType = 'success' | 'error' | 'info';
 
@@ -13,7 +14,7 @@ class ToastManager {
 
 	add(message: string, type: ToastType = 'info', durationMs: number = 4000) {
 		const id = crypto.randomUUID();
-		const text = readableOutcome(message);
+		const text = readableOutcome(tb(message));
 		// The same thing said again takes the place of the first one. An error that stays would
 		// otherwise be stacked once for every retry.
 		this.toasts = this.toasts.filter((t) => t.type !== type || t.message !== text);

@@ -9,13 +9,14 @@
  *   - something with text is past the window's edge, or the page scrolls sideways;
  *   - a name or a title is cut, or squeezed to nothing;
  *   - any other text is cut without a `title` that gives it whole;
- *   - two pieces of text are drawn over each other.
+ *   - two pieces of text are drawn over each other;
+ *   - in Italian (`NARROW_LANG=it`), a sentence is still in English.
  *
  * The pictures go to `target/visual/narrow/`, for the eye. Run it with `make narrow`.
  * `NARROW_WIDTHS=640` and `NARROW_SCREENS=1,5` (rail positions) shorten a run while working.
  */
 import { spawn } from 'node:child_process';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import { dirname, join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -24,15 +25,17 @@ import { startSession, waitUntil } from '../../phase-12-e2e-qa/support/webdriver
 import { inspect } from './inspect.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
-const OUT = join(ROOT, 'target/visual/narrow');
+const LANG = process.env.NARROW_LANG === 'it' ? 'it' : 'en';
+const OUT = join(ROOT, LANG === 'it' ? 'target/visual/narrow-it' : 'target/visual/narrow');
 const GALLERY_PORT = 1430;
 const DRIVER_PORT = Number(process.env.GALLERY_DRIVER_PORT ?? 4445);
 const BROWSER = process.env.GALLERY_BROWSER ?? '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser';
 /* 640 is the smallest window; 683 is half of a 1366 laptop; 800 was the smallest until 1.1.4. */
 const WIDTHS = (process.env.NARROW_WIDTHS ?? '1440,800,683,640').split(',').map(Number);
 const SCREENS = process.env.NARROW_SCREENS?.split(',').map(Number) ?? null;
-/* Fewer than these means the walk itself broke, and a walk that saw nothing must not pass. */
-const LEAST = { screens: 7, views: 18, dialogs: 10 };
+/* What there is to see, the same in every language. Fewer means the walk broke, or that a screen
+   offers less in one language than in the other: a walk that saw less must not pass. */
+const LEAST = { screens: 8, views: 20, dialogs: 22 };
 
 function portOpens(port, timeoutMs = 30_000) {
 	const deadline = Date.now() + timeoutMs;
@@ -51,7 +54,7 @@ function portOpens(port, timeoutMs = 30_000) {
 }
 
 /* Four windows walk at once, each its own screens; the longest screens are kept apart. */
-const SHARES = [[0, 1], [3], [4, 5], [2, 6]]
+const SHARES = [[0, 1], [3], [4, 5], [2, 6, 7]]
 	.map((share) => share.filter((screen) => SCREENS === null || SCREENS.includes(screen)))
 	.filter((share) => share.length > 0);
 const children = [
@@ -60,10 +63,37 @@ const children = [
 ];
 const stop = () => children.forEach((child) => child.kill());
 process.on('exit', stop);
+/* Stopped by hand, it must not leave its server behind for the next walk to talk to. */
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(1));
 
 /* A whole walk starts from nothing: a picture of last week must not pass for one of today. */
 if (!SCREENS) rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
+/* What a screen in Italian may say in English: what the machine itself is called or wrote, which is
+   what the gallery's invented machine is made of, and the handful of words both languages share. */
+const MACHINE = ['appFixtures.ts', 'liveFixtures.ts'].map((file) => readFileSync(join(ROOT, 'src/gallery/compositions', file), 'utf8')).join('\n');
+const ITALIAN = LANG === 'it' ? await catalogue() : {};
+/** English sentences the catalogue turns into something else. */
+const ENGLISH = new Set(Object.entries(ITALIAN).map(([key, italian]) => [key.replace(/\|[a-z ]+$/, ''), italian]).filter(([key, italian]) => key !== italian && !Object.values(ITALIAN).includes(key)).map(([key]) => key));
+/** Words the English says and the Italian never does, for what was put together from pieces. */
+const words = (text) => text.replace(/\{\w+\}/g, ' ').toLowerCase().match(/(?<![\w./~-])[a-z]{3,}(?![\w./-])/g) ?? [];
+const BOTH = new Set(words([...Object.values(ITALIAN), MACHINE].join(' ')));
+const ONLY_ENGLISH = new Set(words(Object.keys(ITALIAN).join(' ')).filter((word) => !BOTH.has(word)));
+const COMMON = /(?<![\w-])(the|this|is|are|was|of|and|to|from|with|your|not|by|for|every|nothing|its|ago|used|items?)(?![\w-])/i;
+
+async function catalogue() {
+	const source = readFileSync(join(ROOT, 'src/lib/i18n/it.ts'), 'utf8');
+	const { it } = await import(`data:text/javascript,${encodeURIComponent(source.replace(/\} as const;/, '};'))}`);
+	return it;
+}
+
+function stillEnglish(shown) {
+	/* A command is quoted as it runs, and a language is listed under its own name. */
+	const text = shown.replace(/systemctl( --\w+)* \w+/g, '');
+	if (MACHINE.includes(shown) || shown === 'English') return false;
+	return ENGLISH.has(text) || COMMON.test(text) || words(text).some((word) => ONLY_ENGLISH.has(word));
+}
+
 const problems = [];
 const seen = { screens: 0, views: 0, dialogs: 0 };
 
@@ -78,6 +108,7 @@ async function measure(browser, label) {
 		const found = await browser.execute(inspect);
 		await browser.saveScreenshot(join(OUT, `${label.replace(/[^\w-]+/g, '_')}-${width}.png`));
 		if (Math.abs(found.width - width) > 1) problems.push(`${label} @${width}: the window is ${found.width} wide`);
+		if (LANG === 'it') for (const text of found.texts) if (stillEnglish(text)) problems.push(`${label}: still in English: "${text}"`);
 		for (const problem of found.problems) problems.push(`${label} @${width}: ${problem}`);
 	}
 }
@@ -87,7 +118,7 @@ const dialogOpen = (browser) => browser.execute(() => document.querySelector('[r
 async function closeDialog(browser) {
 	await browser.execute(() => {
 		const dialog = document.querySelector('[role="dialog"], [role="alertdialog"]');
-		const cancel = [...(dialog?.querySelectorAll('button') ?? [])].find((b) => /^(Cancel|Close|Keep)/.test(b.innerText.trim()));
+		const cancel = [...(dialog?.querySelectorAll('button') ?? [])].find((b) => /^(Cancel|Close|Keep|Annulla|Chiudi$|Mantieni)/.test(b.innerText.trim()));
 		if (cancel) cancel.click();
 		else (document.activeElement ?? window).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 	});
@@ -168,7 +199,7 @@ async function walk(share, port) {
 	});
 	try {
 		await browser.setWindowSize(WIDTHS[0], 760);
-		await browser.url(`http://127.0.0.1:${GALLERY_PORT}/?page=live-app&scheme=paper`);
+		await browser.url(`http://127.0.0.1:${GALLERY_PORT}/?page=live-app&scheme=paper&lang=${LANG}`);
 		await waitUntil(() => browser.execute(() => document.querySelectorAll('.rail-item').length > 0), { timeout: 20_000 });
 		await pause(3000);
 		for (const screen of share) {
@@ -192,7 +223,7 @@ async function walk(share, port) {
 				const touched = await browser.execute(() => {
 					const row = [...document.querySelectorAll('.content [aria-expanded="false"]:not([aria-haspopup])')].find((b) => b.offsetWidth);
 					row?.click();
-					const box = [...document.querySelectorAll('.content input[type="checkbox"]:not([role="switch"])')].find((b) => !b.checked && !b.disabled);
+					const box = [...document.querySelectorAll('.content input[type="checkbox"]:not([role="switch"])')].find((b) => b.offsetWidth && !b.checked && !b.disabled);
 					box?.click();
 					return row !== undefined || box !== undefined;
 				});
@@ -202,7 +233,7 @@ async function walk(share, port) {
 					await browser.setWindowSize(WIDTHS[0], 760);
 				}
 				await dialogs(browser, label);
-				if (name === 'Disk usage') await homeFolder(browser, label);
+				if (screen === 2) await homeFolder(browser, label);
 			}
 		}
 	} finally {

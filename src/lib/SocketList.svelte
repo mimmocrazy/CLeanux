@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
+	import { tb } from './i18n/backend';
+	import { plural } from './sentence';
 	import { tick } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import FoldGroup from './FoldGroup.svelte';
@@ -66,25 +69,25 @@
 	const move = { duration: reducedMotion() ? 0 : 220 };
 
 	/** It is the address the program asked for, not a test from outside. */
-	const REACH_TITLE = 'From the address it listens on. A firewall can still block it.';
+	const REACH_TITLE = t('From the address it listens on. A firewall can still block it.');
 
 	const FOLDED: { id: Folded; title: string; about: string }[] = [
-		{ id: 'temporary', title: 'Temporary ports', about: 'Also waiting for a connection, on a number the system picked. It changes every time.' },
-		{ id: 'udp', title: 'UDP ports', about: 'Receive messages without a connection: discovery, name lookups, calls.' },
-		{ id: 'connections', title: 'Open connections', about: 'Already talking to another address, or closing.' }
+		{ id: 'temporary', title: t('Temporary ports'), about: t('Also waiting for a connection, on a number the system picked. It changes every time.') },
+		{ id: 'udp', title: t('UDP ports'), about: t('Receive messages without a connection: discovery, name lookups, calls.') },
+		{ id: 'connections', title: t('Open connections'), about: t('Already talking to another address, or closing.') }
 	];
 	const countOf = (id: Folded) => groups[id].reduce((sum, entry) => sum + (id === 'connections' ? entry.sockets : entry.ports).length, 0);
 
 	/** Who is in a group, for the line that stands for it: "firefox, code and 3 more". */
 	function whoIn(entries: Program[]): string {
-		const names = [...new Set(entries.map((entry) => entry.name ?? 'not identified'))];
-		return names.length > 3 ? `${names.slice(0, 2).join(', ')} and ${names.length - 2} more` : names.join(', ');
+		const names = [...new Set(entries.map((entry) => entry.name ?? t('not identified')))];
+		return names.length > 3 ? t('{first} and {n} more', { first: names.slice(0, 2).join(', '), n: names.length - 2 }) : names.join(', ');
 	}
 
 	const isConnection = (socket: Socket) => socket.remote !== null || (socket.protocol.startsWith('tcp') && socket.state !== 'listen');
 
 	function stateLabel(socket: Socket): string {
-		return typeof socket.state === 'object' ? `state ${socket.state.unknown}` : socket.state.replace(/_/g, '-');
+		return typeof socket.state === 'object' ? t('state {id}', { id: String(socket.state.unknown) }) : socket.state.replace(/_/g, '-');
 	}
 
 	const localAddresses = (held: Socket[]) => [...new Set(held.map((socket) => splitAddress(socket.local).host))].join(', ');
@@ -93,9 +96,9 @@
 	/** What the number is known for. A registration or a habit, never proof of what is running. */
 	function knownFor(held: Socket[]): { text: string; title: string } | null {
 		const registered = held.find((socket) => socket.registered_service)?.registered_service;
-		if (registered) return { text: `registered for ${registered}`, title: 'What this number is registered for with IANA, not proof of what is running here.' };
+		if (registered) return { text: t('registered for {service}', { service: registered }), title: t('What this number is registered for with IANA, not proof of what is running here.') };
 		const habit = held.find((socket) => socket.dev_service)?.dev_service;
-		if (habit) return { text: `commonly used for ${habit}`, title: "A common default for local development — not a registration, and not proof this is what's running here." };
+		if (habit) return { text: t('commonly used for {service}', { service: tb(habit) }), title: t("A common default for local development — not a registration, and not proof this is what's running here.") };
 		return null;
 	}
 
@@ -108,7 +111,7 @@
 	 * column showed before names existed and is never a blank.
 	 */
 	function ownerLabel(socket: Socket): string {
-		if (socket.uid === currentUid) return 'you';
+		if (socket.uid === currentUid) return t('you');
 		if (socket.user) return socket.user;
 		// uid 0 is root on every Linux machine there has ever been, so naming it costs nothing
 		// even on a box whose passwd file could not be read.
@@ -137,10 +140,10 @@
 	 * Phase 37.
 	 */
 	function notIdentifiedTitle(socket: Socket): string {
-		if (socket.inode === 0) return 'The kernel does not associate this socket with a process';
+		if (socket.inode === 0) return t('The kernel does not associate this socket with a process');
 		return socket.uid === currentUid
-			? 'The process holding this socket exited between the two reads'
-			: 'Owned by another user — naming the process needs authentication';
+			? t('The process holding this socket exited between the two reads')
+			: t('Owned by another user — naming the process needs authentication');
 	}
 
 	/**
@@ -194,10 +197,10 @@
 			{#if tone}<i class="swatch" style:background="var(--flow-{tone})" aria-hidden="true"></i>{/if}
 			{#if holders.length === 0}
 				<!-- The reason is on the pointer; Identify is offered once, above the list. -->
-				<span class="not-identified" title={notIdentifiedTitle(held[0])}>not identified</span>
+				<span class="not-identified" title={notIdentifiedTitle(held[0])}>{t('not identified')}</span>
 			{:else if holders.length > 3}
 				<span class="comm">{holders[0].comm}</span>
-				<span class="several">{holders.length} processes</span>
+				<span class="several">{plural(holders.length, 'process', 'processes')}</span>
 			{:else}
 				{#each keyed(holders, (holder) => holder.pid) as { key, item: holder }, index (key)}
 					{#if index === 0 || holder.comm !== holders[0].comm}<span class="comm">{holder.comm}</span>{/if}
@@ -231,9 +234,9 @@
 					type="button"
 					class="btn btn-sm btn-ghost free-port"
 					onclick={() => onRequestFree(socket, socket.holders[0])}
-					aria-label={`Free port ${socket.local}`}
+					aria-label={t('Free port {address}', { address: socket.local })}
 				>
-					Free port…
+					{t('Free port…')}
 				</button>
 			</span>
 		{/if}
@@ -293,7 +296,7 @@
 		</span>
 		<span class="address">
 			{#if isConnection(socket)}
-				<span class="line1" title={socket.remote ?? undefined}>{socket.remote ?? 'no peer'}</span>
+				<span class="line1" title={socket.remote ?? undefined}>{socket.remote ?? t('no peer')}</span>
 			{:else}
 				<span class="reach" class:open={reach.kind !== 'here'} title={localAddresses(held)}>{reach.label}</span>
 			{/if}
@@ -308,8 +311,9 @@
 	{@const id = `${section}/${entry.key}`}
 	{@const open = searching || (opened[id] ?? false)}
 	{@const linked = section === 'connections'}
+	{@const who = entry.name ?? t('unidentified programs')}
 	{@const what = linked
-		? `${entry.sockets.length} ${entry.sockets.length === 1 ? 'connection' : 'connections'}`
+		? plural(entry.sockets.length, 'connection', 'connections')
 		: portNumbers(entry.ports)}
 	<li class="row summary">
 		<span class="port">
@@ -317,7 +321,13 @@
 				type="button"
 				class="opener"
 				aria-expanded={open}
-				aria-label="{open ? 'Hide' : 'Show'} what {entry.name ?? 'unidentified programs'} {linked ? 'is connected to' : 'has open'}: {what}"
+				aria-label={linked
+					? open
+						? t('Hide what {name} is connected to: {what}', { name: who, what })
+						: t('Show what {name} is connected to: {what}', { name: who, what })
+					: open
+						? t('Hide what {name} has open: {what}', { name: who, what })
+						: t('Show what {name} has open: {what}', { name: who, what })}
 				onclick={() => (opened[id] = !open)}
 			>
 				<span class="chevron" aria-hidden="true"><ChevronRight size={14} /></span>
@@ -327,7 +337,7 @@
 		{@render program(entry.sockets, entry.holders)}
 		<span class="address">
 			{#if linked}
-				<span class="reach">{peers(entry.sockets)} {peers(entry.sockets) === 1 ? 'address' : 'addresses'}</span>
+				<span class="reach">{plural(peers(entry.sockets), 'address', 'addresses')}</span>
 			{:else}
 				<span class="reach" class:open={entry.reach.kind !== 'here'} title={REACH_TITLE}>{entry.reach.label}</span>
 			{/if}
@@ -351,10 +361,10 @@
 {#snippet legend(first: string, reach: string)}
 	<div class="headers">
 		<span class="header spec-label">{first}</span>
-		<span class="header spec-label">Program</span>
+		<span class="header spec-label">{t('Program')}</span>
 		<span class="header spec-label">{reach}</span>
-		<span class="header spec-label">Owner</span>
-		<span class="header actions"><span class="visually-hidden">Actions</span></span>
+		<span class="header spec-label">{t('Owner')}</span>
+		<span class="header actions"><span class="visually-hidden">{t('Actions')}</span></span>
 	</div>
 {/snippet}
 
@@ -364,14 +374,14 @@
 
 <div class="sockets-table bleed" bind:this={table}>
 	{#if found.length === 0}
-		<p class="empty">{searching ? `Nothing matches “${search.trim()}”.` : 'No sockets were found.'}</p>
+		<p class="empty">{searching ? t('Nothing matches “{query}”.', { query: search.trim() }) : t('No sockets were found.')}</p>
 	{:else}
 		{#if groups.main.length > 0 || !searching}
 			{#if groups.main.length === 0}
-				<FoldGroup id="ports/main" title="Main ports" count={0} caption="Nothing is listening on a main port." />
+				<FoldGroup id="ports/main" title={t('Main ports')} count={0} caption={t('Nothing is listening on a main port.')} />
 			{:else}
-				<FoldGroup id="ports/main" title="Main ports" count={groups.main.length} held={searching} captionStays caption="Services waiting for a connection, each on a number of its own.">
-					{@render legend('Port', 'Reachable from')}
+				<FoldGroup id="ports/main" title={t('Main ports')} count={groups.main.length} held={searching} captionStays caption={t('Services waiting for a connection, each on a number of its own.')}>
+					{@render legend(t('Port'), t('Reachable from'))}
 					<ul class="sockets">
 						{#each keyed(groups.main, (entry) => entry.key) as { key, item: entry } (key)}{@render portRow(entry, true)}{/each}
 					</ul>
@@ -381,7 +391,7 @@
 
 		{#each FOLDED.filter(({ id }) => groups[id].length > 0) as { id, title, about } (id)}
 			<FoldGroup id="ports/{id}" {title} count={countOf(id)} initially={false} held={searching} captionStays caption={about} folded={whoIn(groups[id])}>
-				{#if id === 'connections'}{@render legend('Connections', 'Connected to')}{:else}{@render legend('Port', 'Reachable from')}{/if}
+				{#if id === 'connections'}{@render legend(t('Connections'), t('Connected to'))}{:else}{@render legend(t('Port'), t('Reachable from'))}{/if}
 				<ul class="sockets">
 					{#each keyed(groups[id], (entry) => entry.key) as { key, item: entry } (key)}
 						{#if id !== 'connections' && entry.ports.length === 1}{@render portRow(entry.ports[0])}{:else}{@render programRow(id, entry)}{/if}
@@ -729,7 +739,7 @@
 	@container ports (max-width: 52rem) {
 		.headers,
 		.row {
-			grid-template-columns: 12rem minmax(0, 1.4fr) minmax(8rem, 0.8fr) 6rem;
+			grid-template-columns: 12rem minmax(0, 1.4fr) minmax(8rem, 0.8fr) 7.5rem;
 		}
 
 		.owner,

@@ -1,3 +1,4 @@
+import { t, locale } from './i18n/index.svelte';
 import { formatBytes, formatCpu, formatFrequency, formatMemory } from './format';
 import { cleanupBytesFor, cleanupPartsFor, failedUpdateManagers, updatePartsFor, updatesCountFor } from './homeMetrics';
 import { cleanupScan, updatesScan } from './stores/scans.svelte';
@@ -20,42 +21,44 @@ export function systemReportMarkdown(now: Date = new Date()): string {
 	const cleanupBytes = cleanupBytesFor(cleanupPartsFor(cleanupScan.result));
 	const updatesCount = updatesCountFor(updatePartsFor(updatesScan.result));
 	const failedManagers = failedUpdateManagers(updatesScan.result);
-	const pending = failedManagers.length > 0 && !updatesCount ? 'unavailable' : (updatesCount ?? 'not scanned');
+	const pending = failedManagers.length > 0 && !updatesCount ? t('unavailable') : (updatesCount ?? t('not scanned'));
 	const temperature = vitals?.temperature ? `${Math.round(vitals.temperature.celsius)}°C` : '—';
 
+	const line = (name: string, value: string) => `- ${name}: ${value}`;
+
 	return [
-		'# CLeanux System Report',
-		`Date: ${now.toLocaleString()}`,
+		`# ${t('CLeanux System Report')}`,
+		t('Date: {date}', { date: now.toLocaleString(locale.tag) }),
 		'',
 		'## CPU',
-		`- Overall Usage: ${formatCpu(vitals?.cpu_overall_percent ?? null)}`,
-		`- Frequency: ${formatFrequency(vitals?.cpu_frequency_ghz ?? null)}`,
-		`- Temperature: ${temperature}`,
-		`- Cores: ${(vitals?.cpu_per_core_percent ?? []).map((c, i) => `Core ${i}: ${formatCpu(c)}`).join(', ')}`,
+		line(t('Overall Usage'), formatCpu(vitals?.cpu_overall_percent ?? null)),
+		line(t('Frequency'), formatFrequency(vitals?.cpu_frequency_ghz ?? null)),
+		line(t('Temperature'), temperature),
+		line(t('Cores'), (vitals?.cpu_per_core_percent ?? []).map((c, i) => `Core ${i}: ${formatCpu(c)}`).join(', ')),
 		'',
-		'## Sensors',
+		`## ${t('Sensors')}`,
 		...((vitals?.temperatures ?? []).length === 0
-			? ['- No thermal zone reported a reading.']
+			? [`- ${t('No thermal zone reported a reading.')}`]
 			: (vitals?.temperatures ?? []).map((zone) => `- ${zone.label}: ${Math.round(zone.celsius)}°C`)),
 		'',
-		'## Memory',
-		`- Total: ${formatMemory(totalKb)}`,
-		`- Used: ${formatMemory(Math.max(0, totalKb - availableKb))}`,
-		`- Cached: ${formatMemory(summary?.memory_cached_kilobytes ?? 0)}`,
-		`- Available: ${formatMemory(availableKb)}`,
+		`## ${t('Memory')}`,
+		line(t('Total'), formatMemory(totalKb)),
+		line(t('Used'), formatMemory(Math.max(0, totalKb - availableKb))),
+		line(t('Cached'), formatMemory(summary?.memory_cached_kilobytes ?? 0)),
+		line(t('Available'), formatMemory(availableKb)),
 		'',
 		'## Swap',
-		`- Total: ${formatMemory(summary?.swap_total_kilobytes ?? 0)}`,
-		`- Used: ${formatMemory(summary?.swap_used_kilobytes ?? 0)}`,
+		line(t('Total'), formatMemory(summary?.swap_total_kilobytes ?? 0)),
+		line(t('Used'), formatMemory(summary?.swap_used_kilobytes ?? 0)),
 		'',
-		'## Network (Current Session)',
-		`- Down: ${formatBytes(vitalsRefresh.networkDownTotal)}`,
-		`- Up: ${formatBytes(vitalsRefresh.networkUpTotal)}`,
+		`## ${t('Network (Current Session)')}`,
+		line(t('Down'), formatBytes(vitalsRefresh.networkDownTotal)),
+		line(t('Up'), formatBytes(vitalsRefresh.networkUpTotal)),
 		'',
-		'## Smart Scan',
-		`- Cleanup Reclaimable: ${cleanupBytes === null ? 'not scanned' : formatBytes(cleanupBytes)}`,
-		`- Updates Pending: ${pending}`,
-		...(failedManagers.length ? [`- Incomplete update check: ${failedManagers.join(', ')}`] : [])
+		`## ${t('Smart Scan')}`,
+		line(t('Cleanup Reclaimable'), cleanupBytes === null ? t('not scanned') : formatBytes(cleanupBytes)),
+		line(t('Updates Pending'), String(pending)),
+		...(failedManagers.length ? [line(t('Incomplete update check'), failedManagers.join(', '))] : [])
 	].join('\n');
 }
 
@@ -75,6 +78,6 @@ export function exportSystemReport(now: Date = new Date()): string {
 	a.download = filename;
 	a.click();
 	URL.revokeObjectURL(url);
-	toasts.success(`Report exported as ${filename}`);
+	toasts.success(t('Report exported as {filename}', { filename }));
 	return filename;
 }

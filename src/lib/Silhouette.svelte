@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import { untrack } from 'svelte';
 	import { measureWidth } from './measureWidth';
 	import { missingCount, scaleFor, segments, smoothLine, type SparkPoint } from './sparkline';
@@ -91,11 +92,11 @@
 	const measured = $derived(top.length - missing);
 	const caption = $derived(
 		measured === 0
-			? 'nothing measured'
+			? t('nothing measured')
 			: missing > 0
-				? `${missing} of ${top.length} not measured`
+				? t('{n} of {total} not measured', { n: missing, total: top.length })
 				: format && max === undefined
-					? `up to ${format(scale.ceiling)}`
+					? t('up to {figure}', { figure: format(scale.ceiling) })
 					: null
 	);
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
+	import { tb } from './i18n/backend';
 	import type { RefreshSchedule, SnapUpdate } from './types';
 	import ActionBar from './ActionBar.svelte';
 	import EmptyState from './EmptyState.svelte';
@@ -57,8 +59,8 @@
 
 	const onItsOwn = $derived(
 		schedule.next
-			? `snapd refreshes snaps by itself, next at ${schedule.next}. Refreshing here only makes it happen sooner.`
-			: 'snapd normally refreshes snaps by itself, on a schedule of its own.'
+			? t('snapd refreshes snaps by itself, next at {time}. Refreshing here only makes it happen sooner.', { time: tb(schedule.next) })
+			: t('snapd normally refreshes snaps by itself, on a schedule of its own.')
 	);
 
 	export function clearSelection() {
@@ -68,30 +70,30 @@
 
 <section class="manager" aria-label="Snap">
 	{#if !available}
-		<p class="empty">Snap is not installed on this system.</p>
+		<p class="empty">{t('Snap is not installed on this system.')}</p>
 	{:else if updates === null}
-		<p class="empty">{loading ? 'Asking snapd…' : 'Nothing scanned yet.'}</p>
+		<p class="empty">{loading ? t('Asking snapd…') : t('Nothing scanned yet.')}</p>
 	{:else if list.length === 0 && error}
-		<EmptyState compact icon={RefreshCw} title="The snap scan failed" description={error} />
+		<EmptyState compact icon={RefreshCw} title={t('The snap scan failed')} description={error} />
 	{:else if list.length === 0}
-		<EmptyState compact icon={Package} title="Up to date" description="Every snap is up to date." />
+		<EmptyState compact icon={Package} title={t('Up to date')} description={t('Every snap is up to date.')} />
 		<p class="aside">{onItsOwn}</p>
 	{:else}
 		<UpgradeList scope="snap"
 			groups={[
 				{
 					key: 'all',
-					title: 'Ready to refresh',
+					title: t('Ready to refresh'),
 					caption: onItsOwn,
 					lines: list.map((u) => ({
 						id: u.name,
 						name: u.name,
-						to: `${u.version} (revision ${u.revision})`,
+						to: `${u.version} (${t('revision {id}', { id: String(u.revision) })})`,
 						note: u.size
 					}))
 				}
 			]}
-			noteLabel="Download"
+			noteLabel={t('Download')}
 			{selected}
 			onToggle={toggle}
 			onToggleGroup={toggleAll}
@@ -104,7 +106,7 @@
 				disabled={busy}
 				onclick={() => onRequestRefresh([...selected])}
 			>
-				Refresh selected…
+				{t('Refresh selected…')}
 			</button>
 		</ActionBar>
 	{/if}

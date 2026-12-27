@@ -12,6 +12,9 @@
 				var chosen = localStorage.getItem('cleanux.appearance');
 				if (chosen === 'light') document.documentElement.setAttribute('data-scheme', 'paper');
 				if (chosen === 'dark') document.documentElement.setAttribute('data-scheme', 'night');
+				// And the language, by the rule of src/lib/i18n/index.svelte.ts.
+				var spoken = localStorage.getItem('cleanux.language') || 'system';
+				if (spoken === 'it' || (spoken !== 'en' && /^it\b/i.test((navigator.languages || [navigator.language])[0] || ''))) document.documentElement.lang = 'it';
 			} catch (_) {}
 		</script>
 		<!-- The loading screen. It is on screen before any script or stylesheet has loaded, so every

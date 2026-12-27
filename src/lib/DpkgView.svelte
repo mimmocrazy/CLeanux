@@ -1,5 +1,6 @@
 <script lang="ts">
-	import type { ResidualPackage } from './types';
+	import { t, tn, type Plain } from './i18n/index.svelte';
+	import type { ConffileState, ResidualPackage } from './types';
 	import { formatBytes } from './format';
 	import { onMount } from 'svelte';
 	import ActionBar from './ActionBar.svelte';
@@ -10,10 +11,16 @@
 	import ProgressBar from './ProgressBar.svelte';
 	import Skeleton from './Skeleton.svelte';
 	import StatusCallout from './StatusCallout.svelte';
-	import explanations from './data/explanations.json';
 	import { KeyedSelection } from './selectionSet.svelte';
 	import { gradual } from './gradual.svelte';
 	import { keyed } from './keyed';
+
+	const CONFFILE_STATES: Record<ConffileState, Plain> = {
+		unmodified: 'unchanged since it was installed',
+		locally_modified: 'you edited this file',
+		already_deleted: 'already deleted — nothing to remove',
+		unreadable: 'could not be read, so it could not be compared'
+	};
 
 	/**
 	 * Lists packages that were removed but never purged, and what each one still holds.
@@ -42,7 +49,7 @@
 
 	const { packages, loading, error = null, onScan, onRequestPurge }: Props = $props();
 
-	const TITLE = 'Removed but not purged';
+	const TITLE = t('Removed but not purged');
 
 	const selection = new KeyedSelection<'all', ResidualPackage>(
 		['all'],
@@ -97,10 +104,18 @@
 		const unreadable = pkg.conffiles.filter((c) => c.state === 'unreadable').length;
 		return [
 			modified > 0
-				? `${modified === 1 ? 'One configuration file has been edited' : `${modified} configuration files have been edited`} since it was installed. Purging deletes your version.`
+				? tn(
+						modified,
+						'One configuration file has been edited since it was installed. Purging deletes your version.',
+						'{n} configuration files have been edited since it was installed. Purging deletes your version.'
+					)
 				: '',
 			unreadable > 0
-				? `${unreadable === 1 ? 'One configuration file could not be read, so there is no way to tell whether you edited it' : `${unreadable} configuration files could not be read, so there is no way to tell whether you edited them`}.`
+				? tn(
+						unreadable,
+						'One configuration file could not be read, so there is no way to tell whether you edited it.',
+						'{n} configuration files could not be read, so there is no way to tell whether you edited them.'
+					)
 				: ''
 		]
 			.filter(Boolean)
@@ -110,27 +125,27 @@
 
 <div class="dpkg">
 	{#if packages === null && error}
-		<StatusCallout tone="error" title="The scan failed" message={error} onRetry={onScan} />
+		<StatusCallout tone="error" title={t('The scan failed')} message={error} onRetry={onScan} />
 	{:else if packages === null && loading}
-		<ProgressBar label="Scanning residual packages" caption="Reading dpkg’s database…" />
+		<ProgressBar label={t('Scanning residual packages')} caption={t('Reading dpkg’s database…')} />
 		<Skeleton rows={5} />
 	{:else if packages === null}
-		<EmptyState compact title="Nothing scanned yet" description={explanations.dpkg.explanation} />
+		<EmptyState compact title={t('Nothing scanned yet')} description={t('Removing a package leaves its configuration behind. dpkg keeps these entries indefinitely, marked rc, and nothing else on the system mentions them again.')} />
 	{:else if list.length === 0}
-		<p class="nothing">No packages are waiting to be purged.</p>
+		<p class="nothing">{t('No packages are waiting to be purged.')}</p>
 	{:else}
 		<div class="bleed">
 			<FoldGroup
 				id="cleaner/dpkg"
 				title={TITLE}
 				count={list.length}
-				qualifier="asks to authenticate"
+				qualifier={t('asks to authenticate')}
 				total={formatBytes(totalBytes)}
 				pick={{
 					checked: all,
 					some: selected.size > 0,
 					ticked: selected.size,
-					label: `${all ? 'Deselect' : 'Select'} all ${TITLE}`,
+					label: all ? t('Deselect all {group}', { group: TITLE }) : t('Select all {group}', { group: TITLE }),
 					onChange: () => selection.toggleAll('all', list)
 				}}
 			>
@@ -156,13 +171,13 @@
 							</label>
 							<!-- The one pill a row may carry: the Safe half of the mapping stays silent. -->
 							<span class="flag">
-								{#if warning}<Badge variant="check-first" label="Check first" />{/if}
+								{#if warning}<Badge variant="check-first" label={t('Check first')} />{/if}
 							</span>
 							<span class="size-bar" class:empty={pkg.bytes_on_disk === 0} aria-hidden="true">
 								<span style:width="{(pkg.bytes_on_disk / largest) * 100}%"></span>
 							</span>
 							<span class="row-size">
-								{pkg.bytes_on_disk === 0 ? 'database entry only' : formatBytes(pkg.bytes_on_disk)}
+								{pkg.bytes_on_disk === 0 ? t('database entry only') : formatBytes(pkg.bytes_on_disk)}
 							</span>
 						</div>
 
@@ -178,19 +193,21 @@
 								aria-expanded={open}
 								onclick={() => toggleExpanded(pkg.selector)}
 							>
-								{open ? 'Hide' : 'Show'} what purging removes ({pkg.conffiles.length + pkg.info_files.length})
+								{open
+									? t('Hide what purging removes ({n})', { n: pkg.conffiles.length + pkg.info_files.length })
+									: t('Show what purging removes ({n})', { n: pkg.conffiles.length + pkg.info_files.length })}
 							</button>
 						{/if}
 
 						{#if open}
 							<div class="detail">
 								{#if pkg.conffiles.length > 0}
-									<h3>Configuration files</h3>
+									<h3>{t('Configuration files')}</h3>
 									<ul class="files">
 										{#each keyed(pkg.conffiles, (conffile) => conffile.path) as { key, item: conffile } (key)}
 											<li class:flagged={conffile.state === 'locally_modified'}>
 												<span class="path" title={conffile.path}>{conffile.path}</span>
-												<span class="state">{explanations.dpkg.conffileStates[conffile.state]}</span>
+												<span class="state">{t(CONFFILE_STATES[conffile.state])}</span>
 												<span class="file-size">
 													{conffile.state === 'already_deleted' ? '—' : formatBytes(conffile.size_bytes)}
 												</span>
@@ -199,19 +216,18 @@
 									</ul>
 								{:else}
 									<p class="none">
-										This package left no configuration file. Purging removes its dpkg database entry and
-										frees no space.
+										{t('This package left no configuration file. Purging removes its dpkg database entry and frees no space.')}
 									</p>
 								{/if}
 
 								{#if pkg.info_files.length > 0}
-									<h3>dpkg bookkeeping</h3>
+									<h3>{t('dpkg bookkeeping')}</h3>
 									<ul class="files">
 										{#each keyed(pkg.info_files, (info) => info) as { key, item: info } (key)}
 											<li>
 												<span class="path" title={info}>{fileName(info)}</span>
 												<span class="state">
-													{fileName(info).endsWith('.postrm') ? 'the script dpkg runs as root while purging' : ''}
+													{fileName(info).endsWith('.postrm') ? t('the script dpkg runs as root while purging') : ''}
 												</span>
 											</li>
 										{/each}
@@ -232,8 +248,8 @@
 		size={formatBytes(selectedBytes)}
 		total={formatBytes(totalBytes)}
 	>
-		<button type="button" class="btn btn-sm btn-ghost" onclick={clearSelection}>Clear selection</button>
-		<button type="button" class="btn btn-sm btn-primary" onclick={requestPurge}>Purge…</button>
+		<button type="button" class="btn btn-sm btn-ghost" onclick={clearSelection}>{t('Clear selection')}</button>
+		<button type="button" class="btn btn-sm btn-primary" onclick={requestPurge}>{t('Purge…')}</button>
 	</ActionBar>
 </div>
 

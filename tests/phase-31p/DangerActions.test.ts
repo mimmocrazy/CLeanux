@@ -35,6 +35,6 @@ describe('SocketList: freeing a port is a quiet verb, and the red waits in the d
 
 	it('keeps the destructive confirm inside FreePortDialog', () => {
 		const dialog = readFileSync(join(SRC, 'lib/FreePortDialog.svelte'), 'utf8');
-		expect(dialog).toMatch(/class="btn btn-destructive"[^>]*>Quit</);
+		expect(dialog).toMatch(/class="btn btn-destructive"[^>]*>\{t\('Quit'\)\}</);
 	});
 });

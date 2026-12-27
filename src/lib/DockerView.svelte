@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
+	import { plural } from './sentence';
+	import { tb } from './i18n/backend';
 	import { invoke } from '@tauri-apps/api/core';
 	import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 	import { onMount, tick } from 'svelte';
@@ -13,7 +16,7 @@
 	import ProgressBar from './ProgressBar.svelte';
 	import Skeleton from './Skeleton.svelte';
 	import EnvPanel from './EnvPanel.svelte';
-	import { formatContainerState } from './format';
+	import { isDeletableState } from './format';
 	import LogDrawer from './LogDrawer.svelte';
 	import MachineFacts from './MachineFacts.svelte';
 	import type { DockerSubTab } from './sections';
@@ -142,16 +145,8 @@
 	const containerSelection = new KeyedSelection<'all', Container>(['all'], (c) => c.id);
 	const selectedContainerIds = $derived(containerSelection.sets.all);
 
-	/** Same three states `crates/cleanux-docker`'s `ContainerState::is_deletable` recognises — see
-	    `ContainerRow`'s own copy of this check, kept local to each rather than shared per the
-	    project's own precedent for these tiny per-caller wrappers (see `alarmColor` there). */
-	function deletable(container: Container): boolean {
-		const state = formatContainerState(container.state);
-		return state === 'created' || state === 'exited' || state === 'dead';
-	}
-
 	const allContainers = $derived((listing?.stacks ?? []).flatMap((stack) => stack.containers));
-	const deletableContainers = $derived(allContainers.filter(deletable));
+	const deletableContainers = $derived(allContainers.filter((container) => isDeletableState(container.state)));
 	const chosenContainers = $derived(
 		allContainers.filter((container) => selectedContainerIds.has(container.id))
 	);
@@ -207,11 +202,15 @@
 
 		if (failures.length === 0) {
 			toasts.success(
-				`Removed ${targets.length === 1 ? '1 container' : `${targets.length} containers`}.`
+				t('Removed {what}.', { what: plural(targets.length, 'container', 'containers') })
 			);
 		} else {
 			toasts.error(
-				`${failures.length} of ${targets.length} could not be removed — ${failures[0]}`
+				t('{n} of {total} could not be removed — {first}', {
+					n: failures.length,
+					total: targets.length,
+					first: failures[0]
+				})
 			);
 		}
 	}
@@ -230,7 +229,7 @@
 			}
 			return result;
 		} catch (cause) {
-			if (dockerStatus.current(token)) toasts.error(String(cause));
+			if (dockerStatus.current(token)) toasts.error(tb(cause));
 			return null;
 		} finally {
 			asking = false;
@@ -255,7 +254,7 @@
 			dockerListing.set(await invoke<ContainerListing>('list_containers'), token);
 		} catch (cause) {
 			if (dockerListing.current(token)) {
-				toasts.error(String(cause));
+				toasts.error(tb(cause));
 				dockerListing.clear(token);
 			}
 		} finally {
@@ -276,7 +275,7 @@
 		try {
 			message = await invoke<string>('set_docker_service_active', { active: true });
 		} catch (cause) {
-			failure = String(cause);
+			failure = tb(cause);
 		}
 
 		const fresh = await loadStatus();
@@ -307,7 +306,7 @@
 		try {
 			message = await invoke<string>('set_docker_service_active', { active: false });
 		} catch (cause) {
-			failure = String(cause);
+			failure = tb(cause);
 		}
 
 		// The daemon these were following just went away; asking it for more would only fail.
@@ -354,14 +353,20 @@
 		);
 	}
 
-	async function lifecycle(command: string, container: Container, verb: string) {
+	const COULD_NOT = {
+		start: 'Could not start {name}: {cause}',
+		stop: 'Could not stop {name}: {cause}',
+		restart: 'Could not restart {name}: {cause}'
+	} as const;
+
+	async function lifecycle(command: string, container: Container, verb: keyof typeof COULD_NOT) {
 		busy = container.id;
 		let message: string | null = null;
 		let failure: string | null = null;
 		try {
 			message = await invoke<string>(command, { id: container.id });
 		} catch (cause) {
-			failure = `Could not ${verb} ${container.name}: ${cause}`;
+			failure = t(COULD_NOT[verb], { name: container.name, cause: tb(cause) });
 		}
 
 		// The lock stays on through the refresh, not just the request — see the same pattern in
@@ -390,7 +395,7 @@
 			const members = await invoke<StackMembers>('preview_stack_action', { project, action });
 			stackPending = { members, action };
 		} catch (cause) {
-			toasts.error(String(cause));
+			toasts.error(tb(cause));
 			stackPending = null;
 		}
 	}
@@ -409,7 +414,7 @@
 		} catch (cause) {
 			// A partial result arrives here as an error carrying what did succeed. It is shown as
 			// an error: a green notice over a stack where two of five failed is false reassurance.
-			failure = String(cause);
+			failure = tb(cause);
 		}
 
 		// The lock stays on through the refresh, not just the request: releasing it the moment
@@ -433,7 +438,7 @@
 			dockerReclaimable.set(await invoke<Reclaimable>('scan_docker_cleanup'), reclaimableToken);
 		} catch (cause) {
 			if (dockerReclaimable.current(reclaimableToken)) {
-				toasts.error(String(cause));
+				toasts.error(tb(cause));
 				// A stale list beside a failed scan would describe a daemon nobody measured.
 				dockerReclaimable.clear(reclaimableToken);
 			}
@@ -465,7 +470,7 @@
 						images: request.images.map((image) => image.id)
 					});
 		} catch (cause) {
-			failure = String(cause);
+			failure = tb(cause);
 		}
 
 		card?.clearSelection();
@@ -490,7 +495,7 @@
 		try {
 			message = await invoke<string>('remove_container', { id: target.id });
 		} catch (cause) {
-			failure = `Could not delete ${target.name}: ${cause}`;
+			failure = t('Could not delete {name}: {cause}', { name: target.name, cause: tb(cause) });
 		}
 
 		await refresh();
@@ -572,7 +577,7 @@
 <div class="docker">
 	{#if !status && asking}
 		<div class="waiting">
-			<ProgressBar label="Asking Docker" caption="Looking for the Docker service…" />
+			<ProgressBar label={t('Asking Docker')} caption={t('Looking for the Docker service…')} />
 			<Skeleton rows={6} />
 		</div>
 	{/if}
@@ -580,18 +585,16 @@
 	{#if status && !ready}
 		<StatusCallout
 			tone={status.availability === 'not_installed' ? 'info' : 'warn'}
-			title={status.message ?? 'Docker is not available.'}
+			title={status.message ? tb(status.message) : t('Docker is not available.')}
 		>
 			{#if status.fix_command}
 				<pre>{status.fix_command}</pre>
 				<p class="caution">
-					Run that yourself in a terminal, then log out and back in. This app will not run it:
-					adding a user to the <code>docker</code> group grants root-equivalent access to the whole
-					machine, and that is not something a button should do on your behalf.
+					{t('Run that yourself in a terminal, then log out and back in. This app will not run it: adding a user to the')} <code>docker</code> {t('group grants root-equivalent access to the whole machine, and that is not something a button should do on your behalf.')}
 				</p>
 			{/if}
 			<div class="unavailable-actions">
-				<button type="button" class="btn btn-sm" disabled={dockerServiceBusy} onclick={checkAgain}>Check again</button>
+				<button type="button" class="btn btn-sm" disabled={dockerServiceBusy} onclick={checkAgain}>{t('Check again')}</button>
 				{#if status.availability === 'not_running'}
 					<button
 						type="button"
@@ -599,7 +602,7 @@
 						disabled={dockerServiceBusy}
 						onclick={startDocker}
 					>
-						{dockerServiceBusy ? 'Starting…' : 'Start Docker'}
+						{dockerServiceBusy ? t('Starting…') : t('Start Docker')}
 					</button>
 				{/if}
 			</div>
@@ -608,7 +611,7 @@
 
 	{#if ready}
 		{#if status && !status.supported}
-			<StatusCallout tone="warn" title={status.message ?? 'This Docker version is not supported.'} />
+			<StatusCallout tone="warn" title={status.message ? tb(status.message) : t('This Docker version is not supported.')} />
 		{/if}
 
 		<div class="page" hidden={view !== 'containers'}>
@@ -616,26 +619,30 @@
 			{#if listing.unreadable > 0}
 				<StatusCallout
 					tone="warn"
-					title={`${
-						listing.unreadable === 1
-							? '1 container could not be read'
-							: `${listing.unreadable} containers could not be read`
-					} and ${listing.unreadable === 1 ? 'is' : 'are'} missing from this list.`}
+					title={tn(
+						listing.unreadable,
+						'{n} container could not be read and is missing from this list.',
+						'{n} containers could not be read and are missing from this list.'
+					)}
 				/>
 			{/if}
 
 			{#if unfollowed > 0}
 				<StatusCallout
 					tone="info"
-					title={`Live CPU and memory are being read for the first ${MAX_LIVE_STREAMS} running containers;`}
-					message={`${unfollowed === 1 ? '1 other shows' : `${unfollowed} others show`} dashes rather than a figure nobody measured.`}
+					title={t('Live CPU and memory are being read for the first {n} running containers;', { n: MAX_LIVE_STREAMS })}
+					message={tn(
+						unfollowed,
+						'{n} other shows dashes rather than a figure nobody measured.',
+						'{n} others show dashes rather than a figure nobody measured.'
+					)}
 				/>
 			{/if}
 
 			{#if listing.stacks.length === 0}
 				<EmptyState
-					title="No containers"
-					description="No containers on this machine, running or stopped."
+					title={t('No containers')}
+					description={t('No containers on this machine, running or stopped.')}
 					compact
 				/>
 			{:else}
@@ -652,7 +659,7 @@
 						onPick={findRow}
 					/>
 				{/if}
-				<section class="containers" aria-label="Containers" bind:this={list}>
+				<section class="containers" aria-label={t('Containers')} bind:this={list}>
 					<StackList
 						stacks={listing.stacks}
 						{samples}
@@ -674,26 +681,26 @@
 					/>
 					<ActionBar count={chosenContainers.length} noun={['container', 'containers']}>
 						<button type="button" class="btn btn-sm" onclick={requestRemoveContainers}>
-							Remove containers…
+							{t('Remove containers…')}
 						</button>
 					</ActionBar>
 				</section>
 			{/if}
 		{:else if loading}
 			<div class="waiting">
-				<ProgressBar label="Reading containers" caption="Asking Docker for its containers…" />
+				<ProgressBar label={t('Reading containers')} caption={t('Asking Docker for its containers…')} />
 				<Skeleton rows={6} />
 			</div>
 		{/if}
 
 		<MachineFacts
-			title="The Docker service"
+			title={t('The Docker service')}
 			facts={[
 				{
-					label: 'Connected to',
-					text: `Docker API ${status?.api_version ?? '?'} on`,
+					label: t('Connected to'),
+					text: t('Docker API {version} on', { version: status?.api_version ?? '?' }),
 					code: status?.socket ?? undefined,
-					action: { label: 'Stop Docker…', disabled: dockerServiceBusy, run: requestStopDocker }
+					action: { label: t('Stop Docker…'), disabled: dockerServiceBusy, run: requestStopDocker }
 				}
 			]}
 		/>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
+	import { tb } from './i18n/backend';
 	import { invoke } from '@tauri-apps/api/core';
 	import Checkbox from './Checkbox.svelte';
 	import { listen, type UnlistenFn } from '@tauri-apps/api/event';
@@ -79,7 +81,7 @@
 				if (payload.kind !== 'logs' || payload.id !== id) return;
 				// A stream the daemon ended is not a stream that is still live. Saying so is the
 				// difference between "quiet container" and "nothing is being read any more".
-				ended = payload.error ?? 'The daemon closed this log stream.';
+				ended = payload.error ?? t('The daemon closed this log stream.');
 			});
 			if (closed) {
 				// The cleanup below already ran and called both `unlisten*?.()` while these were
@@ -94,7 +96,7 @@
 			try {
 				await invoke('follow_container_logs', { id });
 			} catch (cause) {
-				error = String(cause);
+				error = tb(cause);
 			}
 		})();
 
@@ -134,9 +136,9 @@
 				<h2 id="log-title">{container.name}</h2>
 				<label class="follow">
 					<Checkbox bind:checked={follow} />
-					Follow
+					{t('Follow')}
 				</label>
-				<button type="button" class="btn btn-sm btn-ghost" bind:this={closeButton} onclick={onClose}>Close</button>
+				<button type="button" class="btn btn-sm btn-ghost" bind:this={closeButton} onclick={onClose}>{t('Close')}</button>
 			</header>
 
 			{#if error}
@@ -147,14 +149,18 @@
 			{/if}
 			{#if dropped > 0}
 				<p class="dropped">
-					{dropped === 1 ? '1 earlier line is' : `${dropped.toLocaleString()} earlier lines are`} not
-					shown — this drawer keeps the most recent {MAX_LINES.toLocaleString()}.
+					{tn(
+						dropped,
+						'{n} earlier line is not shown — this drawer keeps the most recent {max}.',
+						'{n} earlier lines are not shown — this drawer keeps the most recent {max}.',
+						{ max: MAX_LINES }
+					)}
 				</p>
 			{/if}
 
 			<div class="viewport" bind:this={viewport} data-testid="log-viewport">
 				{#if lines.length === 0 && !error}
-					<p class="empty">Waiting for output…</p>
+					<p class="empty">{t('Waiting for output…')}</p>
 				{/if}
 				{#each lines as line (line.key)}
 					<div class="line" class:stderr={line.stream === 'stderr'} data-stream={line.stream}>

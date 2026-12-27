@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
+	import { tb } from './i18n/backend';
 	import type { Container } from './types';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
 	import { keyed } from './keyed';
@@ -21,32 +23,32 @@
 </script>
 
 <ConfirmDialogShell
-	title="Delete {containers.length === 1 ? 'this container' : `${containers.length} containers`}?"
+	title={tn(containers.length, 'Delete this container?', 'Delete {n} containers?')}
 	{onCancel}
 >
 	<p class="dialog-warning">
-		{containers.length === 1 ? 'Its' : 'Their'} writable layer — everything each container itself
-		wrote, not to a mounted volume — is deleted with {containers.length === 1 ? 'it' : 'them'}.
-		This cannot be undone.
+		{containers.length === 1
+			? t('Its writable layer — everything each container itself wrote, not to a mounted volume — is deleted with it. This cannot be undone.')
+			: t('Their writable layer — everything each container itself wrote, not to a mounted volume — is deleted with them. This cannot be undone.')}
 	</p>
 
 	<ul class="dialog-list">
 		{#each keyed(containers, (container) => container.id) as { key, item: container } (key)}
 			<li>
 				<span class="dialog-name" title={container.image}>{container.name}</span>
-				<span class="dialog-figure">{container.status}</span>
+				<span class="dialog-figure">{tb(container.status)}</span>
 			</li>
 		{/each}
 	</ul>
 
 	<p class="dialog-note">
-		A volume {containers.length === 1 ? 'this container' : 'these containers'} wrote to is not
-		touched — volumes are removed separately, from the cleanup tab, once nothing refers to them
-		any more.
+		{containers.length === 1
+			? t('A volume this container wrote to is not touched — volumes are removed separately, from the cleanup tab, once nothing refers to them any more.')
+			: t('A volume these containers wrote to is not touched — volumes are removed separately, from the cleanup tab, once nothing refers to them any more.')}
 	</p>
 
 	{#snippet actions()}
-		<button type="button" class="btn btn-secondary" onclick={onCancel}>Cancel</button>
-		<button type="button" class="btn btn-destructive" onclick={onConfirm}>Delete</button>
+		<button type="button" class="btn btn-secondary" onclick={onCancel}>{t('Cancel')}</button>
+		<button type="button" class="btn btn-destructive" onclick={onConfirm}>{t('Delete')}</button>
 	{/snippet}
 </ConfirmDialogShell>

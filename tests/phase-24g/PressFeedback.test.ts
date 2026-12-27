@@ -94,7 +94,7 @@ describe('ProcessList — the row Quit takes its press from the global .btn', ()
 	const source = readFileSync(join(SRC, 'lib/ProcessList.svelte'), 'utf8');
 
 	it('renders Quit as a .btn', () => {
-		expect(source).toMatch(/<button[^\n]*class="btn btn-sm btn-ghost"[^\n]*>Quit<\/button>/);
+		expect(source).toMatch(/<button[^\n]*class="btn btn-sm btn-ghost"[^\n]*>\{t\('Quit'\)\}<\/button>/);
 	});
 
 	it('no longer styles a button.terminate of its own', () => {

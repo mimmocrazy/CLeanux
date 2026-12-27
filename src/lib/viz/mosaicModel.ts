@@ -1,3 +1,4 @@
+import { tn } from '../i18n/index.svelte';
 import type { DiskEntry, DiskLevel } from '../types';
 
 /**
@@ -69,7 +70,7 @@ function split(entries: readonly DiskEntry[], hiddenBytes: number, hiddenCount: 
 	const folded = sorted.slice(TILE_LIMIT);
 	const bytes = folded.reduce((sum, entry) => sum + entry.disk_bytes, 0) + hiddenBytes;
 	const count = folded.length + hiddenCount;
-	return { shown, rest: bytes > 0 ? { bytes, label: `${count.toLocaleString('en-US')} smaller ${count === 1 ? 'item' : 'items'}` } : null };
+	return { shown, rest: bytes > 0 ? { bytes, label: tn(count, '{n} smaller item', '{n} smaller items') } : null };
 }
 
 /** A folder with something in it. */

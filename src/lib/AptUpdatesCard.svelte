@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import type { Upgrade } from './types';
 	import { isPhased, isReady, phasedPercent } from './types';
 	import ActionBar from './ActionBar.svelte';
@@ -84,31 +85,31 @@
 
 	const rolledOut = (upgrade: Upgrade) =>
 		phasedPercent(upgrade.status) === null
-			? 'rollout in progress'
-			: `rolled out to ${phasedPercent(upgrade.status)}%`;
+			? t('rollout in progress')
+			: t('rolled out to {n}%', { n: phasedPercent(upgrade.status) ?? 0 });
 
 	/** "Ready" is always there: it is where the button is, and an empty one says why it is off. */
 	const groups = $derived.by(() => {
 		const shown: (UpgradeGroup & { items: Upgrade[] })[] = [
 			{
 				key: 'ready',
-				title: 'Ready to install',
+				title: t('Ready to install'),
 				items: ready,
 				lines: ready.map((u) => line(u)),
-				caption: ready.length === 0 ? 'Nothing right now. The updates below are waiting, each for its own reason.' : undefined,
+				caption: ready.length === 0 ? t('Nothing right now. The updates below are waiting, each for its own reason.') : undefined,
 				action: upgradeAll
 			},
 			{
 				key: 'phased',
-				title: 'Being rolled out gradually',
+				title: t('Being rolled out gradually'),
 				items: phased,
 				lines: phased.map((u) => line(u, rolledOut(u))),
 				caption:
-					'Ubuntu has not reached this machine with these yet, so upgrading everything will not install them. Selecting one does, ahead of the rollout.'
+					t('Ubuntu has not reached this machine with these yet, so upgrading everything will not install them. Selecting one does, ahead of the rollout.')
 			},
 			{
 				key: 'held',
-				title: 'Held back by apt',
+				title: t('Held back by apt'),
 				items: heldBack,
 				lines: heldBack.map((u) => line(u)),
 				caption: heldNote
@@ -143,47 +144,48 @@
 		disabled={ready.length === 0 || busy}
 		onclick={onRequestUpgradeAll}
 	>
-		Upgrade all ready…
+		{t('Upgrade all ready…')}
 	</button>
 {/snippet}
 
 {#snippet heldNote()}
-	Usually they need a package that was not there before, and CLeanux does not add one from a list.
-	To go ahead, run <code>sudo apt full-upgrade</code> in a terminal and read what it proposes.
+	{t('Usually they need a package that was not there before, and CLeanux does not add one from a list. To go ahead, run')}
+	<code>sudo apt full-upgrade</code>
+	{t('in a terminal and read what it proposes.')}
 {/snippet}
 
-<section class="manager" aria-label="apt, system packages">
+<section class="manager" aria-label={t('apt, system packages')}>
 	{#if !available}
-		<p class="empty">apt is not installed on this system.</p>
+		<p class="empty">{t('apt is not installed on this system.')}</p>
 	{:else if upgrades === null}
-		<p class="empty">{loading ? 'Asking apt…' : 'Nothing scanned yet.'}</p>
+		<p class="empty">{loading ? t('Asking apt…') : t('Nothing scanned yet.')}</p>
 	{:else if list.length === 0 && error}
-		<EmptyState compact icon={RefreshCw} title="The apt scan failed" description={error} />
+		<EmptyState compact icon={RefreshCw} title={t('The apt scan failed')} description={error} />
 	{:else if list.length === 0}
 		<EmptyState
 			compact
 			icon={PackageCheck}
-			title="Up to date"
-			description="Every package apt knows about is up to date."
+			title={t('Up to date')}
+			description={t('Every package apt knows about is up to date.')}
 		/>
 	{:else}
-		<UpgradeList scope="apt" {groups} installed noteLabel="Source" {selected} onToggle={toggle} onToggleGroup={toggleGroup} />
+		<UpgradeList scope="apt" {groups} installed noteLabel={t('Source')} {selected} onToggle={toggle} onToggleGroup={toggleGroup} />
 
 		{#if selectedPhased.length > 0}
 			<StatusCallout
 				tone="warn"
-				title="{selectedPhased.map((u) => u.name).join(', ')} {selectedPhased.length === 1
-					? 'is'
-					: 'are'} still being rolled out."
-				message="Installing {selectedPhased.length === 1
-					? 'it'
-					: 'them'} now puts this machine ahead of that rollout."
+				title={selectedPhased.length === 1
+					? t('{names} is still being rolled out.', { names: selectedPhased[0].name })
+					: t('{names} are still being rolled out.', { names: selectedPhased.map((u) => u.name).join(', ') })}
+				message={selectedPhased.length === 1
+					? t('Installing it now puts this machine ahead of that rollout.')
+					: t('Installing them now puts this machine ahead of that rollout.')}
 			/>
 		{/if}
 
 		<ActionBar count={selected.size} noun={['package', 'packages']}>
 			<button type="button" class="btn btn-sm" disabled={busy} onclick={requestSelected}>
-				Upgrade selected…
+				{t('Upgrade selected…')}
 			</button>
 		</ActionBar>
 	{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, decimals } from './i18n/index.svelte';
 	import Badge from './Badge.svelte';
 	import FoldGroup from './FoldGroup.svelte';
 	import StatusCallout from './StatusCallout.svelte';
@@ -50,24 +51,24 @@
 	}: Props = $props();
 
 	const PROTECTED_REASON =
-		'CLeanux will not change this one from a list: the machine needs it to boot, log in or reach the network.';
+		t('CLeanux will not change this one from a list: the machine needs it to boot, log in or reach the network.');
 
 	/** Why the state cannot be toggled — null once the unit is plain enabled/disabled. */
 	function stateReason(unit: Unit): string | null {
 		if (isChangeable(unit.state)) return null;
 		switch (stateLabel(unit.state)) {
 			case 'static':
-				return 'Static: it has no [Install] section, so it cannot be enabled or disabled. Something else pulls it in.';
+				return t('Static: it has no [Install] section, so it cannot be enabled or disabled. Something else pulls it in.');
 			case 'masked':
-				return 'Masked: systemd already refuses to start it by any route.';
+				return t('Masked: systemd already refuses to start it by any route.');
 			case 'generated':
-				return 'Generated at boot rather than backed by a file, so there is nothing to disable.';
+				return t('Generated at boot rather than backed by a file, so there is nothing to disable.');
 			case 'alias':
-				return 'An alias for another unit. Change that one instead.';
+				return t('An alias for another unit. Change that one instead.');
 			case 'indirect':
-				return 'Its enablement is decided by one of its alternatives.';
+				return t('Its enablement is decided by one of its alternatives.');
 			default:
-				return `systemd reports its state as "${stateLabel(unit.state)}", which CLeanux does not know how to change safely.`;
+				return t('systemd reports its state as "{state}", which CLeanux does not know how to change safely.', { state: stateLabel(unit.state) });
 		}
 	}
 
@@ -79,7 +80,7 @@
 	/** "412 ms" / "1.2 s". A missing measurement renders as a dash, never as zero. */
 	function formatActivation(ms: number | null): string {
 		if (ms === null) return '—';
-		return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
+		return ms < 1000 ? `${ms} ms` : `${decimals(ms / 1000, 1)} s`;
 	}
 
 	const shown = $derived(filterUnits(units, search, showUnchangeable));
@@ -94,18 +95,18 @@
 	<FoldGroup id="units/{title}" {title} count={shown.length || undefined} captionStays held={search.trim() !== ''}>
 		{#snippet caption()}
 			{subtitle}
-			{#if needsAuthentication}<span class="authentication">Changing one of these asks you to authenticate.</span>{/if}
+			{#if needsAuthentication}<span class="authentication">{t('Changing one of these asks you to authenticate.')}</span>{/if}
 		{/snippet}
 		{#if units.length === 0 && error}
-			<StatusCallout tone="error" title="The unit scan failed" message={error} />
+			<StatusCallout tone="error" title={t('The unit scan failed')} message={error} />
 		{:else if shown.length > 0}
 			<table class="list">
 				<thead>
 					<tr>
-						<th class="name-cell spec-label">Name</th>
-						<th class="status-cell spec-label">Status</th>
-						<th class="num spec-label" title="Measured by systemd-analyze blame at the last boot">Boot time<sup>1</sup></th>
-						<th class="actions"><span class="visually-hidden">Actions</span></th>
+						<th class="name-cell spec-label">{t('Name')}</th>
+						<th class="status-cell spec-label">{t('Status')}</th>
+						<th class="num spec-label" title={t('Measured by systemd-analyze blame at the last boot')}>{t('Boot time')}<sup>1</sup></th>
+						<th class="actions"><span class="visually-hidden">{t('Actions')}</span></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -122,20 +123,20 @@
 								<span class="status">
 									<Badge label={stateLabel(unit.state)} title={stateReason(unit) ?? undefined} />
 									{#if unit.active}
-										<span class="qualifier running">running</span>
+										<span class="qualifier running">{t('running')}</span>
 									{/if}
 									{#if unit.protected}
-										<span class="qualifier" title={PROTECTED_REASON}>system protected</span>
+										<span class="qualifier" title={PROTECTED_REASON}>{t('system protected')}</span>
 									{/if}
 									{#if unit.triggered_by.length > 0}
 										<span
 											class="qualifier"
-											title={`Started on demand by ${unit.triggered_by.join(', ')} — disabling it will not necessarily keep it from running.`}
-											>on demand</span
+											title={t('Started on demand by {names} — disabling it will not necessarily keep it from running.', { names: unit.triggered_by.join(', ') })}
+											>{t('on demand')}</span
 										>
 									{/if}
 									{#if unit.required_by.length > 0}
-										<span class="qualifier" title={`Required by ${unit.required_by.join(', ')}.`}>required</span>
+										<span class="qualifier" title={t('Required by {names}.', { names: unit.required_by.join(', ') })}>{t('required')}</span>
 									{/if}
 								</span>
 							</td>
@@ -158,10 +159,10 @@
 										<button
 											type="button"
 											class="btn btn-sm btn-ghost"
-											aria-label="{unit.state === 'enabled' ? 'Disable' : 'Enable'} {unit.id}…"
+											aria-label="{unit.state === 'enabled' ? t('Disable') : t('Enable')} {unit.id}…"
 											onclick={() => onRequestChange(unit, unit.state !== 'enabled')}
 										>
-											{unit.state === 'enabled' ? 'Disable…' : 'Enable…'}
+											{unit.state === 'enabled' ? t('Disable…') : t('Enable…')}
 										</button>
 									</span>
 								{/if}
@@ -171,7 +172,7 @@
 				</tbody>
 			</table>
 		{:else}
-			<p class="empty">Nothing matches.</p>
+			<p class="empty">{t('Nothing matches.')}</p>
 		{/if}
 	</FoldGroup>
 </div>
@@ -371,7 +372,7 @@
 	/* A narrow window keeps the name, the state pill, the time and the verb. */
 	@container startup (max-width: 48rem) {
 		.status-cell {
-			width: 9rem;
+			width: 11rem;
 		}
 
 		.qualifier:not(.running) {

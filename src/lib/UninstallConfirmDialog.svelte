@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
+	import { tb } from './i18n/backend';
 	import type { InstalledApp, RemovalCheck } from './types';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
 	import { formatBytes } from './format';
@@ -56,26 +58,24 @@
 	}
 </script>
 
-<ConfirmDialogShell title="Uninstall {app.name}?" {summary} {onCancel}>
+<ConfirmDialogShell title={t('Uninstall {name}?', { name: app.name })} {summary} {onCancel}>
 	{#if needsCheck && removal.status === 'checking'}
-		<p class="dialog-note" role="status">Checking what else would be removed…</p>
+		<p class="dialog-note" role="status">{t('Checking what else would be removed…')}</p>
 	{:else if needsCheck && removal.status === 'failed'}
-		<p class="dialog-warning" role="alert">What this would remove could not be worked out, so it cannot be uninstalled from here.</p>
-		<p class="dialog-note">{removal.reason}</p>
+		<p class="dialog-warning" role="alert">{t('What this would remove could not be worked out, so it cannot be uninstalled from here.')}</p>
+		<p class="dialog-note">{tb(removal.reason)}</p>
 	{:else if blocked}
-		<p class="dialog-warning" role="alert">CLeanux will not uninstall this.</p>
-		<p class="dialog-note">{blocked}</p>
+		<p class="dialog-warning" role="alert">{t('CLeanux will not uninstall this.')}</p>
+		<p class="dialog-note">{tb(blocked)}</p>
 	{:else}
-		<p class="dialog-warning">This cannot be undone.</p>
+		<p class="dialog-warning">{t('This cannot be undone.')}</p>
 	{/if}
 
 	{#if others.length > 0}
 		<p class="dialog-note">
-			{others.length === 1
-				? '1 other package needs it and goes with it:'
-				: `${others.length} other packages need it and go with it:`}
+			{tn(others.length, '{n} other package needs it and goes with it:', '{n} other packages need it and go with it:')}
 		</p>
-		<ul class="dialog-list" aria-label="Packages removed with it">
+		<ul class="dialog-list" aria-label={t('Packages removed with it')}>
 			{#each keyed(others, (name) => name) as { key, item: name } (key)}
 				<li><span class="dialog-name dialog-mono">{name}</span></li>
 			{/each}
@@ -84,11 +84,11 @@
 
 	{#if app.shares_package_with.length > 0}
 		<p class="dialog-note">
-			This package also backs
-			{app.shares_package_with.length === 1
-				? 'one other application'
-				: `${app.shares_package_with.length} other applications`}, which will be removed
-			along with it:
+			{tn(
+				app.shares_package_with.length,
+				'This package also backs one other application, which will be removed along with it:',
+				'This package also backs {n} other applications, which will be removed along with it:'
+			)}
 		</p>
 		<ul class="dialog-list">
 			{#each keyed(app.shares_package_with, (name) => name) as { key, item: name } (key)}
@@ -99,35 +99,32 @@
 
 	{#if app.source === 'apt'}
 		<p class="dialog-note">
-			Configuration files are left behind — see Cleaner → Configs to remove them
-			separately.
+			{t('Configuration files are left behind — see Cleaner → Configs to remove them separately.')}
 		</p>
 	{:else if app.source === 'snap'}
-		<p class="dialog-note">The snap's data is removed along with it.</p>
+		<p class="dialog-note">{t("The snap's data is removed along with it.")}</p>
 	{:else if app.source === 'dnf'}
 		<p class="dialog-note">
-			Settings files you changed in /etc are kept, with <span class="dialog-mono">.rpmsave</span> added
-			to their name. The others go with the package.
+			{t('Settings files you changed in /etc are kept, with')} <span class="dialog-mono">.rpmsave</span> {t('added to their name. The others go with the package.')}
 		</p>
 	{:else if app.source === 'pacman'}
 		<p class="dialog-note">
-			Settings files you changed in /etc are kept, with <span class="dialog-mono">.pacsave</span> added
-			to their name. The others go with the package.
+			{t('Settings files you changed in /etc are kept, with')} <span class="dialog-mono">.pacsave</span> {t('added to their name. The others go with the package.')}
 		</p>
 	{/if}
 
 	{#if needsAuthentication}
-		<p class="dialog-note">You will be asked to authenticate.</p>
+		<p class="dialog-note">{t('You will be asked to authenticate.')}</p>
 	{:else}
 		<p class="dialog-note">
-			This is in your own home folder, so you will not be asked to authenticate.
+			{t('This is in your own home folder, so you will not be asked to authenticate.')}
 		</p>
 	{/if}
 
 	{#snippet actions()}
-		<button type="button" class="btn btn-secondary" onclick={onCancel}>Cancel</button>
+		<button type="button" class="btn btn-secondary" onclick={onCancel}>{t('Cancel')}</button>
 		<button type="button" class="btn btn-destructive" disabled={!canUninstall} onclick={onConfirm}>
-			{others.length > 0 && !blocked ? `Uninstall ${others.length + 1} packages` : 'Uninstall'}
+			{others.length > 0 && !blocked ? t('Uninstall {n} packages', { n: others.length + 1 }) : t('Uninstall')}
 		</button>
 	{/snippet}
 </ConfirmDialogShell>

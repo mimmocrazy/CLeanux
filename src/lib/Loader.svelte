@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import { WORD_PLATE, WORD_VIEWBOX, WORD_WAVES } from './wordmark';
 
 	/**
@@ -17,7 +18,7 @@
 		label?: string;
 	}
 
-	let { label = 'Reading your system' }: Props = $props();
+	let { label = t('Reading your system') }: Props = $props();
 </script>
 
 <div class="loader" role="status" aria-label={label}>

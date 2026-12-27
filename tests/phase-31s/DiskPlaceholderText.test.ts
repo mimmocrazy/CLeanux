@@ -14,10 +14,10 @@ import { join } from 'node:path';
 describe('DiskView folder placeholder', () => {
 	it('has no em-dash anywhere in the placeholder label', () => {
 		const source = readFileSync(join(process.cwd(), 'src/lib/DiskView.svelte'), 'utf8');
-		const optionLine = source.match(/UNSELECTED_ROOT,\s*label:\s*'[^']*'/)?.[0] ?? '';
+		const optionLine = source.match(/UNSELECTED_ROOT,\s*label:\s*t\('[^']*'\)/)?.[0] ?? '';
 
 		expect(optionLine).not.toBe('');
 		expect(optionLine).not.toMatch(/—/);
-		expect(optionLine).toContain("label: 'Select a folder'");
+		expect(optionLine).toContain("label: t('Select a folder')");
 	});
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t, tn, decimals } from './i18n/index.svelte';
 	import { onMount, untrack } from 'svelte';
 	import Segmented from './Segmented.svelte';
 	import { formatBytes, formatContainerCpu } from './format';
@@ -30,7 +31,7 @@
 	const { running, samples, followed, tones, hot = null, onHot = () => {}, onPick = () => {} }: Props = $props();
 
 	const METRICS: { value: YardMetric; label: string }[] = [
-		{ value: 'memory', label: 'Memory' },
+		{ value: 'memory', label: t('Memory') },
 		{ value: 'cpu', label: 'CPU' }
 	];
 	const GAP = 4;
@@ -71,21 +72,24 @@
 	const answered = $derived(running.filter((container) => samples[container.id]).length);
 	const level = $derived(answered === 0 || (!waited && answered < followed));
 	const yard = $derived(yardFor(running, samples, metric, level));
-	const say = (value: number | null) => (value === null ? 'not measured' : metric === 'memory' ? formatBytes(value) : formatContainerCpu(value));
+	const say = (value: number | null) => (value === null ? t('not measured') : metric === 'memory' ? formatBytes(value) : formatContainerCpu(value));
 	const over = $derived(hot === null ? undefined : yard.crates.find((crate) => crate.id === hot));
 	/** Docker's per cent is of one core, so past a hundred it is said in cores. */
 	const processor = $derived.by(() => {
 		const cores = Math.max(0, ...running.map((container) => samples[container.id]?.online_cpus ?? 0));
-		return cores > 0 ? `${(yard.total / 100).toFixed(1)} of ${cores} cores` : `${formatContainerCpu(yard.total)} of one core`;
+		return cores > 0
+			? t('{used} of {n} cores', { used: decimals(yard.total / 100, 1), n: cores })
+			: t('{percent} of one core', { percent: formatContainerCpu(yard.total) });
 	});
 	const resting = $derived.by(() => {
-		const count = `${running.length} ${running.length === 1 ? 'container' : 'containers'}`;
-		if (level) return `${count} running`;
-		return metric === 'memory' ? `${count} using ${formatBytes(yard.total)} of memory` : `${count} using ${processor}`;
+		if (level) return tn(running.length, '{n} container running', '{n} containers running');
+		return tn(running.length, '{n} container using {what}', '{n} containers using {what}', {
+			what: metric === 'memory' ? t('{size} of memory', { size: formatBytes(yard.total) }) : processor
+		});
 	});
 	const heading = $derived(!over ? resting : over.value === null ? over.name : `${over.name}, ${say(over.value)}`);
 	const about = $derived(
-		level ? 'Reading what each one uses…' : `Sized by the ${metric === 'memory' ? 'memory' : 'processor time'} each uses now, one colour per image.`
+		level ? t('Reading what each one uses…') : metric === 'memory' ? t('Sized by the memory each uses now, one colour per image.') : t('Sized by the processor time each uses now, one colour per image.')
 	);
 	const caption = $derived(over ? over.image : about);
 
@@ -297,7 +301,7 @@
 			<h2 class="steady" class:reading={over} data-rest={resting}><span>{heading}</span></h2>
 			<p class="steady" class:reading={over} data-rest={about}><span>{caption}</span></p>
 		</div>
-		<Segmented options={METRICS} value={metric} label="Measure" onChange={(next) => (metric = next)} />
+		<Segmented options={METRICS} value={metric} label={t('Measure')} onChange={(next) => (metric = next)} />
 	</header>
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<div

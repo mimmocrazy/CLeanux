@@ -221,7 +221,9 @@ check: lint audit test ## Everything CI runs. Green here means green there.
 # the Tauri window uses — inside a virtual X display, so they need neither a desktop session nor
 # a focused window, and both write PNGs under target/visual/ (git-ignored). Neither is part of
 # `make check`: a screenshot is reviewed by eye, not asserted.
-VISUAL_RUN := NO_AT_BRIDGE=1 GTK_A11Y=none xvfb-run -a -s "-screen 0 2000x4000x24" dbus-run-session node
+# X11 by name: on a Wayland desktop GTK would open these windows there, on the screen of whoever is
+# working, and a locked session never draws them.
+VISUAL_RUN := GDK_BACKEND=x11 NO_AT_BRIDGE=1 GTK_A11Y=none xvfb-run -a -s "-screen 0 2000x4000x24" dbus-run-session node
 
 .PHONY: gallery
 gallery: node_modules ## Screenshot the design gallery (tokens, primitives, view states) to target/visual/gallery/
@@ -237,8 +239,9 @@ shots: node_modules ## Screenshot every screen of a fresh release build, both th
 	$(VISUAL_RUN) tests/phase-61/visual/tour.mjs
 
 .PHONY: narrow
-narrow: node_modules ## Walk every screen, tab and dialog at 640 to 1440 px; fails if a name or a title is cut
+narrow: node_modules ## Walk every screen, tab and dialog at 640 to 1440 px, in English and in Italian; fails if a name or a title is cut
 	$(VISUAL_RUN) tests/phase-74/narrow/narrow.mjs
+	NARROW_LANG=it $(VISUAL_RUN) tests/phase-74/narrow/narrow.mjs
 
 ##@ The privileged helper
 # --- The privileged helper --------------------------------------------------------

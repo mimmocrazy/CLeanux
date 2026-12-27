@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t, tn, decimals } from './i18n/index.svelte';
+	import { tb } from './i18n/backend';
 	import Badge from './Badge.svelte';
 	import Checkbox from './Checkbox.svelte';
 	import RowMenu from './RowMenu.svelte';
@@ -14,6 +16,7 @@
 		formatBytes,
 		formatContainerCpu,
 		formatContainerState,
+		isDeletableState,
 		formatDuration
 	} from './format';
 
@@ -74,16 +77,10 @@
 		return loadTier(percent) === 'critical' ? 'var(--load-critical)' : undefined;
 	}
 
-	const state = $derived(formatContainerState(container.state));
+	const state = $derived(typeof container.state === 'string' ? container.state : container.state.unknown);
 	const running = $derived(state === 'running' || state === 'restarting');
 
-	/**
-	 * Whether a bare `docker rm` would succeed on this container right now — the same three
-	 * states `crates/cleanux-docker`'s `ContainerState::is_deletable` recognises. `paused` is
-	 * still running underneath, `removing` is already mid-removal, and an unrecognised state is
-	 * refused the same way the backend refuses it: this build cannot reason about what it is.
-	 */
-	const deletable = $derived(state === 'created' || state === 'exited' || state === 'dead');
+	const deletable = $derived(isDeletableState(container.state));
 
 	/**
 	 * A published binding, tightened to `8080→80/tcp` — Phase 23D's formatting pass.
@@ -118,7 +115,7 @@
 	const age = $derived(
 		formatDuration(Math.max(0, Math.floor(Date.now() / 1000) - container.created_epoch))
 	);
-	const since = $derived(containerSince(container.status));
+	const since = $derived(tb(containerSince(container.status)));
 
 	/**
 	 * The exit code, for a container that has one.
@@ -132,12 +129,12 @@
 		const code = containerExitCode(container.status);
 		if (code === null || code === 0) return null;
 		return {
-			label: code === 137 ? `killed (${code})` : `exit ${code}`,
+			label: code === 137 ? t('killed ({code})', { code: String(code) }) : t('exit {code}', { code: String(code) }),
 			variant: exitCodeVariant(code),
 			title:
 				code === 137
-					? 'Killed with SIGKILL — usually the host running out of memory, or a stop that timed out'
-					: `The container's main process exited with status ${code}`
+					? t('Killed with SIGKILL — usually the host running out of memory, or a stop that timed out')
+					: t("The container's main process exited with status {code}", { code: String(code) })
 		};
 	});
 
@@ -169,17 +166,17 @@
 	/** The rest of what a container can do. All of it, on a narrow window where the row has no
 	    room for the two everyday verbs. */
 	const more = $derived([
-		{ label: 'Logs', narrowOnly: true, run: () => onLogs(container) },
-		{ label: 'Environment', run: () => onEnv(container) },
+		{ label: t('Logs'), narrowOnly: true, run: () => onLogs(container) },
+		{ label: t('Environment'), run: () => onEnv(container) },
 		running
-			? { label: 'Stop', narrowOnly: true, disabled: busy, run: () => onStop(container) }
-			: { label: 'Start', narrowOnly: true, disabled: busy, run: () => onStart(container) },
-		...(running ? [{ label: 'Restart', disabled: busy, run: () => onRestart(container) }] : []),
+			? { label: t('Stop'), narrowOnly: true, disabled: busy, run: () => onStop(container) }
+			: { label: t('Start'), narrowOnly: true, disabled: busy, run: () => onStart(container) },
+		...(running ? [{ label: t('Restart'), disabled: busy, run: () => onRestart(container) }] : []),
 		{
-			label: 'Delete…',
+			label: t('Delete…'),
 			disabled: busy || !deletable,
-			title: deletable ? undefined : 'Stop the container before deleting it',
-			note: deletable ? undefined : 'stop it first',
+			title: deletable ? undefined : t('Stop the container before deleting it'),
+			note: deletable ? undefined : t('stop it first'),
 			run: () => onDelete(container)
 		}
 	]);
@@ -189,11 +186,13 @@
 		const used = formatBytes(sample.memory_bytes);
 		if (sample.memory_limit_bytes === null || sample.memory_limit_is_host) {
 			// "83% of 31 GB" implies a cap that was never set. The figure alone is the truth.
-			return { text: used, title: 'No memory limit is set on this container.' };
+			return { text: used, title: t('No memory limit is set on this container.') };
 		}
 		return {
 			text: `${used} / ${formatBytes(sample.memory_limit_bytes)}`,
-			title: `${sample.memory_percent?.toFixed(1) ?? '—'}% of its limit`
+			title: t('{percent}% of its limit', {
+				percent: sample.memory_percent == null ? '—' : decimals(sample.memory_percent, 1)
+			})
 		};
 	});
 
@@ -208,7 +207,7 @@
 	 */
 	const noSampleTitle = $derived(
 		running
-			? 'The stats stream for this container has not sent a reading yet.'
+			? t('The stats stream for this container has not sent a reading yet.')
 			: explainUnmeasured('not_running')
 	);
 </script>
@@ -224,11 +223,11 @@
 >
 	<!-- Phase 59: same `deletable` guard the Delete button below already enforces — a container
 	     still running cannot be selected for bulk removal any more than it can be removed alone. -->
-	<span class="pick" title={deletable ? '' : 'Stop the container before deleting it'}>
+	<span class="pick" title={deletable ? '' : t('Stop the container before deleting it')}>
 		<Checkbox
 			{checked}
 			disabled={!deletable}
-			ariaLabel="Select {container.name} for removal"
+			ariaLabel={t('Select {name} for removal', { name: container.name })}
 			onCheckedChange={onToggleSelect}
 		/>
 	</span>
@@ -241,8 +240,8 @@
 	</div>
 
 	<!-- One badge and since when. The daemon's own sentence is in the tooltip, whole. -->
-	<div class="state" data-state={state} title="{container.status}. Created {age} ago.">
-		<Badge label={exit?.label ?? state} title={exit?.title} tone={stateBadge.tone} variant={stateBadge.variant} />
+	<div class="state" data-state={state} title={t('{status}. Created {age} ago.', { status: tb(container.status), age })}>
+		<Badge label={exit?.label ?? formatContainerState(container.state)} title={exit?.title} tone={stateBadge.tone} variant={stateBadge.variant} />
 		{#if since}<span class="since">{since}</span>{/if}
 	</div>
 
@@ -253,8 +252,8 @@
 			{/each}
 		{/if}
 		{#if unpublished > 0}
-			<span class="port unpublished" title="Exposed by the image, but not published to the host">
-				{unpublished === 1 ? '1 port not published' : `${unpublished} ports not published`}
+			<span class="port unpublished" title={t('Exposed by the image, but not published to the host')}>
+				{tn(unpublished, '{n} port not published', '{n} ports not published')}
 			</span>
 		{/if}
 		<!--
@@ -263,7 +262,7 @@
 			table reads as a value that failed to load rather than as an answer.
 		-->
 		{#if published.length === 0 && unpublished === 0}
-			<span class="port" title="This container publishes no ports">—</span>
+			<span class="port" title={t('This container publishes no ports')}>—</span>
 		{/if}
 	</div>
 
@@ -272,7 +271,7 @@
 		class:unmeasured={sample?.cpu_percent === null || sample?.cpu_percent === undefined}
 		style:color={alarmColor(sample?.cpu_percent)}
 		title={sample
-			? explainUnmeasured(sample.cpu_unmeasured) || (sample.online_cpus ? `100% is one of ${sample.online_cpus} cores` : '')
+			? explainUnmeasured(sample.cpu_unmeasured) || (sample.online_cpus ? t('100% is one of {n} cores', { n: sample.online_cpus }) : '')
 			: noSampleTitle}
 	>
 		{formatContainerCpu(sample?.cpu_percent)}
@@ -291,14 +290,14 @@
 	     red belongs to DeleteContainerDialog. -->
 	<div class="actions">
 		<span class="row-verbs">
-			<button type="button" class="btn btn-sm btn-ghost" onclick={() => onLogs(container)}>Logs</button>
+			<button type="button" class="btn btn-sm btn-ghost" onclick={() => onLogs(container)}>{t('Logs')}</button>
 			{#if running}
 				<button type="button" class="btn btn-sm btn-ghost" disabled={busy} onclick={() => onStop(container)}>
-					Stop
+					{t('Stop')}
 				</button>
 			{:else}
 				<button type="button" class="btn btn-sm btn-ghost" disabled={busy} onclick={() => onStart(container)}>
-					Start
+					{t('Start')}
 				</button>
 			{/if}
 		</span>
@@ -400,6 +399,11 @@
 	.port.unpublished,
 	.ports.none {
 		color: var(--color-ink-faint);
+	}
+
+	/* A sentence, unlike a port: it goes to a second line before it loses its end. */
+	.port.unpublished {
+		white-space: normal;
 	}
 
 	/* Figures in the tabular UI face; `alarmColor`'s inline colour overrides the ink past the

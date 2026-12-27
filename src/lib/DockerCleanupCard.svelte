@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { t, tn } from './i18n/index.svelte';
+	import { plural } from './sentence';
 	import type { DanglingVolume, Reclaimable, UnusedImage } from './types';
 	import { formatBytes } from './format';
 	import DiskSlab from './DiskSlab.svelte';
@@ -85,7 +87,7 @@
 	const model = $derived.by(() => {
 		if (reclaimable === null) return null;
 		const { volumes, images, build_cache } = reclaimable;
-		const cache = { path: 'cache', name: 'Build cache', size_bytes: build_cache.reclaimable_bytes };
+		const cache = { path: 'cache', name: t('Build cache'), size_bytes: build_cache.reclaimable_bytes };
 		return freedModelFor([
 			{ key: 'build', tone: toneOfGroup('build'), items: [cache] },
 			{
@@ -128,7 +130,7 @@
 	const imageBytes = $derived(images.reduce((sum, image) => sum + image.exclusive_bytes, 0));
 
 	function label(image: UnusedImage): string {
-		return image.tags.length > 0 ? image.tags.join(', ') : `${image.id.slice(0, 19)} (untagged)`;
+		return image.tags.length > 0 ? image.tags.join(', ') : t('{id} (untagged)', { id: image.id.slice(0, 19) });
 	}
 
 	/**
@@ -179,19 +181,18 @@
 	The header Refresh re-reads it along with the containers; the selection's verb lives in the
 	ActionBar, and its red belongs to DockerCleanupConfirmDialog, not to this list.
 -->
-<section class="cleanup bleed" aria-label="Reclaimable space">
+<section class="cleanup bleed" aria-label={t('Reclaimable space')}>
 	{#if reclaimable === null && loading}
 		<div class="waiting">
-			<ProgressBar label="Measuring what Docker holds" caption="Asking Docker for images, volumes and build cache…" />
+			<ProgressBar label={t('Measuring what Docker holds')} caption={t('Asking Docker for images, volumes and build cache…')} />
 			<Skeleton rows={6} />
 		</div>
 	{:else if reclaimable === null}
 		<div class="empty">
 			<p>
-				Nothing measured yet. Scanning only reads what the daemon already knows; nothing is removed
-				without a preview and your confirmation.
+				{t('Nothing measured yet. Scanning only reads what the daemon already knows; nothing is removed without a preview and your confirmation.')}
 			</p>
-			<button type="button" class="btn btn-sm" onclick={onScan}>Scan</button>
+			<button type="button" class="btn btn-sm" onclick={onScan}>{t('Scan')}</button>
 		</div>
 	{:else}
 		<div class="measure">
@@ -210,19 +211,20 @@
 			{/if}
 			{#if reclaimable.sizes_unknown > 0}
 				<p class="unknown sizes">
-					{reclaimable.sizes_unknown === 1 ? '1 item has no size' : `${reclaimable.sizes_unknown} items have no size`}
-					from the daemon, so {reclaimable.sizes_unknown === 1 ? 'it is' : 'they are'} not in this picture.
+					{tn(
+						reclaimable.sizes_unknown,
+						'{n} item has no size from the daemon, so it is not in this picture.',
+						'{n} items have no size from the daemon, so they are not in this picture.'
+					)}
 				</p>
 			{/if}
 		</div>
 
-		<FoldGroup id="docker/build" title="Build cache" total={formatBytes(reclaimable.build_cache.reclaimable_bytes)}>
+		<FoldGroup id="docker/build" title={t('Build cache')} total={formatBytes(reclaimable.build_cache.reclaimable_bytes)}>
 			{#snippet caption()}
-				Everything reclaimable goes at once, including what becomes reclaimable after this scan: the
-				Docker API has no way to delete one record, and no dry run. It is the only thing in this tab
-				that cannot show you the exact list first.
+				{t('Everything reclaimable goes at once, including what becomes reclaimable after this scan: the Docker API has no way to delete one record, and no dry run. It is the only thing in this tab that cannot show you the exact list first.')}
 				{#if reclaimable.build_cache.in_use_bytes > 0}
-					{formatBytes(reclaimable.build_cache.in_use_bytes)} still in use by an image stays.
+					{t('{size} still in use by an image stays.', { size: formatBytes(reclaimable.build_cache.in_use_bytes) })}
 				{/if}
 			{/snippet}
 			{#snippet action()}
@@ -232,25 +234,25 @@
 					disabled={reclaimable.build_cache.reclaimable_bytes === 0}
 					onclick={onRequestPrune}
 				>
-					Prune build cache…
+					{t('Prune build cache…')}
 				</button>
 			{/snippet}
 		</FoldGroup>
 
 		{#if images.length === 0}
-			<FoldGroup id="docker/images" title="Images nothing is using" caption="None. Every image is behind a container." />
+			<FoldGroup id="docker/images" title={t('Images nothing is using')} caption={t('None. Every image is behind a container.')} />
 		{:else}
 			<FoldGroup
 				id="docker/images"
-				title="Images nothing is using"
+				title={t('Images nothing is using')}
 				count={images.length}
 				total={formatBytes(imageBytes)}
-				caption="The size is what deleting one frees: layers that other images share stay where they are."
+				caption={t('The size is what deleting one frees: layers that other images share stay where they are.')}
 				pick={{
 					checked: selectedImages.size === images.length,
 					some: selectedImages.size > 0,
 					ticked: selectedImages.size,
-					label: selectedImages.size === images.length ? 'Deselect all' : 'Select all',
+					label: selectedImages.size === images.length ? t('Deselect all') : t('Select all'),
 					onChange: toggleAllImages
 				}}
 			>
@@ -261,7 +263,10 @@
 							onCheckedChange={() => imageSelection.toggle('all', image.id)}
 							label={label(image)}
 							explanation={sharesEnough(image)
-								? `${formatBytes(image.size_bytes)} on disk, ${formatBytes(image.shared_bytes)} of it shared with other images`
+								? t('{size} on disk, {shared} of it shared with other images', {
+										size: formatBytes(image.size_bytes),
+										shared: formatBytes(image.shared_bytes)
+									})
 								: undefined}
 							size={{ kind: 'bytes', value: image.exclusive_bytes }}
 							badge={image.dangling ? 'safe' : 'check-first'}
@@ -272,20 +277,20 @@
 		{/if}
 
 		{#if volumes.length === 0}
-			<FoldGroup id="docker/volumes" title="Volumes nothing is using" caption="None. Every volume is attached to a container." />
+			<FoldGroup id="docker/volumes" title={t('Volumes nothing is using')} caption={t('None. Every volume is attached to a container.')} />
 		{:else}
 			<!-- The caption stands above the list, not under it: it says how to read every row that follows. -->
 			<FoldGroup
 				id="docker/volumes"
-				title="Volumes nothing is using"
+				title={t('Volumes nothing is using')}
 				count={volumes.length}
 				total={volumes.every((volume) => volume.size_bytes === null) ? '—' : formatBytes(volumeBytes)}
-				caption="A volume is somebody's data. These are the ones no container refers to any more — that still includes the database of a project you deleted the containers for."
+				caption={t("A volume is somebody's data. These are the ones no container refers to any more — that still includes the database of a project you deleted the containers for.")}
 				pick={{
 					checked: selectedVolumes.size === volumes.length,
 					some: selectedVolumes.size > 0,
 					ticked: selectedVolumes.size,
-					label: selectedVolumes.size === volumes.length ? 'Deselect all' : 'Select all',
+					label: selectedVolumes.size === volumes.length ? t('Deselect all') : t('Select all'),
 					onChange: toggleAllVolumes
 				}}
 			>
@@ -309,7 +314,7 @@
 		<ActionBar count={totalSelected} size={formatBytes(chosenBytes)}>
 			{#if chosenUnknown > 0}
 				<span class="unknown">
-					+ {chosenUnknown === 1 ? '1 item' : `${chosenUnknown} items`} of unknown size
+					{t('+ {items} of unknown size', { items: plural(chosenUnknown, 'item', 'items') })}
 				</span>
 			{/if}
 			<button
@@ -317,7 +322,7 @@
 				class="btn btn-sm"
 				onclick={() => onRequestRemove(chosenVolumes, chosenImages)}
 			>
-				Remove selected…
+				{t('Remove selected…')}
 			</button>
 		</ActionBar>
 	{/if}

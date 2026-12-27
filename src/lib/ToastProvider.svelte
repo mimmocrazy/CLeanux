@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+	import { t } from './i18n/index.svelte';
 	import { toasts } from './toasts.svelte';
 	import { flip } from 'svelte/animate';
 	import { fly } from 'svelte/transition';
@@ -58,7 +59,7 @@
 
 			<p class="message {toast.type === 'error' ? 'error' : 'status'}" role={toast.type === 'error' ? 'alert' : 'status'}>{toast.message}</p>
 
-			<button type="button" class="close-btn" onclick={() => toasts.remove(toast.id)} aria-label="Close notification">
+			<button type="button" class="close-btn" onclick={() => toasts.remove(toast.id)} aria-label={t('Close notification')}>
 				<X size={14} strokeWidth={1.75} aria-hidden="true" />
 			</button>
 		</div>

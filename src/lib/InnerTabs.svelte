@@ -1,4 +1,5 @@
 <script lang="ts" generics="T extends string">
+	import { number, tn } from './i18n/index.svelte';
 	import type { Snippet } from 'svelte';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 
@@ -41,7 +42,7 @@
 		end?: Snippet;
 	}
 
-	const { tabs, active, onSelect, unavailable = [], unavailableLabel = 'not on this system', end }: Props = $props();
+	const { tabs, active, onSelect, unavailable = [], unavailableLabel, end }: Props = $props();
 
 	/** An unavailable view that is selected joins the list for as long as it is: you are there. */
 	const shown = $derived(tabs.some((tab) => tab.id === active) ? tabs : [...tabs, ...unavailable.filter((tab) => tab.id === active)]);
@@ -164,7 +165,7 @@
 				aria-controls={menuOpen ? `${uid}-more` : undefined}
 				onclick={() => (menuOpen = !menuOpen)}
 			>
-				{folded.length} {unavailableLabel}
+				{unavailableLabel ? `${number(folded.length)} ${unavailableLabel}` : tn(folded.length, '{n} not on this system|one', '{n} not on this system')}
 				<ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
 			</button>
 			{#if menuOpen}
