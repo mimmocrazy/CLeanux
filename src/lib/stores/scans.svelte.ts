@@ -7,6 +7,7 @@ import type {
 	Distro,
 	DockerStatus,
 	Filesystem,
+	BrewCleanup,
 	FlatpakReport,
 	InstalledApp,
 	LargeFileItem,
@@ -173,10 +174,13 @@ class ManagerProbe {
 	/** Added in Phase 46, alongside `dnf`: apt/dpkg was assumed present unconditionally until
 	 *  a second installed-apps backend existed to make that assumption visible. */
 	dpkg = $state(false);
+	/** Silverblue or Bluefin: the system is one image, and dnf does not manage it. */
+	systemImage = $state(false);
+	brew = $state(false);
 
 	record(
 		availability:
-			| { flatpak: boolean; snap: boolean; dnf: boolean; pacman: boolean; dpkg: boolean }
+			| { flatpak: boolean; snap: boolean; dnf: boolean; pacman: boolean; dpkg: boolean; system_image?: boolean; brew?: boolean }
 			| null
 			| undefined
 	) {
@@ -189,6 +193,8 @@ class ManagerProbe {
 		this.dnf = availability?.dnf ?? false;
 		this.pacman = availability?.pacman ?? false;
 		this.dpkg = availability?.dpkg ?? false;
+		this.systemImage = availability?.system_image ?? false;
+		this.brew = availability?.brew ?? false;
 		this.probed = true;
 	}
 
@@ -199,6 +205,8 @@ class ManagerProbe {
 		this.dnf = false;
 		this.pacman = false;
 		this.dpkg = false;
+		this.systemImage = false;
+		this.brew = false;
 	}
 }
 
@@ -289,6 +297,7 @@ export const largeFilesScan = new ScanStore<LargeFileItem[]>();
  */
 export const snapScan = new ScanStore<SnapReport>();
 export const flatpakScan = new ScanStore<FlatpakReport>();
+export const brewCleanupScan = new ScanStore<BrewCleanup>();
 export const packageManagers = new ManagerProbe();
 
 /**
@@ -369,6 +378,7 @@ export function resetScanStores() {
 		largeFilesScan,
 		snapScan,
 		flatpakScan,
+		brewCleanupScan,
 		installedAppsScan,
 		dockerStatus,
 		dockerListing,

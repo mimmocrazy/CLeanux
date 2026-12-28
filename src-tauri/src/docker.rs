@@ -285,8 +285,6 @@ pub async fn docker_status(state: State<'_, Arc<DockerState>>) -> Result<DockerS
     try_blocking(move || Ok(status(&state))).await
 }
 
-const HELPER_PATH: &str = "/usr/libexec/cleanux/cleanux-helper";
-
 /// Starts or stops `docker.service`, through the privileged helper.
 ///
 /// This is not the docker-group flow this file's own header comment describes, and is not
@@ -301,7 +299,10 @@ const HELPER_PATH: &str = "/usr/libexec/cleanux/cleanux-helper";
 /// itself, both take real time to answer.
 #[tauri::command]
 pub async fn set_docker_service_active(active: bool) -> Result<String, String> {
-    try_blocking(move || helper::set_docker_service_active_via_helper(HELPER_PATH, active)).await
+    try_blocking(move || {
+        helper::set_docker_service_active_via_helper(helper::installed_path(), active)
+    })
+    .await
 }
 
 /// The body of [`docker_status`], with the state as a parameter so it can run on a blocking

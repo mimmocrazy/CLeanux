@@ -79,6 +79,7 @@ fn fixture(name: &str) -> InstalledApp {
         installation: None,
         manually_installed: None,
         shares_package_with: Vec::new(),
+        brew: None,
     }
 }
 

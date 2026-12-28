@@ -321,6 +321,9 @@ export interface ManagerAvailability {
 	/** Added in Phase 46: apt/dpkg was assumed present unconditionally until a second
 	 *  installed-apps backend (dnf) existed to make that assumption visible. */
 	dpkg: boolean;
+	/** Silverblue or Bluefin: the system is one image, and dnf does not manage it. */
+	system_image?: boolean;
+	brew?: boolean;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -346,7 +349,7 @@ export type Distro =
 // Phase 33 — the unified application uninstaller.
 // ---------------------------------------------------------------------------------------
 
-export type AppSource = 'apt' | 'snap' | 'flatpak' | 'dnf' | 'pacman';
+export type AppSource = 'apt' | 'snap' | 'flatpak' | 'dnf' | 'pacman' | 'brew';
 
 /** One application the unified uninstaller offers, from whichever source it came from. */
 export interface InstalledApp {
@@ -373,6 +376,61 @@ export interface InstalledApp {
 	/** apt only, when this app's package also backs other `.desktop` entries. Empty
 	 *  otherwise. */
 	shares_package_with: string[];
+	/** Homebrew only. */
+	brew?: BrewDetails | null;
+}
+
+/** Homebrew's two sorts of package: a command-line program, or an application or font. */
+export type BrewKind = 'formula' | 'cask';
+
+/** What Homebrew says about one of its packages, beyond what every source has. */
+export interface BrewDetails {
+	kind: BrewKind;
+	description: string | null;
+	/** Every installed version. Uninstalling removes them all. */
+	versions: string[];
+	/** Installed packages that would stop working without this one. */
+	needed_by: string[];
+	pinned: boolean;
+	/** CLeanux itself: brew has to ask for a password to remove it, and can only in a terminal. */
+	own: boolean;
+}
+
+export interface BrewUpdate {
+	kind: BrewKind;
+	name: string;
+	installed_versions: string[];
+	new_version: string;
+	/** Kept at its version on purpose: brew leaves it alone. */
+	pinned: boolean;
+}
+
+/** What upgrading some Homebrew packages comes to, by brew's own dry run. */
+export interface UpgradePlan {
+	kind: BrewKind;
+	requested: string[];
+	changes: { name: string; from: string | null; to: string; download_bytes: number | null }[];
+	/** Those with no ready-made build for this machine. */
+	from_source: string[];
+}
+
+export interface BrewCleanupItem {
+	kind: 'oldVersion' | 'download' | 'log' | 'brokenLink' | 'emptyFolder' | 'other';
+	path: string;
+	/** Set when only some old files inside `path` go. */
+	files_inside: number | null;
+	size_bytes: number | null;
+}
+
+export interface BrewCleanup {
+	items: BrewCleanupItem[];
+}
+
+export interface BrewCleanupReport {
+	freed_bytes: number;
+	/** What was shown and is still there. */
+	left: string[];
+	problem: string | null;
 }
 
 /** Everything one apt or dnf uninstall would remove, from `preview_uninstall`. */
@@ -631,7 +689,31 @@ export interface UpdateReport {
 	/** Same distinction as `dnf_error`: set only when the scan itself failed, never merely
 	 *  because `pacman_available` is true. */
 	pacman_error?: string | null;
+	/** The system image, on Silverblue and Bluefin only. */
+	system?: SystemImage | null;
+	system_available?: boolean;
+	system_error?: string | null;
+	/** By the index Homebrew last downloaded. */
+	brew?: BrewUpdate[];
+	brew_available?: boolean;
+	brew_error?: string | null;
 	context: SystemContext;
+}
+
+/** A system that is one image, replaced whole at a restart. */
+export interface SystemImage {
+	/** `bluefin:stable`, or the branch on an older Silverblue. */
+	name: string;
+	/** Empty when the image states no version. */
+	running: string;
+	/** Downloaded already: what the next restart starts. */
+	ready: string | null;
+	/** Seen, not downloaded. */
+	offered: string | null;
+	/** The system is already working on an update. */
+	busy: boolean;
+	/** The machine downloads new versions by itself. */
+	automatic: boolean;
 }
 
 /** What the update confirmation dialog is being asked to approve. */
@@ -644,7 +726,9 @@ export interface UpdateChange {
 		| 'flatpak_system'
 		| 'dnf_all'
 		| 'dnf_selected'
-		| 'pacman_all';
+		| 'pacman_all'
+		| 'system_image'
+		| 'brew';
 	/** The packages, snaps or refs the user picked. Empty for "everything apt/dnf/pacman will
 	 *  move" — always empty for `pacman_all`, since there is no selective-upgrade path. */
 	names: string[];
@@ -656,6 +740,8 @@ export interface UpdateChange {
 	 * package installs it ahead of the rollout, and the dialog says so at that moment.
 	 */
 	aheadOfRollout: string[];
+	/** Homebrew only: one plan per sort of package. */
+	plans?: UpgradePlan[];
 	/** Whether applying it raises an authentication prompt. */
 	needsAuthentication: boolean;
 }

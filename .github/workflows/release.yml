@@ -69,7 +69,8 @@ jobs:
             target/release/THIRD-PARTY-NOTICES \
             scripts/install.sh \
             packaging/install-helper.sh \
-            packaging/polkit/org.cleanux.helper.policy; do
+            packaging/polkit/org.cleanux.helper.policy \
+            packaging/polkit/org.cleanux.helper.local.policy; do
             test -s "$f"
             digest="$(sha256sum "$f")"
             printf '%s  %s\n' "${digest%% *}" "$(basename "$f")" >>SHA256SUMS
@@ -89,8 +90,13 @@ jobs:
             scripts/install.sh \
             packaging/install-helper.sh \
             packaging/polkit/org.cleanux.helper.policy \
+            packaging/polkit/org.cleanux.helper.local.policy \
             SHA256SUMS release/
-          cd release && sha256sum --check --strict SHA256SUMS
+          # A Homebrew cask downloads one file, so it has one of its own.
+          scripts/homebrew-payload.sh release "${GITHUB_REF_NAME#v}"
+          cd release
+          sha256sum CLeanux_*_x86_64.tar.gz >>SHA256SUMS
+          sha256sum --check --strict SHA256SUMS
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -180,6 +186,11 @@ jobs:
 
       - name: Installer, upgrade and removal
         run: bash tests/phase-65/smoke-test-installers.sh release
+
+      - name: The Homebrew cask, installed and removed
+        env:
+          BREW_IMAGE: ghcr.io/homebrew/brew:7.0.22@sha256:6fb5080f2b2c3f335b32713c93db6a0824de6664f9145ef14350c34e61671920
+        run: bash tests/phase-76/smoke-test-cask.sh release "${GITHUB_REF_NAME#v}"
 
       # For the app's own scans, which the next two steps compare with the real system.
       - name: Rust toolchain

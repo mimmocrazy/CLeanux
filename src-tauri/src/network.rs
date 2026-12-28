@@ -25,9 +25,6 @@ use tauri::State;
 use crate::blocking::try_blocking;
 use crate::helper;
 
-/// Where the helper is installed by the .deb package.
-const HELPER_PATH: &str = "/usr/libexec/cleanux/cleanux-helper";
-
 /// The four tables, each with the protocol it must be parsed as.
 ///
 /// The protocol is not inferred from the contents: `tcp` and `tcp6` have identical columns
@@ -221,7 +218,8 @@ pub async fn identify_sockets(inodes: Vec<u64>) -> Result<Identification, String
         return Err("there is nothing left to identify".to_string());
     }
 
-    try_blocking(move || helper::identify_sockets_via_helper(HELPER_PATH, inodes)).await
+    try_blocking(move || helper::identify_sockets_via_helper(helper::installed_path(), inodes))
+        .await
 }
 
 /// Disk I/O and open descriptors, for whichever processes could be measured.

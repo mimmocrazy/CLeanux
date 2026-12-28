@@ -166,9 +166,12 @@ const FOLDER_NAMES: Record<string, string> = {
 	get '/snap'() { return t('Snap apps'); },
 	get '/root'() { return t('Root account'); },
 	get '/boot'() { return t('Startup files'); },
-	get '/tmp'() { return t('Temporary files'); }
+	get '/tmp'() { return t('Temporary files'); },
+	// Silverblue, Bluefin: the disk is `/var`, and the homes are in it.
+	get '/var/home'() { return t('Home folder'); },
+	get '/var/lib'() { return t('App and system data'); }
 };
-const FOLDER_TONES: Record<string, Tone> = { '/home': 'home', '/usr': 'apps', '/var': 'docker' };
+const FOLDER_TONES: Record<string, Tone> = { '/home': 'home', '/usr': 'apps', '/var': 'docker', '/var/home': 'home', '/var/lib': 'docker' };
 const SPARE_TONES: Tone[] = ['home', 'apps', 'docker'];
 /** Folders with a part of their own; everything after them shares one. */
 export const FOLDER_LIMIT = 3;

@@ -16,6 +16,7 @@
 
 use std::path::Path;
 
+use cleanux_brew::{Brew, CleanupPreview, CleanupReport};
 use cleanux_distro::{dnf_available, pacman_available};
 use cleanux_dpkg::dpkg_available;
 use cleanux_flatpak::{flatpak_available, scan_unused, uninstall_unused_user, FlatpakReport};
@@ -23,13 +24,12 @@ use cleanux_snap::{
     disabled_revisions, parse_snapd_snaps, query_snapd, snap_available, SnapRevision,
     SNAPD_SOCKET_PATH,
 };
+use cleanux_updates::system_image::system_image_available;
 use serde::Serialize;
 
 use crate::blocking::{blocking_or, try_blocking};
 use crate::helper;
-
-/// Where the helper is installed by the .deb package.
-const HELPER_PATH: &str = "/usr/libexec/cleanux/cleanux-helper";
+use crate::updates::homebrew;
 
 /// Which package managers this machine actually has.
 ///
@@ -48,6 +48,9 @@ pub struct ManagerAvailability {
     pub dnf: bool,
     pub pacman: bool,
     pub dpkg: bool,
+    /// Silverblue or Bluefin: the system is one image, and dnf does not manage it.
+    pub system_image: bool,
+    pub brew: bool,
 }
 
 /// Everything the snap scan found, plus what it adds up to.
@@ -77,6 +80,8 @@ pub async fn package_managers_available() -> ManagerAvailability {
         dnf: false,
         pacman: false,
         dpkg: false,
+        system_image: false,
+        brew: false,
     };
 
     blocking_or(unknown, || ManagerAvailability {
@@ -85,6 +90,8 @@ pub async fn package_managers_available() -> ManagerAvailability {
         dnf: dnf_available(),
         pacman: pacman_available(),
         dpkg: dpkg_available(),
+        system_image: system_image_available(),
+        brew: Brew::find().is_some(),
     })
     .await
 }
@@ -144,7 +151,10 @@ pub async fn remove_snap_revisions(selectors: Vec<String>) -> Result<String, Str
         return Err("no revisions were selected".to_string());
     }
 
-    try_blocking(move || helper::remove_snap_revisions_via_helper(HELPER_PATH, selectors)).await
+    try_blocking(move || {
+        helper::remove_snap_revisions_via_helper(helper::installed_path(), selectors)
+    })
+    .await
 }
 
 /// Cleans unused runtimes from the **user** Flatpak installation.
@@ -176,7 +186,20 @@ pub async fn clean_flatpak_system() -> Result<String, String> {
             return Err("flatpak is not installed on this system".to_string());
         }
 
-        helper::clean_system_flatpak_via_helper(HELPER_PATH)
+        helper::clean_system_flatpak_via_helper(helper::installed_path())
     })
     .await
+}
+
+/// Lists the old versions and downloads Homebrew no longer needs. Removes nothing.
+#[tauri::command]
+pub async fn scan_brew_cleanup() -> Result<CleanupPreview, String> {
+    try_blocking(|| homebrew()?.preview_cleanup()).await
+}
+
+/// Runs Homebrew's own cleanup. `shown` is the list the user confirmed: brew is asked again
+/// first, and nothing is removed if the answer now holds something that was not in it.
+#[tauri::command]
+pub async fn clean_brew(shown: CleanupPreview) -> Result<CleanupReport, String> {
+    try_blocking(move || homebrew()?.clean(&shown)).await
 }

@@ -1,3 +1,11 @@
+<script module lang="ts">
+	/**
+	 * An update in progress, kept outside the component: leaving the tab unmounts it, and coming
+	 * back must not offer to start again what is still running.
+	 */
+	const work = $state({ running: false });
+</script>
+
 <script lang="ts">
 	import { t, tn } from './i18n/index.svelte';
 	import { tb } from './i18n/backend';
@@ -5,6 +13,7 @@
 	import { onMount } from 'svelte';
 	import RefreshCw from '@lucide/svelte/icons/refresh-cw';
 	import AptUpdatesCard from './AptUpdatesCard.svelte';
+	import BrewUpdatesCard from './BrewUpdatesCard.svelte';
 	import DnfUpdatesCard from './DnfUpdatesCard.svelte';
 	import EmptyState from './EmptyState.svelte';
 	import FlatpakUpdatesCard from './FlatpakUpdatesCard.svelte';
@@ -14,11 +23,13 @@
 	import Skeleton from './Skeleton.svelte';
 	import SnapUpdatesCard from './SnapUpdatesCard.svelte';
 	import StatusCallout from './StatusCallout.svelte';
+	import SystemImageCard from './SystemImageCard.svelte';
 	import UpdateConfirmDialog from './UpdateConfirmDialog.svelte';
 	import { aptPreviewIssue, isPhased } from './types';
 	import { ensureScanned, refreshFilesystems, updatesAvailability, updatesScan } from './stores/scans.svelte';
 	import { toasts } from './toasts.svelte';
-	import type { Simulation, UpdateChange, UpdateReport } from './types';
+	import type { UpdatesSubTab } from './sections';
+	import type { BrewKind, Simulation, UpdateChange, UpdateReport, UpgradePlan } from './types';
 
 	/**
 	 * The "Updates" tab: three package managers in one place, each still told apart.
@@ -49,7 +60,7 @@
 	 * about the fetch changes, only which card renders.
 	 */
 	interface Props {
-		activeTab?: 'apt' | 'snap' | 'flatpak' | 'dnf' | 'pacman';
+		activeTab?: UpdatesSubTab;
 	}
 	// Defaults to 'apt', matching App.svelte's own initial `updatesTab` state — this component
 	// predates the prop and is still exercised directly (without a wrapping App.svelte) by
@@ -60,7 +71,7 @@
 	const available = $derived(updatesAvailability.available);
 	const report = $derived(updatesScan.result);
 	const loading = $derived(updatesScan.pending);
-	let busy = $state(false);
+	const busy = $derived(work.running);
 	let previewing = $state(false);
 	let pending = $state<UpdateChange | null>(null);
 
@@ -187,9 +198,57 @@
 		};
 	}
 
+	/** rpm-ostree's own service downloads the image; it asks for a password if its policy does. */
+	function requestSystemImage() {
+		pending = {
+			kind: 'system_image',
+			names: [],
+			simulation: null,
+			aheadOfRollout: [],
+			needsAuthentication: false
+		};
+	}
+
+	/**
+	 * Homebrew is asked first what the upgrade comes to, one sort of package after the other:
+	 * what it needs, and what needs it, move too. Without that answer there is no dialog.
+	 */
+	async function requestBrew(picked: Record<BrewKind, string[]>) {
+		if (busy || loading || previewing || pending) return;
+		const original = report;
+		previewing = true;
+		const plans: UpgradePlan[] = [];
+		try {
+			for (const kind of ['formula', 'cask'] as const) {
+				if (picked[kind].length === 0) continue;
+				const plan = await invoke<UpgradePlan>('preview_brew_upgrade', { kind, names: picked[kind] });
+				if (plan.changes.length > 0) plans.push(plan);
+			}
+		} catch (cause) {
+			toasts.error(tb(cause));
+			return;
+		} finally {
+			previewing = false;
+		}
+		if (activeTab !== 'brew' || updatesScan.result !== original || pending) return;
+		if (plans.length === 0) {
+			toasts.success(t('There is nothing left to upgrade.'));
+			await scan();
+			return;
+		}
+		pending = {
+			kind: 'brew',
+			names: [...picked.formula, ...picked.cask],
+			simulation: null,
+			aheadOfRollout: [],
+			plans,
+			needsAuthentication: false
+		};
+	}
+
 	/** Refreshing the index installs nothing, so it needs no preview — only the prompt. */
 	async function refreshIndex() {
-		busy = true;
+		work.running = true;
 		try {
 			const res = await invoke<string>('refresh_apt_index');
 			toasts.success(res);
@@ -197,13 +256,13 @@
 		} catch (cause) {
 			toasts.error(tb(cause));
 		} finally {
-			busy = false;
+			work.running = false;
 		}
 	}
 
 	/** dnf's own equivalent of `refreshIndex`: downloads metadata, installs nothing. */
 	async function refreshDnfIndex() {
-		busy = true;
+		work.running = true;
 		try {
 			const res = await invoke<string>('refresh_dnf_index');
 			toasts.success(res);
@@ -211,7 +270,7 @@
 		} catch (cause) {
 			toasts.error(tb(cause));
 		} finally {
-			busy = false;
+			work.running = false;
 		}
 	}
 
@@ -219,7 +278,7 @@
 	 *  databases, installs nothing. The card's own copy carries the partial-upgrade warning
 	 *  every time it's shown — this function does not chain an upgrade automatically. */
 	async function refreshPacmanIndex() {
-		busy = true;
+		work.running = true;
 		try {
 			const res = await invoke<string>('refresh_pacman_index');
 			toasts.success(res);
@@ -227,7 +286,20 @@
 		} catch (cause) {
 			toasts.error(tb(cause));
 		} finally {
-			busy = false;
+			work.running = false;
+		}
+	}
+
+	/** `brew update`: downloads the index, and Homebrew's own new version with it. */
+	async function refreshBrewIndex() {
+		work.running = true;
+		try {
+			toasts.success(await invoke<string>('refresh_brew_index'));
+			await scan();
+		} catch (cause) {
+			toasts.error(tb(cause));
+		} finally {
+			work.running = false;
 		}
 	}
 
@@ -237,7 +309,7 @@
 		pending = null;
 		if (!change || aptPreviewIssue(change)) return;
 
-		busy = true;
+		work.running = true;
 		let message: string | null = null;
 		try {
 			switch (change.kind) {
@@ -265,6 +337,12 @@
 				case 'pacman_all':
 					message = await invoke<string>('upgrade_pacman_all');
 					break;
+				case 'system_image':
+					message = await invoke<string>('update_system_image');
+					break;
+				case 'brew':
+					message = await invoke<string>('upgrade_brew', { plans: change.plans });
+					break;
 			}
 			toasts.success(message!);
 			await scan();
@@ -273,8 +351,10 @@
 			// A refusal from the helper — the removal guard, for instance — arrives here, and
 			// is shown as it was written rather than reworded into something vaguer.
 			toasts.error(tb(cause));
+			// Homebrew may have upgraded some of them before it stopped.
+			if (change.kind === 'brew') await scan();
 		} finally {
-			busy = false;
+			work.running = false;
 		}
 	}
 
@@ -286,6 +366,28 @@
 	const facts = $derived.by((): MachineFact[] => {
 		if (report === null) return [];
 		const off = busy || previewing || loading;
+		if (activeTab === 'system' && report.system && !report.system_error) {
+			const image = report.system;
+			const facts: MachineFact[] = [
+				{ label: t('In use now'), text: image.name, code: image.running || undefined },
+				{
+					label: t('Automatic updates'),
+					text: image.automatic
+						? t('This machine downloads new versions by itself. They start when you restart.')
+						: t('This machine does not download new versions by itself.')
+				}
+			];
+			if (image.offered === null) {
+				facts.push({
+					label: t('Check now'),
+					text: image.busy
+						? t('The system is already working on an update. Try again when it has finished.')
+						: t('Looks for a newer version and downloads it if there is one.'),
+					action: { label: t('Look for an update…'), disabled: off || image.busy, run: requestSystemImage }
+				});
+			}
+			return facts;
+		}
 		if (activeTab === 'apt' && report.apt_available) {
 			return [
 				{
@@ -316,6 +418,15 @@
 					label: t('Package index'),
 					text: t('Refreshing it without upgrading everything soon after risks a partial upgrade, a mixed state that Arch does not support. If you refresh here, upgrade all packages soon after.'),
 					action: { label: t('Refresh index…'), disabled: off, run: refreshPacmanIndex }
+				}
+			];
+		}
+		if (activeTab === 'brew' && report.brew_available) {
+			return [
+				{
+					label: t('Package index'),
+					text: t('This list comes from what Homebrew last downloaded. Refreshing it also updates Homebrew itself.'),
+					action: { label: t('Refresh index…'), disabled: off, run: refreshBrewIndex }
 				}
 			];
 		}
@@ -371,7 +482,15 @@
 				/>
 			{/if}
 
-			{#if activeTab === 'apt'}
+			{#if activeTab === 'system'}
+				<SystemImageCard
+					image={report.system ?? null}
+					error={report.system_error}
+					{loading}
+					busy={busy || loading}
+					onRequestDownload={requestSystemImage}
+				/>
+			{:else if activeTab === 'apt'}
 				<AptUpdatesCard
 					available={report.apt_available}
 					upgrades={report.apt}
@@ -420,11 +539,22 @@
 					{busy}
 					onRequestUpgradeAll={() => requestPacman('pacman_all')}
 				/>
+			{:else if activeTab === 'brew'}
+				<BrewUpdatesCard
+					available={report.brew_available ?? false}
+					updates={report.brew ?? null}
+					error={report.brew_error}
+					{loading}
+					busy={busy || previewing || loading}
+					onRequestUpgrade={requestBrew}
+				/>
 			{/if}
 
 			{#if facts.length > 0}
 				<MachineFacts
-					title={activeTab === 'apt' ? t('What this machine already does on its own') : t('Where this list comes from')}
+					title={activeTab === 'system'
+						? t('How this system updates')
+						: activeTab === 'apt' ? t('What this machine already does on its own') : t('Where this list comes from')}
 					{facts}
 				/>
 			{/if}

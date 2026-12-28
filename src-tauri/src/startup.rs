@@ -23,9 +23,6 @@ use crate::blocking::{blocking_or, try_blocking};
 use crate::helper;
 use crate::processes::ProcessState;
 
-/// Where the helper is installed by the .deb package.
-const HELPER_PATH: &str = "/usr/libexec/cleanux/cleanux-helper";
-
 /// Whether this machine runs systemd at all.
 ///
 /// Nothing else in this module works without it, and a machine without systemd should see a
@@ -158,6 +155,8 @@ pub async fn set_user_unit(id: String, enabled: bool) -> Result<String, String> 
 /// Async because the helper call waits for the polkit dialog and then for systemd.
 #[tauri::command]
 pub async fn set_system_unit(id: String, enabled: bool) -> Result<String, String> {
-    try_blocking(move || helper::set_system_unit_enabled_via_helper(HELPER_PATH, &id, enabled))
-        .await
+    try_blocking(move || {
+        helper::set_system_unit_enabled_via_helper(helper::installed_path(), &id, enabled)
+    })
+    .await
 }

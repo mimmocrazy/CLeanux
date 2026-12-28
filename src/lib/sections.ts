@@ -37,7 +37,7 @@ import type { TabId } from './types';
 export type ApplicationsSubTab = 'live' | 'installed' | 'startup' | 'services';
 export type CleanerSubTab = 'packages' | 'cache' | 'dev' | 'leftovers' | 'bigfiles' | 'configs';
 export type DockerSubTab = 'containers' | 'space';
-export type UpdatesSubTab = 'apt' | 'snap' | 'flatpak' | 'dnf' | 'pacman';
+export type UpdatesSubTab = 'system' | 'apt' | 'snap' | 'flatpak' | 'dnf' | 'pacman' | 'brew';
 
 export const APPLICATIONS_SUBTABS: { id: ApplicationsSubTab; label: string }[] = [
 	{ id: 'live', get label() { return t('Running'); } },
@@ -61,11 +61,13 @@ export const DOCKER_SUBTABS: { id: DockerSubTab; label: string }[] = [
 ];
 
 export const UPDATES_SUBTABS: { id: UpdatesSubTab; label: string }[] = [
+	{ id: 'system', get label() { return t('System'); } },
 	{ id: 'apt', label: 'Apt' },
 	{ id: 'dnf', label: 'Dnf' },
 	{ id: 'pacman', label: 'Pacman' },
 	{ id: 'snap', label: 'Snap' },
-	{ id: 'flatpak', label: 'Flatpak' }
+	{ id: 'flatpak', label: 'Flatpak' },
+	{ id: 'brew', label: 'Homebrew' }
 ];
 
 export interface Section {

@@ -14,10 +14,12 @@ rust-version.workspace = true
 unsafe_code = "forbid"
 
 [dependencies]
+cleanux-brew.workspace = true
+cleanux-distro.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies]
-serde_json.workspace = true
 cleanux-protocol = { path = "../cleanux-protocol" }
 # The app's other scans, for the real_scans example below.
 cleanux-cleanup.workspace = true
@@ -78,6 +80,10 @@ path = "../../tests/phase-67/dnf_system_index.rs"
 [[test]]
 name = "phase70_one_row_per_package"
 path = "../../tests/phase-70/one_row_per_package.rs"
+
+[[test]]
+name = "phase76_system_image"
+path = "../../tests/phase-76/system_image.rs"
 
 # Prints one uninstall preview, for tests/phase-63/smoke-test-containers.sh.
 [[example]]

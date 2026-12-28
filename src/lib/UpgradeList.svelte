@@ -47,6 +47,8 @@
 		/** Which manager's page this is, so folding one page's list leaves the others alone. */
 		scope: string;
 		groups: UpgradeGroup[];
+		/** What the rows are, over the first column. */
+		nameLabel?: string;
 		/** What the last column holds; without it there is no last column. */
 		noteLabel?: string;
 		/** Whether the manager says which version is installed now. */
@@ -56,7 +58,7 @@
 		onToggleGroup?: (key: string) => void;
 	}
 
-	const { scope, groups, noteLabel, installed = false, selected, onToggle, onToggleGroup }: Props = $props();
+	const { scope, groups, nameLabel = t('Package'), noteLabel, installed = false, selected, onToggle, onToggleGroup }: Props = $props();
 
 	const isPicked = (line: UpgradeLine) => selected?.has(line.id) ?? false;
 </script>
@@ -101,7 +103,7 @@
 	class:with-note={noteLabel}
 >
 	<div class="headers" aria-hidden="true">
-		<span class="first">{t('Package')}</span>
+		<span class="first">{nameLabel}</span>
 		{#if installed}<span class="from">{t('Installed|one')}</span>{/if}
 		<span>{t('New version')}</span>
 		{#if noteLabel}<span>{noteLabel}</span>{/if}

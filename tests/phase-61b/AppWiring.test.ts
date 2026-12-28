@@ -80,7 +80,7 @@ describe('the Updates tabs follow the package managers present', () => {
 		await openUpdates();
 
 		expect(tabNames()).toEqual(['Apt', 'Snap', 'Flatpak']);
-		expect(screen.getByRole('button', { name: /2 not on this system/ })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /3 not on this system/ })).toBeInTheDocument();
 	});
 
 	it('keeps every tab when the probe fails — unknown is not absent', async () => {
@@ -89,7 +89,7 @@ describe('the Updates tabs follow the package managers present', () => {
 		await settle();
 		await openUpdates();
 
-		expect(tabNames()).toEqual(['Apt', 'Dnf', 'Pacman', 'Snap', 'Flatpak']);
+		expect(tabNames()).toEqual(['Apt', 'Dnf', 'Pacman', 'Snap', 'Flatpak', 'Homebrew']);
 		expect(screen.queryByRole('button', { name: /not on this system/ })).toBeNull();
 	});
 
@@ -112,12 +112,12 @@ describe('the Updates tabs follow the package managers present', () => {
 		await settle();
 		await openUpdates();
 
-		await fireEvent.click(screen.getByRole('button', { name: /2 not on this system/ }));
+		await fireEvent.click(screen.getByRole('button', { name: /3 not on this system/ }));
 		await fireEvent.click(screen.getByRole('button', { name: 'Dnf' }));
 		await settle();
 
 		expect(screen.getByRole('tab', { name: 'Dnf' })).toHaveAttribute('aria-selected', 'true');
-		expect(screen.getByRole('button', { name: /1 not on this system/ })).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: /2 not on this system/ })).toBeInTheDocument();
 	});
 });
 

@@ -5,7 +5,7 @@ set -euo pipefail
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 
 # The made-up people of the fixtures. A new name is added here only if it is nobody's.
-names='user|test-user|testuser|tester|ubuntu|qa|cleanuxqa|cleanux-qa|cleanux-apt-signing-key|sam|ann|anna|me|broken|[a-z]'
+names='user|test-user|testuser|tester|ubuntu|qa|cleanuxqa|cleanux-qa|cleanux-apt-signing-key|sam|ann|anna|me|broken|linuxbrew|[a-z]'
 
 # An author's address in the copyright line of a licence, which has to be kept as published.
 credited='^packaging/licenses/dlopen2:5:'

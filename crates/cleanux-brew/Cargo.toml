@@ -1,0 +1,32 @@
+[package]
+name = "cleanux-brew"
+description = "Reads and manages Homebrew on Linux, as the user"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+# Unsafe-free by design: this crate runs brew with an argument list and reads its answer.
+# It is never linked into the privileged helper.
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+cleanux-concurrency.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase76_brew_parse"
+path = "../../tests/phase-76/brew_parse.rs"
+
+[[test]]
+name = "phase76_brew_runs"
+path = "../../tests/phase-76/brew_runs.rs"
+
+# Changes a real Homebrew: ignored, and run in a container by tests/phase-76/smoke-test-brew.sh.
+[[test]]
+name = "phase76_brew_real"
+path = "../../tests/phase-76/brew_real.rs"

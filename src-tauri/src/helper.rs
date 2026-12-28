@@ -28,6 +28,28 @@ use crate::helper_version;
 /// it — the only base this app targets.
 const PKEXEC_BINARY: &str = "/usr/bin/pkexec";
 
+/// Where the packages, and the installer on an ordinary system, put the helper.
+const PACKAGED_HELPER: &str = "/usr/libexec/cleanux/cleanux-helper";
+
+/// Where the installer puts it on an image-based system, whose `/usr` is read-only. Both are
+/// written in a polkit policy, and only root can write to either.
+const LOCAL_HELPER: &str = "/usr/local/libexec/cleanux/cleanux-helper";
+
+/// The helper of this machine. Asked at every use: it can be installed while the app is open.
+pub fn installed_path() -> &'static str {
+    choose_path(|path| std::path::Path::new(path).exists())
+}
+
+/// The packaged one wins when both are there, because the system's updates keep it current. When
+/// neither is, the message that says so names the usual place.
+fn choose_path(exists: impl Fn(&str) -> bool) -> &'static str {
+    if !exists(PACKAGED_HELPER) && exists(LOCAL_HELPER) {
+        LOCAL_HELPER
+    } else {
+        PACKAGED_HELPER
+    }
+}
+
 /// Starts `helper_path` through `pkexec`, ready to be sent one request.
 ///
 /// Note what is *not* here: no shell, no arguments assembled from data. pkexec itself is resolved
@@ -1003,6 +1025,10 @@ mod helper_batches;
 #[cfg(test)]
 #[path = "../../tests/phase-65/helper_version.rs"]
 mod helper_version_tests;
+
+#[cfg(test)]
+#[path = "../../tests/phase-76/helper_path.rs"]
+mod helper_path;
 
 #[cfg(test)]
 #[path = "../../tests/phase-67/helper_audit.rs"]

@@ -311,6 +311,7 @@ name = "cleanux"
 version = "1.2.1"
 dependencies = [
  "cleanux-bigfiles",
+ "cleanux-brew",
  "cleanux-cleanup",
  "cleanux-concurrency",
  "cleanux-devcache",
@@ -340,6 +341,15 @@ name = "cleanux-bigfiles"
 version = "1.2.1"
 dependencies = [
  "serde",
+]
+
+[[package]]
+name = "cleanux-brew"
+version = "1.2.1"
+dependencies = [
+ "cleanux-concurrency",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -484,7 +494,9 @@ dependencies = [
 name = "cleanux-updates"
 version = "1.2.1"
 dependencies = [
+ "cleanux-brew",
  "cleanux-cleanup",
+ "cleanux-distro",
  "cleanux-dnf",
  "cleanux-docker",
  "cleanux-dpkg",

@@ -1,0 +1,4 @@
+==> Would install 1 dependency:
+oniguruma 6.9.10
+==> Would upgrade 1 requested outdated package
+jq 1.7.0 -> 1.8.2 (514.2KB)

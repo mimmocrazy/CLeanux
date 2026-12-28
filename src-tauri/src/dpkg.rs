@@ -15,9 +15,6 @@ use cleanux_dpkg::{scan_residual_packages, ResidualPackage, DPKG_INFO_DIR, DPKG_
 use crate::blocking::try_blocking;
 use crate::helper;
 
-/// Where the helper is installed by the .deb package.
-const HELPER_PATH: &str = "/usr/libexec/cleanux/cleanux-helper";
-
 /// Lists every package dpkg still holds in `deinstall ok config-files` state.
 ///
 /// Reads the real database, never modifies it. Scanning is safe to run at any time and
@@ -66,5 +63,6 @@ pub async fn purge_residual_configs(selectors: Vec<String>) -> Result<String, St
         return Err("no packages were selected".to_string());
     }
 
-    try_blocking(move || helper::purge_packages_via_helper(HELPER_PATH, selectors)).await
+    try_blocking(move || helper::purge_packages_via_helper(helper::installed_path(), selectors))
+        .await
 }

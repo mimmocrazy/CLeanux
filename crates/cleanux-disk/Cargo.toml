@@ -27,6 +27,10 @@ name = "phase67_not_disks"
 path = "../../tests/phase-67/not_disks.rs"
 
 [[test]]
+name = "phase76_image_disk"
+path = "../../tests/phase-76/image_disk.rs"
+
+[[test]]
 name = "phase8_mounts"
 path = "../../tests/phase-8/mounts.rs"
 

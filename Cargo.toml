@@ -11,6 +11,7 @@ members = [
     "crates/cleanux-distro",
     "crates/cleanux-snap",
     "crates/cleanux-flatpak",
+    "crates/cleanux-brew",
     "crates/cleanux-startup",
     "crates/cleanux-updates",
     "crates/cleanux-net",
@@ -41,6 +42,7 @@ cleanux-pacman = { path = "crates/cleanux-pacman" }
 cleanux-distro = { path = "crates/cleanux-distro" }
 cleanux-snap = { path = "crates/cleanux-snap" }
 cleanux-flatpak = { path = "crates/cleanux-flatpak" }
+cleanux-brew = { path = "crates/cleanux-brew" }
 cleanux-startup = { path = "crates/cleanux-startup" }
 cleanux-updates = { path = "crates/cleanux-updates" }
 cleanux-net = { path = "crates/cleanux-net" }

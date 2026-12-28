@@ -8,6 +8,8 @@ import type {
 	CleanupReport,
 	DevCacheItem,
 	DevCacheReport,
+	BrewCleanup,
+	BrewCleanupItem,
 	FlatpakReport,
 	LargeFileItem,
 	LeftoverItem,
@@ -129,14 +131,15 @@ export function largeFilesLineFor(files: LargeFileItem[] | null, minSizeBytes: n
 }
 
 /**
- * Packages: what snapd and flatpak keep after an update. A manager that has not answered yet is
+ * Packages: what snapd, flatpak and Homebrew keep after an update. A manager that has not answered yet is
  * left out rather than counted as nothing kept, and a runtime flatpak could not size makes the
  * figure a floor, which the sentence says.
  */
 export function packagesLineFor(
 	snap: SnapReport | null,
 	flatpak: FlatpakReport | null,
-	available: { snap: boolean; flatpak: boolean }
+	available: { snap: boolean; flatpak: boolean; brew?: boolean },
+	brew: BrewCleanup | null = null
 ): string | null {
 	const said: string[] = [];
 	let kept = false;
@@ -154,11 +157,19 @@ export function packagesLineFor(
 			said.push(sized.length < refs.length ? t('at least {size} in {items}', figures) : t('{size} in {items}', figures));
 		}
 	}
+	if (available.brew && brew !== null) {
+		const sized = brew.items.filter((item) => item.size_bytes !== null) as { size_bytes: number }[];
+		kept ||= brew.items.length > 0;
+		if (brew.items.length > 0) {
+			const figures = { size: formatBytes(sum(sized)), items: plural(brew.items.length, 'Homebrew leftover', 'Homebrew leftovers') };
+			said.push(sized.length < brew.items.length ? t('at least {size} in {items}', figures) : t('{size} in {items}', figures));
+		}
+	}
 	if (kept) {
 		const line = listed(said);
 		return `${line.charAt(0).toUpperCase()}${line.slice(1)}.`;
 	}
-	const answered = (available.snap && snap !== null) || (available.flatpak && flatpak !== null);
+	const answered = (available.snap && snap !== null) || (available.flatpak && flatpak !== null) || (available.brew === true && brew !== null);
 	return answered ? t('Nothing old kept after an update.') : null;
 }
 
@@ -193,4 +204,23 @@ const NOTE_BY_NAME = new Map(
 export function afterDeleting(cacheName: string): string | undefined {
 	const note = NOTE_BY_NAME.get(cacheName);
 	return note && t(note);
+}
+
+const BREW_KINDS: Record<BrewCleanupItem['kind'], () => string> = {
+	oldVersion: () => t('Old version'),
+	download: () => t('Download'),
+	log: () => t('Log'),
+	brokenLink: () => t('Broken link'),
+	emptyFolder: () => t('Empty folder'),
+	other: () => t('Other')
+};
+
+export const brewKindLabel = (item: BrewCleanupItem): string => BREW_KINDS[item.kind]();
+
+/** What a person calls it: `jq 1.7` for a version, the file's own name without brew's hash. */
+export function brewItemName(item: BrewCleanupItem): string {
+	const parts = item.path.split('/').filter(Boolean);
+	if (item.kind === 'oldVersion' && parts.length > 1) return parts.slice(-2).join(' ');
+	const last = parts.at(-1) ?? item.path;
+	return last.replace(/^[0-9a-f]{64}--/, '');
 }

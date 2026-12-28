@@ -13,6 +13,8 @@
 //! confirming. The helper then runs the same simulation again for itself before executing —
 //! it does not take this one on trust, and neither should the reader.
 
+use cleanux_brew::{Brew, PackageKind, UpgradePlan};
+use cleanux_updates::system_image::{download_system_image, system_image_available};
 use cleanux_updates::{
     apt_available, dnf_available, flatpak_available, pacman_available, scan as scan_all,
     simulate_all, simulate_selected, snap_available, update_user_flatpak, Simulation, UpdateReport,
@@ -20,9 +22,6 @@ use cleanux_updates::{
 
 use crate::blocking::{blocking_or, try_blocking};
 use crate::helper;
-
-/// Where the helper is installed by the .deb package.
-const HELPER_PATH: &str = "/usr/libexec/cleanux/cleanux-helper";
 
 /// Whether any of the three package managers is present.
 ///
@@ -36,6 +35,8 @@ pub async fn updates_available() -> bool {
             || flatpak_available()
             || dnf_available()
             || pacman_available()
+            || system_image_available()
+            || Brew::find().is_some()
     })
     .await
 }
@@ -52,7 +53,9 @@ pub async fn scan_updates() -> Result<UpdateReport, String> {
             || snap_available()
             || flatpak_available()
             || dnf_available()
-            || pacman_available())
+            || pacman_available()
+            || system_image_available()
+            || Brew::find().is_some())
         {
             return Err("no supported package manager was found on this machine".to_string());
         }
@@ -82,7 +85,7 @@ pub async fn preview_upgrade(names: Vec<String>) -> Result<Simulation, String> {
 /// Refreshes apt's package index. Downloads lists; installs nothing.
 #[tauri::command]
 pub async fn refresh_apt_index() -> Result<String, String> {
-    try_blocking(|| helper::refresh_apt_index_via_helper(HELPER_PATH)).await
+    try_blocking(|| helper::refresh_apt_index_via_helper(helper::installed_path())).await
 }
 
 /// Upgrades every package apt is willing to move.
@@ -91,7 +94,7 @@ pub async fn refresh_apt_index() -> Result<String, String> {
 /// that. Selecting one individually does install it, and the UI says so at that moment.
 #[tauri::command]
 pub async fn upgrade_apt_all() -> Result<String, String> {
-    try_blocking(|| helper::upgrade_packages_via_helper(HELPER_PATH, None)).await
+    try_blocking(|| helper::upgrade_packages_via_helper(helper::installed_path(), None)).await
 }
 
 /// Upgrades only the named packages.
@@ -102,7 +105,7 @@ pub async fn upgrade_apt_selected(names: Vec<String>) -> Result<String, String> 
             return Err("no packages were selected".to_string());
         }
 
-        helper::upgrade_packages_via_helper(HELPER_PATH, Some(names))
+        helper::upgrade_packages_via_helper(helper::installed_path(), Some(names))
     })
     .await
 }
@@ -115,7 +118,7 @@ pub async fn refresh_snaps(names: Vec<String>) -> Result<String, String> {
             return Err("no snaps were selected".to_string());
         }
 
-        helper::refresh_snaps_via_helper(HELPER_PATH, names)
+        helper::refresh_snaps_via_helper(helper::installed_path(), names)
     })
     .await
 }
@@ -129,19 +132,19 @@ pub async fn update_flatpak_user() -> Result<String, String> {
 /// Updates the system Flatpak installation, through the helper.
 #[tauri::command]
 pub async fn update_flatpak_system() -> Result<String, String> {
-    try_blocking(|| helper::update_system_flatpak_via_helper(HELPER_PATH)).await
+    try_blocking(|| helper::update_system_flatpak_via_helper(helper::installed_path())).await
 }
 
 /// Refreshes dnf's repository metadata (`dnf makecache`). Downloads metadata; installs nothing.
 #[tauri::command]
 pub async fn refresh_dnf_index() -> Result<String, String> {
-    try_blocking(|| helper::refresh_dnf_index_via_helper(HELPER_PATH)).await
+    try_blocking(|| helper::refresh_dnf_index_via_helper(helper::installed_path())).await
 }
 
 /// Upgrades every package dnf is willing to move.
 #[tauri::command]
 pub async fn upgrade_dnf_all() -> Result<String, String> {
-    try_blocking(|| helper::upgrade_dnf_all_via_helper(HELPER_PATH)).await
+    try_blocking(|| helper::upgrade_dnf_all_via_helper(helper::installed_path())).await
 }
 
 /// Upgrades only the named dnf packages.
@@ -152,7 +155,7 @@ pub async fn upgrade_dnf_selected(names: Vec<String>) -> Result<String, String> 
             return Err("no packages were selected".to_string());
         }
 
-        helper::upgrade_dnf_selected_via_helper(HELPER_PATH, names)
+        helper::upgrade_dnf_selected_via_helper(helper::installed_path(), names)
     })
     .await
 }
@@ -162,7 +165,7 @@ pub async fn upgrade_dnf_selected(names: Vec<String>) -> Result<String, String> 
 /// chain an upgrade automatically.
 #[tauri::command]
 pub async fn refresh_pacman_index() -> Result<String, String> {
-    try_blocking(|| helper::refresh_pacman_index_via_helper(HELPER_PATH)).await
+    try_blocking(|| helper::refresh_pacman_index_via_helper(helper::installed_path())).await
 }
 
 /// Upgrades every package pacman is willing to move (`pacman -Su`).
@@ -173,5 +176,75 @@ pub async fn refresh_pacman_index() -> Result<String, String> {
 /// `helper::upgrade_pacman_all_via_helper`'s doc comment for the full reasoning.
 #[tauri::command]
 pub async fn upgrade_pacman_all() -> Result<String, String> {
-    try_blocking(|| helper::upgrade_pacman_all_via_helper(HELPER_PATH)).await
+    try_blocking(|| helper::upgrade_pacman_all_via_helper(helper::installed_path())).await
+}
+
+/// Downloads the newest system image on Silverblue and Bluefin (`rpm-ostree upgrade`), ready for
+/// the next restart. Run as the user: rpm-ostree asks for a password itself if it wants one.
+#[tauri::command]
+pub async fn update_system_image() -> Result<String, String> {
+    try_blocking(download_system_image).await
+}
+
+/// CLeanux as its own Homebrew cask. Its installer needs a password for the helper, and brew can
+/// ask for one only in a terminal: from here it would stop half way.
+pub(crate) const OWN_CASK: &str = "cleanux";
+
+pub(crate) fn homebrew() -> Result<Brew, String> {
+    Brew::find().ok_or_else(|| "Homebrew is not installed on this system".to_string())
+}
+
+/// Whether `name`, with or without its tap, is CLeanux itself.
+pub(crate) fn is_own_cask(kind: PackageKind, name: &str) -> bool {
+    kind == PackageKind::Cask && name.rsplit('/').next() == Some(OWN_CASK)
+}
+
+fn refuse_own_cask(kind: PackageKind, names: &[String]) -> Result<(), String> {
+    if names.iter().any(|name| is_own_cask(kind, name)) {
+        return Err(
+            "CLeanux cannot update itself through Homebrew. Run brew upgrade in a terminal."
+                .to_string(),
+        );
+    }
+    Ok(())
+}
+
+/// Fetches Homebrew's index (`brew update`), which also updates Homebrew itself.
+#[tauri::command]
+pub async fn refresh_brew_index() -> Result<String, String> {
+    try_blocking(|| {
+        homebrew()?.refresh()?;
+        Ok("Homebrew’s index was refreshed.".to_string())
+    })
+    .await
+}
+
+/// What upgrading the named Homebrew packages would change, by brew's own dry run: the packages
+/// they need, and the installed ones that need them, move too.
+#[tauri::command]
+pub async fn preview_brew_upgrade(
+    kind: PackageKind,
+    names: Vec<String>,
+) -> Result<UpgradePlan, String> {
+    try_blocking(move || {
+        refuse_own_cask(kind, &names)?;
+        homebrew()?.preview_upgrade(kind, &names)
+    })
+    .await
+}
+
+/// Runs the plans the user confirmed. Each is worked out again first, and refused if it has grown.
+#[tauri::command]
+pub async fn upgrade_brew(plans: Vec<UpgradePlan>) -> Result<String, String> {
+    try_blocking(move || {
+        for plan in &plans {
+            refuse_own_cask(plan.kind, &plan.requested)?;
+        }
+        let homebrew = homebrew()?;
+        for plan in &plans {
+            homebrew.upgrade(plan)?;
+        }
+        Ok("Homebrew has finished updating.".to_string())
+    })
+    .await
 }

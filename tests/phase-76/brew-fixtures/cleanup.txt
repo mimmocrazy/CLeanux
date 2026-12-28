@@ -1,0 +1,2 @@
+Would remove: /home/linuxbrew/.linuxbrew/Cellar/hello/2.0 (58 files, 755.1KB)
+==> This operation would free approximately 755.1KB of disk space.

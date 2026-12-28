@@ -26,6 +26,14 @@ HELPER_DIR=/usr/libexec/cleanux
 HELPER_BIN="$HELPER_DIR/cleanux-helper"
 POLICY_DIR=/usr/share/polkit-1/actions
 POLICY_FILE=org.cleanux.helper.policy
+# Silverblue, Bluefin and the like: /usr is read-only there and /usr/local is not. The second
+# policy has the same rules, for that path.
+if [ -e /run/ostree-booted ]; then
+	HELPER_DIR=/usr/local/libexec/cleanux
+	HELPER_BIN="$HELPER_DIR/cleanux-helper"
+	POLICY_DIR=/etc/polkit-1/actions
+	POLICY_FILE=org.cleanux.helper.local.policy
+fi
 
 if [ "$EUID" -ne 0 ]; then
 	echo "Run this with sudo — it writes to $HELPER_DIR and $POLICY_DIR." >&2
@@ -46,7 +54,7 @@ if [ ! -f "$POLICY_SRC" ]; then
 	exit 1
 fi
 
-install -d -m 0755 "$HELPER_DIR"
+install -d -m 0755 "$HELPER_DIR" "$POLICY_DIR"
 # pkexec refuses to run a binary that is not root-owned and not writable only by root — the
 # ownership below is a security requirement, not tidiness. Same rule the Makefile's own
 # `install-helper` target enforces for a source/dev install.
@@ -54,4 +62,10 @@ install -m 0755 -o root -g root "$SOURCE_BIN" "$HELPER_BIN"
 
 install -m 0644 -o root -g root "$POLICY_SRC" "$POLICY_DIR/$POLICY_FILE"
 
-echo "Installed. Verify polkit sees it: pkaction --action-id org.cleanux.helper.execute"
+# polkit watches the folders that were there when it started, and /etc/polkit-1/actions often was
+# not. Without this it learns of the policy only after a restart.
+if [ "$POLICY_DIR" = /etc/polkit-1/actions ]; then
+	systemctl reload polkit 2>/dev/null || systemctl try-restart polkit 2>/dev/null || true
+fi
+
+echo "Installed. Verify polkit sees it: pkaction | grep cleanux"

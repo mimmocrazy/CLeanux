@@ -22,7 +22,9 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use cleanux_brew::{Brew, BrewPackage, PackageKind};
 use cleanux_concurrency::fan_out;
+use cleanux_distro::image_based;
 use cleanux_dnf::rpm_available;
 use cleanux_dpkg::dpkg_available;
 use cleanux_flatpak::{flatpak_available, list_installed_apps, uninstall_app, Installation};
@@ -39,9 +41,7 @@ use tauri::State;
 use crate::blocking::try_blocking;
 use crate::helper;
 use crate::processes::ProcessState;
-
-/// Where the helper is installed by the .deb package.
-const HELPER_PATH: &str = "/usr/libexec/cleanux/cleanux-helper";
+use crate::updates::{homebrew, is_own_cask};
 
 /// Which package manager an [`InstalledApp`] came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -52,6 +52,7 @@ pub enum AppSource {
     Flatpak,
     Dnf,
     Pacman,
+    Brew,
 }
 
 /// One application the unified uninstaller offers, whatever source it came from.
@@ -83,6 +84,22 @@ pub struct InstalledApp {
     /// apt only, when this app's package also backs other `.desktop` entries. Empty
     /// otherwise.
     pub shares_package_with: Vec<String>,
+    /// Homebrew only.
+    pub brew: Option<BrewDetails>,
+}
+
+/// What Homebrew says about one of its packages, beyond what every source has.
+#[derive(Debug, Clone, Serialize)]
+pub struct BrewDetails {
+    pub kind: PackageKind,
+    pub description: Option<String>,
+    /// Every installed version. Sent back on uninstall, which removes them all.
+    pub versions: Vec<String>,
+    /// Installed packages that would stop working without this one.
+    pub needed_by: Vec<String>,
+    pub pinned: bool,
+    /// CLeanux itself, whose removal needs a password brew can ask for only in a terminal.
+    pub own: bool,
 }
 
 /// Scans apt, snap and both Flatpak installations, returning one combined list.
@@ -96,6 +113,8 @@ pub async fn scan_installed_apps(
     let state = Arc::clone(&state);
 
     try_blocking(move || {
+        // Homebrew takes a second or two to answer, so it does that beside the others.
+        let brew = std::thread::spawn(brew_apps);
         let mut apps = apt_apps(&state);
         apps.extend(snap_apps(&state));
 
@@ -108,6 +127,7 @@ pub async fn scan_installed_apps(
 
         apps.extend(dnf_apps(&state));
         apps.extend(pacman_apps(&state));
+        apps.extend(brew.join().unwrap_or_default());
 
         apps.sort_by_key(|app| app.name.to_lowercase());
         Ok(apps)
@@ -176,6 +196,7 @@ fn apt_apps(state: &ProcessState) -> Vec<InstalledApp> {
             installation: None,
             manually_installed: Some(app.manually_installed),
             shares_package_with: app.shares_package_with,
+            brew: None,
         })
         .collect()
 }
@@ -206,6 +227,7 @@ fn snap_apps(state: &ProcessState) -> Vec<InstalledApp> {
             installation: None,
             manually_installed: None,
             shares_package_with: Vec::new(),
+            brew: None,
         })
         .collect()
 }
@@ -232,6 +254,7 @@ fn flatpak_apps(state: &ProcessState, installation: Installation) -> Vec<Install
             installation: Some(installation),
             manually_installed: None,
             shares_package_with: Vec::new(),
+            brew: None,
         })
         .collect()
 }
@@ -243,7 +266,8 @@ fn flatpak_apps(state: &ProcessState, installation: Installation) -> Vec<Install
 /// omitting it. `manually_installed`/`installation` are apt/Flatpak-only concepts rpm has
 /// no equivalent for.
 fn dnf_apps(state: &ProcessState) -> Vec<InstalledApp> {
-    if !rpm_available() {
+    // The programs inside a system image cannot be removed one by one.
+    if !rpm_available() || image_based() {
         return Vec::new();
     }
 
@@ -261,6 +285,7 @@ fn dnf_apps(state: &ProcessState) -> Vec<InstalledApp> {
             installation: None,
             manually_installed: None,
             shares_package_with: app.shares_package_with,
+            brew: None,
         })
         .collect()
 }
@@ -289,8 +314,58 @@ fn pacman_apps(state: &ProcessState) -> Vec<InstalledApp> {
             installation: None,
             manually_installed: Some(app.manually_installed),
             shares_package_with: app.shares_package_with,
+            brew: None,
         })
         .collect()
+}
+
+/// What was installed from Homebrew on purpose. The packages that came along with those are left
+/// out, as the libraries of every other source are.
+fn brew_apps() -> Vec<InstalledApp> {
+    let Some(homebrew) = Brew::find() else {
+        return Vec::new();
+    };
+    homebrew
+        .installed()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|package| package.on_request)
+        .map(brew_app)
+        .collect()
+}
+
+fn brew_app(package: BrewPackage) -> InstalledApp {
+    let kind = match package.kind {
+        PackageKind::Formula => "formula",
+        PackageKind::Cask => "cask",
+    };
+    InstalledApp {
+        id: format!("brew:{kind}:{}", package.name),
+        // A package from someone's own tap is named with it: `user/tap/tool`.
+        name: package
+            .name
+            .rsplit('/')
+            .next()
+            .unwrap_or(&package.name)
+            .to_string(),
+        source: AppSource::Brew,
+        version: package.versions.last().cloned(),
+        size_bytes: package.size_bytes,
+        architecture: None,
+        icon_data_uri: None,
+        installation: None,
+        manually_installed: Some(true),
+        shares_package_with: Vec::new(),
+        brew: Some(BrewDetails {
+            kind: package.kind,
+            description: package.description,
+            versions: package.versions,
+            needed_by: package.needed_by,
+            pinned: package.pinned,
+            own: is_own_cask(package.kind, &package.name),
+        }),
+        identifier: package.name,
+    }
 }
 
 /// Lists every package that uninstalling `selector` would remove, dependents included.
@@ -310,7 +385,7 @@ pub async fn preview_uninstall(source: AppSource, selector: String) -> Result<Re
                 validate_rpm_package_selector(&selector)?;
                 plan_dnf_removal(&selector, is_dnf_protected)
             }
-            AppSource::Snap | AppSource::Flatpak | AppSource::Pacman => {
+            AppSource::Snap | AppSource::Flatpak | AppSource::Pacman | AppSource::Brew => {
                 Err("this source removes nothing beyond the application itself".to_string())
             }
         }?;
@@ -336,7 +411,11 @@ pub async fn uninstall_apt_package(
     confirmed_removals: Vec<String>,
 ) -> Result<String, String> {
     try_blocking(move || {
-        helper::uninstall_apt_package_via_helper(HELPER_PATH, selector, confirmed_removals)
+        helper::uninstall_apt_package_via_helper(
+            helper::installed_path(),
+            selector,
+            confirmed_removals,
+        )
     })
     .await
 }
@@ -346,7 +425,7 @@ pub async fn uninstall_apt_package(
 /// Async because the helper call waits for the polkit dialog and then for `snap remove`.
 #[tauri::command]
 pub async fn uninstall_snap(name: String) -> Result<String, String> {
-    try_blocking(move || helper::remove_snap_via_helper(HELPER_PATH, name)).await
+    try_blocking(move || helper::remove_snap_via_helper(helper::installed_path(), name)).await
 }
 
 /// Uninstalls one application from the **user** Flatpak installation.
@@ -372,7 +451,10 @@ pub async fn uninstall_flatpak_user(app_id: String) -> Result<String, String> {
 /// Async because the helper call waits for the polkit dialog and then for `flatpak uninstall`.
 #[tauri::command]
 pub async fn uninstall_flatpak_system(app_id: String) -> Result<String, String> {
-    try_blocking(move || helper::uninstall_system_flatpak_via_helper(HELPER_PATH, app_id)).await
+    try_blocking(move || {
+        helper::uninstall_system_flatpak_via_helper(helper::installed_path(), app_id)
+    })
+    .await
 }
 
 /// Uninstalls one rpm package outright, along with exactly the packages in `confirmed_removals`.
@@ -387,7 +469,11 @@ pub async fn uninstall_dnf_package(
     confirmed_removals: Vec<String>,
 ) -> Result<String, String> {
     try_blocking(move || {
-        helper::uninstall_dnf_package_via_helper(HELPER_PATH, selector, confirmed_removals)
+        helper::uninstall_dnf_package_via_helper(
+            helper::installed_path(),
+            selector,
+            confirmed_removals,
+        )
     })
     .await
 }
@@ -401,9 +487,34 @@ pub async fn uninstall_dnf_package(
 /// Async because the helper call waits for the polkit dialog and then for `pacman -R`.
 #[tauri::command]
 pub async fn uninstall_pacman_package(selector: String) -> Result<String, String> {
-    try_blocking(move || helper::uninstall_pacman_package_via_helper(HELPER_PATH, selector)).await
+    try_blocking(move || {
+        helper::uninstall_pacman_package_via_helper(helper::installed_path(), selector)
+    })
+    .await
+}
+
+/// Uninstalls one Homebrew package, all its versions. No password: Homebrew's folder belongs to
+/// the user. `versions` is what was on screen, and brew's list is read again before acting.
+#[tauri::command]
+pub async fn uninstall_brew_package(
+    kind: PackageKind,
+    name: String,
+    versions: Vec<String>,
+) -> Result<String, String> {
+    try_blocking(move || {
+        if is_own_cask(kind, &name) {
+            return Err("CLeanux cannot uninstall itself through Homebrew. Run brew uninstall in a terminal.".to_string());
+        }
+        homebrew()?.uninstall(kind, &name, &versions)?;
+        Ok(format!("Uninstalled {name}"))
+    })
+    .await
 }
 
 #[cfg(test)]
 #[path = "../../tests/phase-34/apps_tests.rs"]
 mod apps_tests;
+
+#[cfg(test)]
+#[path = "../../tests/phase-76/brew_in_app.rs"]
+mod brew_in_app;

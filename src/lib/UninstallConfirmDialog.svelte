@@ -4,13 +4,13 @@
 	import type { InstalledApp, RemovalCheck } from './types';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
 	import { formatBytes } from './format';
-	import { needsRemovalCheck } from './installedApps';
+	import { brewRefusal, needsRemovalCheck } from './installedApps';
 	import { keyed } from './keyed';
 
 	/**
 	 * The confirmation step before Phase 33 uninstalls anything.
 	 *
-	 * One dialog for all five sources, since the shape of the decision is the same — this
+	 * One dialog for every source, since the shape of the decision is the same — this
 	 * app is going away — and only the details underneath change: whether authentication is
 	 * needed, whether other applications ride along, and whether configuration is left
 	 * behind. `needsAuthentication` mirrors `PackageCleanupConfirmDialog`'s own derivation:
@@ -48,8 +48,8 @@
 	const needsCheck = $derived(needsRemovalCheck(app));
 	const plan = $derived(needsCheck && removal.status === 'ready' ? removal.plan : null);
 	const others = $derived(plan ? plan.packages.filter((name) => !isTarget(name)) : []);
-	const blocked = $derived(plan?.blocked ?? null);
-	const canUninstall = $derived(!needsCheck || (plan !== null && blocked === null));
+	const blocked = $derived(plan?.blocked ?? brewRefusal(app));
+	const canUninstall = $derived(blocked === null && (!needsCheck || plan !== null));
 
 	/** apt leaves the native architecture off (`yelp`); dnf's names carry it (`yelp.x86_64`). */
 	function isTarget(name: string): boolean {
@@ -111,10 +111,17 @@
 		<p class="dialog-note">
 			{t('Settings files you changed in /etc are kept, with')} <span class="dialog-mono">.pacsave</span> {t('added to their name. The others go with the package.')}
 		</p>
+	{:else if app.brew && !blocked}
+		{#if app.brew.versions.length > 1}
+			<p class="dialog-note">{t('Every installed version goes: {versions}.', { versions: app.brew.versions.join(', ') })}</p>
+		{/if}
+		<p class="dialog-note">{t('What it saved in your home folder stays, and so do the packages Homebrew installed for it.')}</p>
 	{/if}
 
 	{#if needsAuthentication}
 		<p class="dialog-note">{t('You will be asked to authenticate.')}</p>
+	{:else if app.brew}
+		<p class="dialog-note">{t('Homebrew’s folder is yours, so you will not be asked to authenticate.')}</p>
 	{:else}
 		<p class="dialog-note">
 			{t('This is in your own home folder, so you will not be asked to authenticate.')}

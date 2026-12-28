@@ -1,0 +1,30 @@
+#!/bin/sh
+# Stands in for brew in brew_runs.rs. Writes down how it was called, then prints the file named
+# after its first two arguments from the folder `answers` beside `bin`.
+root=$(dirname "$0")/..
+echo "$*" >>"$root/calls"
+env | grep -E '^(HOMEBREW_|LC_ALL|SUDO_ASKPASS)' | sort >"$root/environment"
+pwd >"$root/folder"
+
+if [ -f "$root/answers/fails" ] && [ "$1" = "$(cat "$root/answers/fails")" ]; then
+    echo "Warning: something else" >&2
+    echo "Error: it did not work" >&2
+    exit 1
+fi
+if [ -f "$root/answers/complains" ] && [ "$1" = "$(cat "$root/answers/complains")" ]; then
+    cat "$root/answers/complaint" >&2
+fi
+case "$1" in
+--cache) echo "$(cd "$root" && pwd)/cache" ;;
+cleanup)
+    if [ "$2" = "--dry-run" ]; then
+        sed "s|@ROOT@|$(cd "$root" && pwd)|" "$root/answers/cleanup"
+    else
+        # Only what the test asks for, so that one can leave something behind.
+        while read -r path; do rm -rf "${root:?}/$path"; done <"$root/answers/removes"
+    fi
+    ;;
+upgrade) [ "$2" = "--dry-run" ] && cat "$root/answers/upgrade" ;;
+info | outdated) cat "$root/answers/$1" ;;
+esac
+exit 0

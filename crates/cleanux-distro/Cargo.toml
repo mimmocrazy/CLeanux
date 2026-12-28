@@ -23,3 +23,7 @@ path = "../../tests/phase-45/distro_detect.rs"
 [[test]]
 name = "phase45_manager_binaries"
 path = "../../tests/phase-45/manager_binaries.rs"
+
+[[test]]
+name = "phase76_image_based"
+path = "../../tests/phase-76/image_based.rs"

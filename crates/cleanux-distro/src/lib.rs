@@ -130,12 +130,29 @@ fn unquote(value: &str) -> &str {
 const DNF_BINARY: &str = "/usr/bin/dnf";
 const PACMAN_BINARY: &str = "/usr/bin/pacman";
 
-/// Whether this machine has `dnf`. Phases 46-47 build the crate that actually uses it;
-/// this lives here so [`crate::ManagerAvailability`]-style probing exists as soon as distro
-/// detection does.
+/// Present on every system started from an OSTree or bootc image: Silverblue, Kinoite, Bluefin,
+/// Bazzite and the like. The same file rpm-ostree and systemd's own units look for.
+const IMAGE_MARKER: &str = "/run/ostree-booted";
+
+/// Whether this system is one image, replaced whole at a restart, rather than a set of packages.
+#[must_use]
+pub fn image_based() -> bool {
+    Path::new(IMAGE_MARKER).exists()
+}
+
+/// Whether this machine is managed with `dnf`.
+///
+/// Image-based systems ship the program too, and it refuses to change anything there: the
+/// system folders are read-only and the packages belong to the image.
 #[must_use]
 pub fn dnf_available() -> bool {
-    binary_available(Path::new(DNF_BINARY))
+    dnf_manages(binary_available(Path::new(DNF_BINARY)), image_based())
+}
+
+/// [`dnf_available`]'s decision, apart from the machine it is asked on.
+#[must_use]
+pub fn dnf_manages(installed: bool, image_based: bool) -> bool {
+    installed && !image_based
 }
 
 /// Whether this machine has `pacman`. See [`dnf_available`].

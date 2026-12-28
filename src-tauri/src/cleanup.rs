@@ -19,9 +19,6 @@ use crate::blocking::try_blocking;
 use crate::helper;
 use crate::paths::{confined_target, remove_item};
 
-/// Where the helper is installed by the .deb package.
-const HELPER_PATH: &str = "/usr/libexec/cleanux/cleanux-helper";
-
 /// The categories this phase can scan and clear.
 ///
 /// `DevCache` (Phase 25A) is one variant covering all three developer ecosystems, the same way
@@ -346,15 +343,15 @@ fn delete_validated(
         CleanupCategory::Cache => delete_confined(&allowed, &cache_root()),
         CleanupCategory::Trash => delete_trash(&allowed),
         CleanupCategory::AptArchives => helper::delete_apt_archives_via_helper(
-            HELPER_PATH,
+            helper::installed_path(),
             allowed.into_iter().map(|(path, _)| path).collect(),
         ),
         CleanupCategory::DnfCache => helper::delete_dnf_cache_via_helper(
-            HELPER_PATH,
+            helper::installed_path(),
             allowed.into_iter().map(|(path, _)| path).collect(),
         ),
         CleanupCategory::PacmanCache => helper::delete_pacman_cache_via_helper(
-            HELPER_PATH,
+            helper::installed_path(),
             allowed.into_iter().map(|(path, _)| path).collect(),
         ),
         // Project node_modules/target/.venv and the global caches all live under $HOME —

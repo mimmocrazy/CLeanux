@@ -55,6 +55,7 @@
 		diskLineFor,
 		runningLineFor,
 		portsLineFor,
+		updatesAskFirst,
 		updatesLineFor,
 		dockerLineFor,
 		dockerTabCounts,
@@ -72,6 +73,7 @@
 		dockerStatus,
 		filesystemsScan,
 		flatpakScan,
+		brewCleanupScan,
 		installedAppsScan,
 		packageManagers,
 		portsScan,
@@ -163,7 +165,7 @@
 		cleaner: () => {
 			switch (cleanerTab) {
 				case 'packages':
-					return t('Old snap revisions and unused Flatpak runtimes. Nothing is removed without your confirmation.');
+					return t('What your package managers keep after an update. Nothing is removed without your confirmation.');
 				case 'cache':
 					return t('Nothing is deleted without a preview and your confirmation.');
 				case 'dev':
@@ -210,7 +212,7 @@
 	const promise = $derived.by(() => {
 		if (tab === 'cleaner') return cleanerTab === 'configs' ? t('Nothing is purged until you confirm.') : t('Nothing is deleted until you confirm.');
 		if (tab === 'disk') return t('Deleting is limited to your home folder.');
-		if (tab === 'updates') return t('Nothing is installed until you confirm.');
+		if (tab === 'updates') return updatesAskFirst(updatesScan.result, updatesTab) ? t('Nothing is installed until you confirm.') : '';
 		if (tab === 'docker') return t('Nothing is removed until you confirm.');
 		if (tab === 'applications' && applicationsTab === 'live') return t('Nothing is closed until you confirm.');
 		if (tab === 'applications' && applicationsTab === 'installed') return t('Nothing is uninstalled until you confirm.');
@@ -250,22 +252,28 @@
 	 * of them a moment later would be a flash on every launch. Apt reads dpkg's answer: apt is
 	 * the front end of the dpkg database the probe looks for.
 	 */
+	/** The system tab exists only where the system is one image, and there dnf manages nothing. */
+	const updatesTabs = $derived(
+		UPDATES_SUBTABS.filter(({ id }) => id !== (packageManagers.systemImage ? 'dnf' : 'system'))
+	);
 	const updatesPresent = $derived.by(() => {
-		if (!packageManagers.probed) return UPDATES_SUBTABS;
+		if (!packageManagers.probed) return updatesTabs;
 		const present: Record<UpdatesSubTab, boolean> = {
+			system: packageManagers.systemImage,
 			apt: packageManagers.dpkg,
 			dnf: packageManagers.dnf,
 			pacman: packageManagers.pacman,
 			snap: packageManagers.snap,
-			flatpak: packageManagers.flatpak
+			flatpak: packageManagers.flatpak,
+			brew: packageManagers.brew
 		};
 		return withCounts(
-			UPDATES_SUBTABS.filter((entry) => present[entry.id]),
+			updatesTabs.filter((entry) => present[entry.id]),
 			updatesTabCounts(updatesScan.result)
 		);
 	});
 	const updatesAbsent = $derived(
-		UPDATES_SUBTABS.filter((entry) => !updatesPresent.some((shown) => shown.id === entry.id))
+		updatesTabs.filter((entry) => !updatesPresent.some((shown) => shown.id === entry.id))
 	);
 
 	// The default Updates tab is Apt. On a machine without it, the probe's answer moves that
@@ -302,7 +310,7 @@
 		if (cleanerTab === 'bigfiles') {
 			return largeFilesLineFor(largeFilesScan.result, preferences.current.big_files_min_size_bytes);
 		}
-		if (cleanerTab === 'packages') return packagesLineFor(snapScan.result, flatpakScan.result, packageManagers);
+		if (cleanerTab === 'packages') return packagesLineFor(snapScan.result, flatpakScan.result, packageManagers, brewCleanupScan.result);
 		return configsUnsupported ? null : configsLineFor(cleanupOrchestration.residualPackages);
 	});
 	const installedApps = $derived(installedAppsScan.result ?? []);
@@ -365,12 +373,12 @@
 		if (tab === 'cleaner' && cleanerTab === 'bigfiles') {
 			return { run: rescanLargeFiles, busy: largeFilesScan.pending, at: largeFilesScan.updatedAt };
 		}
-		if (tab === 'cleaner' && cleanerTab === 'packages' && (packageManagers.snap || packageManagers.flatpak)) {
-			// Two stores, one page: busy while either is reading, "updated" from the older of the two.
-			const at = [snapScan.updatedAt, flatpakScan.updatedAt].filter((d): d is Date => d !== null);
+		if (tab === 'cleaner' && cleanerTab === 'packages' && (packageManagers.snap || packageManagers.flatpak || packageManagers.brew)) {
+			// One page over several stores: busy while any is reading, "updated" from the oldest.
+			const at = [snapScan.updatedAt, flatpakScan.updatedAt, brewCleanupScan.updatedAt].filter((d): d is Date => d !== null);
 			return {
 				run: () => packagesView?.refresh(),
-				busy: snapScan.pending || flatpakScan.pending,
+				busy: snapScan.pending || flatpakScan.pending || brewCleanupScan.pending,
 				at: at.length === 0 ? null : new Date(Math.min(...at.map((d) => d.getTime())))
 			};
 		}

@@ -33,6 +33,7 @@ cleanux-pacman.workspace = true
 cleanux-distro.workspace = true
 cleanux-snap.workspace = true
 cleanux-flatpak.workspace = true
+cleanux-brew.workspace = true
 cleanux-startup.workspace = true
 cleanux-updates.workspace = true
 libc = "0.2"

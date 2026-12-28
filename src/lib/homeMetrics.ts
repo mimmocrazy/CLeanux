@@ -95,11 +95,13 @@ export function cleanupSegmentsFor(
 
 /** Shared by the Home breakdown, navigation counts and exported report. */
 export const UPDATE_MANAGERS = [
+	{ key: 'system', get name() { return t('System'); }, items: 'system' },
 	{ key: 'apt', name: 'APT', items: 'apt' },
 	{ key: 'dnf', name: 'DNF', items: 'dnf' },
 	{ key: 'pacman', name: 'Pacman', items: 'pacman' },
 	{ key: 'snap', name: 'Snap', items: 'snaps' },
-	{ key: 'flatpak', name: 'Flatpak', items: 'flatpaks' }
+	{ key: 'flatpak', name: 'Flatpak', items: 'flatpaks' },
+	{ key: 'brew', name: 'Homebrew', items: 'brew' }
 ] as const;
 
 type Manager = (typeof UPDATE_MANAGERS)[number]['key'];
@@ -109,8 +111,15 @@ export function updatePartsFor(report: UpdateReport | null): UpdateParts | null 
 	if (report === null) return null;
 	const counts: UpdateParts = {};
 	for (const { key, items } of UPDATE_MANAGERS) {
-		const entries = report[items];
 		if (report[`${key}_error`]) continue;
+		if (items === 'system') {
+			// One image: there is one thing to do, or nothing.
+			const image = report.system;
+			if (image) counts.system = image.ready !== null || image.offered !== null ? 1 : 0;
+			continue;
+		}
+		// A pinned package stays at its version on purpose: it is not waiting for anything.
+		const entries = items === 'brew' ? report.brew?.filter((u) => !u.pinned) : report[items];
 		// Older reports omit newer sources. A non-empty listing is itself evidence of a source.
 		if (entries?.length || (entries && report[`${key}_available`] !== false)) {
 			counts[key] = entries.length;
@@ -134,8 +143,9 @@ export function updateSegmentsFor(parts: UpdateParts | null, count: number | nul
 }
 
 /**
- * Which mounted filesystem the Disk card leads with: `/`, else `/home`, else the largest one
- * that was actually measured. `null` when nothing on the machine reported a size at all.
+ * Which mounted filesystem the Disk card leads with: `/`, else `/home`, else `/var`, which is what
+ * the disk of an image-based system is called, else the largest one that was actually measured.
+ * `null` when nothing on the machine reported a size at all.
  */
 export function primaryFilesystemFor(filesystems: Filesystem[] | null): Filesystem | null {
 	const measured = (filesystems ?? []).filter((fs) => fs.capacity !== null);
@@ -145,6 +155,7 @@ export function primaryFilesystemFor(filesystems: Filesystem[] | null): Filesyst
 	return (
 		measured.find((fs) => fs.mount_point === '/') ??
 		measured.find((fs) => fs.mount_point === '/home') ??
+		measured.find((fs) => fs.mount_point === '/var') ??
 		[...measured].sort(
 			(a, b) => (b.capacity?.total_bytes ?? 0) - (a.capacity?.total_bytes ?? 0)
 		)[0]

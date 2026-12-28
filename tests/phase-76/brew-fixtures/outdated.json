@@ -1,0 +1,42 @@
+{
+  "formulae": [
+    {
+      "name": "jq",
+      "installed_versions": [
+        "1.7.0"
+      ],
+      "current_version": "1.8.2",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "oniguruma",
+      "installed_versions": [
+        "6.9.9"
+      ],
+      "current_version": "6.9.10",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "tree",
+      "installed_versions": [
+        "2.0.0"
+      ],
+      "current_version": "2.3.2",
+      "pinned": true,
+      "pinned_version": "2.0.0"
+    }
+  ],
+  "casks": [
+    {
+      "name": "font-fira-code",
+      "installed_versions": [
+        "6.1"
+      ],
+      "current_version": "6.2",
+      "pinned": false,
+      "pinned_version": null
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+==> Would upgrade 1 requested outdated package
+font-fira-code 6.1 -> 6.2

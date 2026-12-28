@@ -3,7 +3,7 @@ import type { Plain } from './i18n/index.svelte';
 import { tb } from './i18n/backend';
 import { groupPorts } from './portGroups';
 import { formatBytes } from './format';
-import { cleanupBytesFor, cleanupPartsFor, updatePartsFor } from './homeMetrics';
+import { cleanupBytesFor, cleanupPartsFor, primaryFilesystemFor, updatePartsFor } from './homeMetrics';
 import { listed, plural } from './sentence';
 import { isPhased, isReady } from './types';
 import type {
@@ -60,7 +60,7 @@ export interface DiskReport {
 }
 
 /**
- * Disk usage: what the last walk of the chosen folder measured, then what is left on `/` — the
+ * Disk usage: what the last walk of the chosen folder measured, then what is left on it — the
  * second from the mount table, which needs no scan. A walk that was cancelled says "at least"
  * rather than passing a partial total off as the whole.
  */
@@ -71,8 +71,7 @@ export function diskLineFor(filesystems: Filesystem[] | null, report: DiskReport
 		const figures = { size: formatBytes(summary.disk_bytes), items: plural(summary.entries_seen, 'item', 'items') };
 		said.push(report?.complete ? t('{size} measured in {items}.', figures) : t('At least {size} measured in {items}.', figures));
 	}
-	const root = Array.isArray(filesystems) ? filesystems.find((fs) => fs.mount_point === '/') : undefined;
-	const capacity = root?.capacity ?? null;
+	const capacity = primaryFilesystemFor(Array.isArray(filesystems) ? filesystems : null)?.capacity ?? null;
 	if (capacity !== null && capacity.total_bytes > 0) {
 		said.push(t('{free} free of {total} on this disk.', { free: formatBytes(capacity.available_bytes), total: formatBytes(capacity.total_bytes) }));
 	}
@@ -107,7 +106,17 @@ export function dockerLineFor(listing: ContainerListing | null, reclaimable: Rec
 	return said.length > 0 ? said.join(' ') : null;
 }
 
-export type UpdatesManager = 'apt' | 'snap' | 'flatpak' | 'dnf' | 'pacman';
+export type UpdatesManager = 'system' | 'apt' | 'snap' | 'flatpak' | 'dnf' | 'pacman' | 'brew';
+
+/**
+ * Whether the open tab can promise that nothing is installed before a confirmation here. Not where
+ * the machine updates by itself, nor when the new system already waits for the restart.
+ */
+export function updatesAskFirst(report: UpdateReport | null, manager: UpdatesManager): boolean {
+	if (manager === 'system') return !report?.system?.automatic && !report?.system?.ready;
+	if (manager === 'snap') return !report?.snap_schedule.next;
+	return true;
+}
 
 /**
  * Updates: what the open manager's tab lists, split the way its list splits it. A manager that is
@@ -119,6 +128,12 @@ export function updatesLineFor(report: UpdateReport | null, manager: UpdatesMana
 	const waiting = (n: number, one: Plain, many: Plain, from: string) =>
 		n === 0 ? t('Nothing to update from {from}.', { from }) : t('{items} to update.', { items: plural(n, one, many) });
 
+	if (manager === 'system') {
+		const image = report.system_error ? null : report.system;
+		if (!image) return null;
+		if (image.ready !== null) return t('A new version starts at the next restart.');
+		return image.offered !== null ? t('A new version can be downloaded.') : t('The system is up to date.');
+	}
 	if (manager === 'apt') {
 		if (!report.apt_available || report.apt_error) return null;
 		const ready = report.apt.filter((u) => isReady(u.status)).length;
@@ -151,6 +166,10 @@ export function updatesLineFor(report: UpdateReport | null, manager: UpdatesMana
 	if (manager === 'dnf') {
 		if (!report.dnf_available || report.dnf_error || !report.dnf) return null;
 		return waiting(report.dnf.length, 'package', 'packages', 'dnf');
+	}
+	if (manager === 'brew') {
+		if (!report.brew_available || report.brew_error || !report.brew) return null;
+		return waiting(report.brew.filter((u) => !u.pinned).length, 'package', 'packages', 'Homebrew');
 	}
 	if (!report.pacman_available || report.pacman_error || !report.pacman) return null;
 	return waiting(report.pacman.length, 'package', 'packages', 'pacman');

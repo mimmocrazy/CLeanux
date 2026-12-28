@@ -19,9 +19,10 @@ const THE_SAME_EVERYWHERE = new Set([
 	...['CLeanux', 'CPU', 'Fedora', 'Arch', 'OpenSuse', 'Rust', 'Node.js', 'Python', 'Wi-Fi', 'Ethernet', 'Cypress', 'BraveSoftware'],
 	// A language is listed by its own name, so that whoever needs it can find it.
 	...['English', 'Italiano'],
-	...['Apt', 'Dnf', 'Pacman', 'Snap', 'Flatpak', 'Flatpaks', 'docker'],
+	...['Apt', 'Dnf', 'Pacman', 'Snap', 'Flatpak', 'Flatpaks', 'Homebrew', 'docker'],
 	// Commands and file names, shown so that they can be copied or looked for.
-	...['sudo apt full-upgrade', 'apt-get -s upgrade', 'snap remove --revision', 'systemctl stop docker.service', '--rm', 'postrm', '.rpmsave', '.pacsave']
+	...['sudo apt full-upgrade', 'apt-get -s upgrade', 'snap remove --revision', 'systemctl stop docker.service', '--rm', 'postrm', '.rpmsave', '.pacsave',
+		'brew upgrade --cask cleanux', 'brew uninstall --cask cleanux', 'brew unpin {}']
 ]);
 
 /** Not for people: keys of the keyboard, CSS, canvas fonts, selectors, commands, Rust's own names. */

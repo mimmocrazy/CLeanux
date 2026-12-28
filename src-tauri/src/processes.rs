@@ -22,9 +22,6 @@ use tauri::State;
 use crate::blocking::try_blocking;
 use crate::helper;
 
-/// Where the helper is installed by the .deb package.
-const HELPER_PATH: &str = "/usr/libexec/cleanux/cleanux-helper";
-
 /// State that has to survive between calls.
 ///
 /// CPU usage is a rate, so it only exists as a difference between two readings — the
@@ -328,7 +325,7 @@ pub async fn terminate_process(
             terminate_own_process(pid, start_time, signal)
         } else {
             // Someone else's process: this is what the privileged helper exists for.
-            helper::terminate_via_helper(HELPER_PATH, pid, start_time, signal)
+            helper::terminate_via_helper(helper::installed_path(), pid, start_time, signal)
         }
     })
     .await

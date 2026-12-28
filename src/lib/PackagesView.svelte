@@ -2,10 +2,15 @@
 	import { tb } from './i18n/backend';
 	import { invoke } from '@tauri-apps/api/core';
 	import { onMount } from 'svelte';
+	import BrewCleanupConfirmDialog from './BrewCleanupConfirmDialog.svelte';
+	import BrewLeftoversList from './BrewLeftoversList.svelte';
 	import FlatpakUnusedList from './FlatpakUnusedList.svelte';
 	import PackageCleanupConfirmDialog from './PackageCleanupConfirmDialog.svelte';
 	import SnapRevisionsList from './SnapRevisionsList.svelte';
+	import { t, tn } from './i18n/index.svelte';
+	import { formatBytes } from './format';
 	import {
+		brewCleanupScan,
 		ensureScanned,
 		flatpakScan,
 		packageManagers,
@@ -13,6 +18,8 @@
 		refreshFilesystems
 	} from './stores/scans.svelte';
 	import type {
+		BrewCleanup,
+		BrewCleanupReport,
 		FlatpakReport,
 		ManagerAvailability,
 		SnapReport,
@@ -22,7 +29,7 @@
 	import { toasts } from './toasts.svelte';
 
 	/**
-	 * Cleaner › Packages: old snap revisions and unused Flatpak runtimes — what two package
+	 * Cleaner › Packages: old snap revisions, unused Flatpak runtimes, Homebrew's leftovers — what package
 	 * managers keep after an update, not anything the user installed on purpose.
 	 *
 	 * Phase 61C moved the installed-applications list (Phase 33's uninstaller) out of here to
@@ -52,6 +59,9 @@
 		null
 	);
 
+	let pendingBrew = $state<BrewCleanup | null>(null);
+	let cleaningBrew = $state(false);
+
 	let snapList = $state<SnapRevisionsList | null>(null);
 
 	onMount(async () => {
@@ -66,6 +76,7 @@
 		}
 		if (packageManagers.snap) void ensureScanned(snapScan, 'scan_snap_revisions');
 		if (packageManagers.flatpak) void ensureScanned(flatpakScan, 'scan_flatpak_unused');
+		if (packageManagers.brew) void ensureScanned(brewCleanupScan, 'scan_brew_cleanup');
 	});
 
 	/**
@@ -100,10 +111,13 @@
 	const scanSnap = () => scan<SnapReport>(snapScan, 'scan_snap_revisions');
 	const scanFlatpak = () => scan<FlatpakReport>(flatpakScan, 'scan_flatpak_unused');
 
-	/** The page header's refresh: both managers this machine has, side by side. */
+	const scanBrew = () => scan<BrewCleanup>(brewCleanupScan, 'scan_brew_cleanup');
+
+	/** The page header's refresh: the managers this machine has, side by side. */
 	export function refresh() {
 		if (packageManagers.snap) void scanSnap();
 		if (packageManagers.flatpak) void scanFlatpak();
+		if (packageManagers.brew && !cleaningBrew) void scanBrew();
 	}
 
 	async function confirmSnapRemoval() {
@@ -140,6 +154,28 @@
 			toasts.error(tb(cause));
 		}
 	}
+
+	/** Sends back the list that was on screen: brew does nothing if it would now remove more. */
+	async function confirmBrewCleanup() {
+		const shown = pendingBrew;
+		pendingBrew = null;
+		if (!shown) return;
+
+		cleaningBrew = true;
+		try {
+			const done = await invoke<BrewCleanupReport>('clean_brew', { shown });
+			const freed = t('Homebrew freed {size}.', { size: formatBytes(done.freed_bytes) });
+			const left = done.left.length > 0 ? tn(done.left.length, '{n} item is still there.', '{n} items are still there.') : '';
+			if (done.problem || left) toasts.error([freed, left, done.problem ? tb(done.problem) : ''].filter(Boolean).join(' '));
+			else toasts.success(freed);
+		} catch (cause) {
+			toasts.error(tb(cause));
+		} finally {
+			cleaningBrew = false;
+		}
+		await scanBrew();
+		void refreshFilesystems();
+	}
 </script>
 
 <div class="packages">
@@ -162,6 +198,17 @@
 		onScan={scanFlatpak}
 		onRequestClean={(installation, refs) => (pendingFlatpak = { installation, refs })}
 	/>
+
+	{#if packageManagers.brew}
+		<BrewLeftoversList
+			preview={brewCleanupScan.result}
+			loading={brewCleanupScan.pending}
+			cleaning={cleaningBrew}
+			error={brewCleanupScan.error}
+			onScan={scanBrew}
+			onRequestClean={(preview) => (pendingBrew = preview)}
+		/>
+	{/if}
 </div>
 
 {#if pendingSnap}
@@ -179,6 +226,10 @@
 		onCancel={() => (pendingFlatpak = null)}
 		onConfirm={confirmFlatpakCleanup}
 	/>
+{/if}
+
+{#if pendingBrew}
+	<BrewCleanupConfirmDialog preview={pendingBrew} onCancel={() => (pendingBrew = null)} onConfirm={confirmBrewCleanup} />
 {/if}
 
 <style>

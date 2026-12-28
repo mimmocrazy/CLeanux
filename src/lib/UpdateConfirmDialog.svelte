@@ -3,6 +3,7 @@
 	import { plural } from './sentence';
 	import { aptPreviewIssue, type UpdateChange } from './types';
 	import ConfirmDialogShell from './ConfirmDialogShell.svelte';
+	import { formatBytes } from './format';
 	import { keyed } from './keyed';
 
 	/**
@@ -39,15 +40,25 @@
 		flatpak_system: t('Update the system Flatpak apps?'),
 		dnf_all: t('Upgrade every available package?'),
 		dnf_selected: t('Upgrade the selected packages?'),
-		pacman_all: t('Upgrade every available package?')
+		pacman_all: t('Upgrade every available package?'),
+		system_image: t('Download the new version of the system?'),
+		brew: t('Upgrade the selected packages?')
 	};
 
+	const isImage = $derived(change.kind === 'system_image');
+
 	/** The button says what the title asks: apt and dnf upgrade, snap refreshes, Flatpak updates. */
-	const verb = $derived(change.kind === 'snaps' ? t('Refresh') : change.kind.startsWith('flatpak') ? t('Update') : t('Upgrade'));
+	const verb = $derived(isImage ? t('Download') : change.kind === 'snaps' ? t('Refresh') : change.kind.startsWith('flatpak') ? t('Update') : t('Upgrade'));
 
 	const isApt = $derived(change.kind === 'apt_all' || change.kind === 'apt_selected');
 	const isDnf = $derived(change.kind === 'dnf_all' || change.kind === 'dnf_selected');
 	const isPacman = $derived(change.kind === 'pacman_all');
+	const plans = $derived(change.plans ?? []);
+	const brewChanges = $derived(plans.flatMap((plan) => plan.changes));
+	const fromSource = $derived(plans.flatMap((plan) => plan.from_source));
+	/** A package from a tap is picked as `user/tap/name`, and brew may answer with the name alone. */
+	const own = (name: string) => name.slice(name.lastIndexOf('/') + 1);
+	const asked = $derived(new Set(change.names.map(own)));
 	const simulation = $derived(change.simulation);
 	const issue = $derived(aptPreviewIssue(change));
 	const removals = $derived(simulation ? Math.max(simulation.to_remove, simulation.remove.length) : 0);
@@ -112,6 +123,33 @@
 				)}
 			</p>
 		{/if}
+	{:else if change.kind === 'brew'}
+		<p class="dialog-note effect">
+			{t('Homebrew would change {packages}. This is its own answer:', { packages: plural(brewChanges.length, 'package', 'packages') })}
+		</p>
+		<ul class="dialog-list">
+			{#each keyed(brewChanges, (entry) => entry.name) as { key, item: entry } (key)}
+				<li>
+					<span class="dialog-name">
+						{entry.name}
+						{#if !asked.has(own(entry.name))}<span class="along">{entry.from === null ? t('new, needed by the others') : t('goes along with the others')}</span>{/if}
+					</span>
+					<span class="dialog-figure">
+						{entry.from === null ? entry.to : `${entry.from} → ${entry.to}`}{entry.download_bytes === null ? '' : ` · ${formatBytes(entry.download_bytes)}`}
+					</span>
+				</li>
+			{/each}
+		</ul>
+		{#if fromSource.length > 0}
+			<p class="dialog-warning">
+				{t('There is no ready-made version of {names} for this machine. Homebrew would build it here, which can take hours.', { names: fromSource.join(', ') })}
+			</p>
+		{/if}
+		{#if plans.some((plan) => plan.kind === 'cask')}
+			<p class="dialog-note">
+				{t('Close the applications in this list first. One that needs your password to install stops here with an error: upgrade that one in a terminal.')}
+			</p>
+		{/if}
 	{:else if !isApt && change.names.length > 0}
 		<p class="dialog-note effect">
 			{change.names.length === 1 ? t('This will be updated:') : t('These will be updated:')}
@@ -124,6 +162,13 @@
 	{:else if isDnf}
 		<p class="dialog-note effect">
 			{t("dnf would upgrade every package it has a newer version for. Unlike apt, this is not previewed here: dnf's own dry-run guard runs inside the helper, immediately before it acts, and refuses the whole transaction if it would remove anything.")}
+		</p>
+	{:else if isImage}
+		<p class="dialog-note effect">
+			{t('If there is a newer version, it is downloaded and made ready beside the one in use, which is not touched.')}
+		</p>
+		<p class="dialog-note">
+			{t('It starts when you restart, and nothing will be restarted for you. The version in use now stays in the start-up menu, so you can go back to it.')}
 		</p>
 	{:else if isPacman}
 		<p class="dialog-note effect">
@@ -149,16 +194,22 @@
 		</p>
 	{/if}
 
+	{#if !isImage && change.kind !== 'brew'}
 	<p class="dialog-note">
 		{t('Your edited configuration files are never overwritten. Where a package ships a new version of one, it is written beside yours and you are told where.')}
 	</p>
+	{/if}
 
 	<p class="dialog-note">
 		{t('This runs to completion once started and cannot be interrupted from here. It may take several minutes.')}
 	</p>
 
-	{#if change.needsAuthentication}
+	{#if isImage}
+		<p class="dialog-note">{t('The system may ask you to authenticate.')}</p>
+	{:else if change.needsAuthentication}
 		<p class="dialog-note">{t('This installs software as root, so you will be asked to authenticate.')}</p>
+	{:else if change.kind === 'brew'}
+		<p class="dialog-note">{t('Homebrew’s folder is yours, so you will not be asked to authenticate.')}</p>
 	{:else}
 		<p class="dialog-note">{t('This changes only your own installation, so nothing will ask you to authenticate.')}</p>
 	{/if}
@@ -172,5 +223,10 @@
 <style>
 	.effect {
 		color: var(--color-ink);
+	}
+
+	.along {
+		color: var(--color-ink-muted);
+		font-size: var(--text-xs);
 	}
 </style>

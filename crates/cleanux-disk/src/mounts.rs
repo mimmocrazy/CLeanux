@@ -125,8 +125,8 @@ where
     let entries = real_filesystems(&parse_mounts(&text));
     let probe = Arc::new(probe);
     let mut filesystems: Vec<Filesystem> = Vec::new();
-    let mut seen: std::collections::HashSet<(String, Option<Capacity>)> =
-        std::collections::HashSet::new();
+    let mut seen: std::collections::HashMap<(String, Option<u64>), usize> =
+        std::collections::HashMap::new();
 
     for batch in entries.chunks(MAX_CONCURRENT_PROBES) {
         for (entry, measured) in batch.iter().zip(probe_batch(batch, budget, &probe)) {
@@ -145,11 +145,19 @@ where
             // A bind mount, or the same device mounted twice, is the same space: showing it twice
             // would let a user add up their disks and get an answer larger than their machine.
             // Two unmeasured mounts of one device are the same space too, so `None` matches
-            // `None` here rather than counting as two different unknowns. A `HashSet` keeps this
-            // O(1) per mount instead of scanning everything shown so far.
-            if !seen.insert((entry.source.clone(), capacity)) {
+            // `None` here rather than counting as two different unknowns. Only the size is
+            // compared: what is free changes between one probe and the next while files are
+            // written.
+            let key = (entry.source.clone(), capacity.map(|c| c.total_bytes));
+            if let Some(&shown) = seen.get(&key) {
+                if better_name(&entry.mount_point, &filesystems[shown].mount_point) {
+                    filesystems[shown]
+                        .mount_point
+                        .clone_from(&entry.mount_point);
+                }
                 continue;
             }
+            seen.insert(key, filesystems.len());
 
             filesystems.push(Filesystem {
                 mount_point: entry.mount_point.clone(),
@@ -162,6 +170,20 @@ where
 
     filesystems.sort_by(|a, b| a.mount_point.cmp(&b.mount_point));
     filesystems
+}
+
+/// Whether `found` says better than `shown` which disk this is.
+///
+/// On an image-based system (Silverblue, Bluefin) nothing of the disk is mounted on `/`: it shows
+/// up as `/etc`, `/sysroot` and `/var`, in that order. The home folders and everything else a
+/// person can free are in the last.
+fn better_name(found: &Path, shown: &Path) -> bool {
+    let rank = |path: &Path| {
+        ["/etc", "/sysroot", "/var"]
+            .iter()
+            .position(|name| path == Path::new(name))
+    };
+    matches!((rank(found), rank(shown)), (Some(found), Some(shown)) if found > shown)
 }
 
 /// Probes every mount in `batch` at once and collects whatever has answered by the deadline.

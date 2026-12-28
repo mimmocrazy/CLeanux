@@ -7,10 +7,13 @@
  */
 import { register } from '../mockCore';
 import { emit } from '../mockEvent';
+import type { BrewUpdate, SystemImage, UpgradePlan } from '../../lib/types';
 
 const GB = 1_000_000_000;
 const MB = 1_000_000;
 const NOW = Math.floor(Date.now() / 1000);
+const SYSTEM = new URLSearchParams(location.search).get('system');
+export const BLUEFIN = SYSTEM !== null;
 
 function container(
 	id: string,
@@ -217,17 +220,55 @@ let waiting = {
 	flatpaks: [{ reference: 'com.obsproject.Studio', version: '32.3.0', branch: 'stable', installation: 'user' }],
 };
 
+/** `?system=ready|offered|current`: the same app on a machine whose system is one image. */
+let image: SystemImage = {
+	name: 'bluefin:stable', running: '45.20261214', busy: false, automatic: true,
+	ready: SYSTEM === 'ready' ? '45.20261221' : null, offered: SYSTEM === 'offered' ? '45.20261221' : null,
+};
+
+let brewWaiting: BrewUpdate[] = [
+	{ kind: 'formula', name: 'fzf', installed_versions: ['0.67.0'], new_version: '0.68.0', pinned: false },
+	{ kind: 'formula', name: 'gh', installed_versions: ['2.82.1', '2.83.2'], new_version: '2.84.0', pinned: false },
+	{ kind: 'formula', name: 'node@24', installed_versions: ['24.12.0'], new_version: '24.13.0', pinned: false },
+	{ kind: 'formula', name: 'starship', installed_versions: ['1.24.1'], new_version: '1.24.2', pinned: true },
+	{ kind: 'cask', name: 'font-jetbrains-mono', installed_versions: ['2.304'], new_version: '2.305', pinned: false },
+	{ kind: 'cask', name: 'cleanux', installed_versions: ['1.3.0'], new_version: '1.3.1', pinned: false },
+];
+
 export function registerUpdates(): void {
+	register('preview_brew_upgrade', (args) => after(500, (): UpgradePlan => {
+		const names = args?.names as string[];
+		const changes = brewWaiting.filter(({ name }) => names.includes(name)).map(({ name, installed_versions, new_version }) => ({
+			name, from: installed_versions.at(-1) ?? null, to: new_version, download_bytes: name.length * 3.1 * MB,
+		}));
+		if (names.includes('node@24')) changes.push({ name: 'icu4c@78', from: '78.1', to: '78.2', download_bytes: 31 * MB });
+		return { kind: args?.kind as UpgradePlan['kind'], requested: names, changes, from_source: [] };
+	}));
+	register('refresh_brew_index', () => after(1100, () => 'Homebrew’s index was refreshed.'));
+	register('upgrade_brew', (args) => after(1600, () => {
+		const done = (args?.plans as UpgradePlan[]).flatMap(({ requested }) => requested);
+		brewWaiting = brewWaiting.filter(({ name }) => !done.includes(name));
+		return 'Homebrew has finished updating.';
+	}));
 	register('updates_available', () => true);
 	register('scan_updates', () => ({
-		apt: waiting.apt,
-		apt_available: true,
-		snaps: waiting.snaps,
-		snap_available: true,
+		apt: BLUEFIN ? [] : waiting.apt,
+		apt_available: !BLUEFIN,
+		snaps: BLUEFIN ? [] : waiting.snaps,
+		snap_available: !BLUEFIN,
+		system: BLUEFIN ? image : null,
+		system_available: BLUEFIN,
 		snap_schedule: { timer: '00:00~24:00/4', last: 'today at 09:39', next: 'today at 16:41' },
 		flatpaks: waiting.flatpaks,
+		brew: BLUEFIN ? brewWaiting : [],
+		brew_available: BLUEFIN,
+		brew_error: null,
 		flatpak_available: true,
 		context: { index_age_seconds: indexAge, unattended_upgrades: true, reboot_required: false, reboot_required_by: [] },
+	}));
+	register('update_system_image', () => after(1600, () => {
+		image = { ...image, ready: image.offered ?? image.ready, offered: null };
+		return image.ready ? 'The new version is ready. Restart when you like to start using it.' : 'The system is already up to date.';
 	}));
 	const ready = (names?: unknown) =>
 		waiting.apt.filter((one) => one.status === 'ready' && (!Array.isArray(names) || names.length === 0 || names.includes(one.name)));

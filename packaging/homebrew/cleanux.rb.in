@@ -1,0 +1,44 @@
+cask "cleanux" do
+  version "@VERSION@"
+  sha256 "@SHA256@"
+
+  url "https://github.com/mimmocrazy/CLeanux/releases/download/v#{version}/CLeanux_#{version}_x86_64.tar.gz",
+      verified: "github.com/mimmocrazy/CLeanux/"
+  name "CLeanux"
+  desc "Shows what fills a computer, and cleans it only after a preview"
+  homepage "https://cleanux.pages.dev/"
+
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  depends_on arch: :x86_64
+  depends_on :linux
+
+  app_image "CLeanux/CLeanux.AppImage", target: "CLeanux.AppImage"
+
+  # The part that runs as administrator, and the rules that ask for the password before it does.
+  # polkit wants both in folders only root can write to, so they cannot stay in Homebrew's own.
+  # Never where the DEB and the RPM put theirs: those belong to the system's package manager.
+  postflight_steps do
+    run "/bin/sh", args: ["-eu", "-c", <<~SH, "--", "{{staged_path}}/CLeanux"], sudo: true
+      install -d -m 0755 -o root -g root /usr/local/libexec/cleanux /etc/polkit-1/actions
+      install -m 0755 -o root -g root "$1/cleanux-helper" /usr/local/libexec/cleanux/cleanux-helper
+      install -m 0644 -o root -g root "$1/org.cleanux.helper.local.policy" /etc/polkit-1/actions/org.cleanux.helper.local.policy
+      # polkit watches the folders that were there when it started, and that one often was not.
+      systemctl reload polkit 2>/dev/null || systemctl try-restart polkit 2>/dev/null || true
+    SH
+  end
+
+  uninstall_preflight_steps do
+    remove ["/usr/local/libexec/cleanux", "/etc/polkit-1/actions/org.cleanux.helper.local.policy"],
+           recursive: true, sudo: true
+  end
+
+  zap trash: [
+    "~/.cache/org.cleanux.app",
+    "~/.config/org.cleanux.app",
+    "~/.local/share/org.cleanux.app",
+  ]
+end

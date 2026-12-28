@@ -58,6 +58,12 @@ fn default_report() -> UpdateReport {
         pacman: Vec::new(),
         pacman_available: false,
         pacman_error: None,
+        system: None,
+        system_available: false,
+        system_error: None,
+        brew: Vec::new(),
+        brew_available: false,
+        brew_error: None,
         context: SystemContext::default(),
     }
 }

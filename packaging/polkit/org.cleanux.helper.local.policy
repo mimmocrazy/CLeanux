@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1.0/policyconfig.dtd">
+
+<!--
+  The same rules as org.cleanux.helper.policy, for image-based systems (Silverblue, Bluefin,
+  Bazzite), whose /usr is read-only: there the helper lives in /usr/local, and this file in
+  /etc/polkit-1/actions, which polkit reads since version 126.
+
+  Twice, once for each way to spell the same place: on those systems /usr/local is a link to
+  /var/usrlocal, and pkexec looks for the path at the end of the links. Without the second
+  action it falls back to its own, which asks every time and names a program, not CLeanux.
+
+  Only the path, the name of the action and the comments may differ from the other file;
+  tests/phase-76/local_helper.test.ts compares them.
+-->
+<policyconfig>
+
+  <vendor>CLeanux</vendor>
+  <vendor_url>https://github.com/mimmocrazy/CLeanux</vendor_url>
+
+  <action id="org.cleanux.helper.local.execute">
+    <description>Run a system maintenance operation</description>
+    <message>Authentication is required for CLeanux to inspect or modify the system</message>
+
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <!-- Polkit may temporarily reuse authorization for the same action. -->
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/cleanux/cleanux-helper</annotate>
+    <!-- Omit allow_gui. Even the string "false" would preserve DISPLAY and XAUTHORITY. -->
+  </action>
+
+  <action id="org.cleanux.helper.varlocal.execute">
+    <description>Run a system maintenance operation</description>
+    <message>Authentication is required for CLeanux to inspect or modify the system</message>
+
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <!-- Polkit may temporarily reuse authorization for the same action. -->
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+
+    <annotate key="org.freedesktop.policykit.exec.path">/var/usrlocal/libexec/cleanux/cleanux-helper</annotate>
+    <!-- Omit allow_gui. Even the string "false" would preserve DISPLAY and XAUTHORITY. -->
+  </action>
+
+</policyconfig>

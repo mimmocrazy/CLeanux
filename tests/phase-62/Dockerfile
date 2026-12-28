@@ -39,7 +39,7 @@ RUN make normalize-deb normalize-appimage
 RUN cp target/release/cleanux target/release/cleanux-helper \
     target/release/bundle/deb/*.deb target/release/bundle/rpm/*.rpm \
     target/release/bundle/appimage/*.AppImage packaging/install-helper.sh \
-    packaging/polkit/org.cleanux.helper.policy /out/ && cd /out && \
+    packaging/polkit/*.policy /out/ && cd /out && \
     sha256sum cleanux cleanux-helper *.deb *.rpm *.AppImage install-helper.sh *.policy > SHA256SUMS
 FROM scratch
 COPY --from=build /out/ /

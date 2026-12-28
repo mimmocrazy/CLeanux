@@ -23,9 +23,6 @@ use tauri::State;
 use crate::blocking::try_blocking;
 use crate::helper;
 
-/// Where the helper is installed by the .deb package.
-const HELPER_PATH: &str = "/usr/libexec/cleanux/cleanux-helper";
-
 /// How long a `task_summary` reading is served from cache before [`vitals`] recomputes it.
 ///
 /// Deliberately a fixed constant, **not** derived from `Preferences.vitals_poll_ms`: the whole
@@ -379,7 +376,7 @@ fn read_ceiling(zone_dir: &std::path::Path) -> Option<i32> {
 /// point. Async because the helper call waits for the polkit dialog.
 #[tauri::command]
 pub async fn drop_page_cache() -> Result<String, String> {
-    try_blocking(|| helper::drop_page_cache_via_helper(HELPER_PATH)).await
+    try_blocking(|| helper::drop_page_cache_via_helper(helper::installed_path())).await
 }
 
 fn core_count() -> u32 {

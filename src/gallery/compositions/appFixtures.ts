@@ -1,8 +1,8 @@
 import { register } from '../mockCore';
 import { SYS_ICONS } from '../sysIcons';
-import type { AppGroup, CleanupItem, DiskEntry, DiskLevel, InstalledApp, ProcessListing } from '../../lib/types';
+import type { AppGroup, BrewCleanupItem, BrewDetails, BrewKind, CleanupItem, DiskEntry, DiskLevel, InstalledApp, ProcessListing } from '../../lib/types';
 import { appHistory } from '../../lib/stores/appHistory.svelte';
-import { after, quit, registerDocker, registerPorts, registerUpdates } from './liveFixtures';
+import { after, BLUEFIN, quit, registerDocker, registerPorts, registerUpdates } from './liveFixtures';
 
 /**
  * Phase 64: one invented machine for the whole app, so every screen of `?page=live-app` agrees
@@ -222,6 +222,22 @@ function registerCleaner(): void {
 		python: [dev('python', 'old', 'Projects/old/.venv', 0.8)],
 	};
 	register('scan_dev_caches', () => devCaches);
+	const brewed = (kind: BrewCleanupItem['kind'], path: string, mb: number, files_inside: number | null = null): BrewCleanupItem => ({
+		kind, path, files_inside, size_bytes: mb * MB,
+	});
+	const cellar = '/home/linuxbrew/.linuxbrew/Cellar';
+	const cache = `${HOME}/.cache/Homebrew`;
+	let brewLeftovers = [
+		brewed('oldVersion', `${cellar}/gh/2.82.1`, 57), brewed('oldVersion', `${cellar}/node@24/24.11.1`, 95),
+		brewed('download', `${cache}/downloads/llvm--21.1.7.bottle.tar.gz`, 482), brewed('download', `${cache}/downloads/node@24--24.11.1.bottle.tar.gz`, 24),
+		brewed('log', `${HOME}/.cache/Homebrew/Logs/pnpm`, 0.2, 3), brewed('brokenLink', '/home/linuxbrew/.linuxbrew/bin/oldtool', 0),
+	];
+	register('scan_brew_cleanup', () => ({ items: brewLeftovers }));
+	register('clean_brew', () => after(1200, () => {
+		const freed_bytes = brewLeftovers.reduce((sum, { size_bytes }) => sum + (size_bytes ?? 0), 0);
+		brewLeftovers = [];
+		return { freed_bytes, left: [], problem: null };
+	}));
 	const left = (source: string, name: string, path: string, gb: number) => ({
 		source, name, path: `${HOME}/${path}`, size_bytes: gb * GB, modified_unix: Date.now() / 1000 - 86_400 * 210,
 	});
@@ -356,7 +372,30 @@ function registerApps(): void {
 		app('Disks', 'apt', 'gnome-disk-utility', '50.0', 5.6), app('Calculator', 'apt', 'gnome-calculator', '50.0', 4.1),
 		app('Characters', 'apt', 'gnome-characters', '50.0', 1.8), { ...app('Steam', 'apt', 'steam-launcher', '1.0.0.85', 0), size_bytes: null },
 	];
+	const brew = (kind: BrewKind, name: string, version: string, mb: number, description: string, more: Partial<BrewDetails> = {}): InstalledApp => ({
+		...app(name, 'brew', name, version, mb),
+		id: `brew:${kind}:${name}`,
+		brew: { kind, description, versions: [version], needed_by: [], pinned: false, own: false, ...more },
+	});
+	if (BLUEFIN) {
+		installed = [
+			...installed.filter(({ source }) => source === 'flatpak'),
+			brew('formula', 'bat', '0.26.1', 6.4, 'Clone of cat(1) with syntax highlighting and Git integration'),
+			brew('formula', 'fzf', '0.67.0', 4.8, 'Command-line fuzzy finder written in Go'),
+			brew('formula', 'gh', '2.83.2', 58, 'GitHub command-line tool', { versions: ['2.82.1', '2.83.2'] }),
+			brew('formula', 'node@24', '24.12.0', 96, 'Open-source, cross-platform JavaScript runtime environment', { needed_by: ['pnpm', 'yarn'] }),
+			brew('formula', 'pnpm', '10.26.1', 14, 'Fast, disk space efficient package manager'),
+			brew('formula', 'starship', '1.24.1', 9.7, 'Cross-shell prompt for astronauts', { pinned: true }),
+			brew('formula', 'zoxide', '0.9.8', 1.6, 'Shell extension to navigate your filesystem faster'),
+			brew('cask', 'mimmocrazy/tap/cleanux', '1.3.0', 92, 'See and clean up what fills your computer', { own: true }),
+			brew('cask', 'font-jetbrains-mono', '2.304', 11, 'JetBrains Mono'),
+		].sort((a, b) => a.name.localeCompare(b.name));
+	}
 	register('scan_installed_apps', () => installed);
+	register('uninstall_brew_package', (args) => after(1100, () => {
+		installed = installed.filter(({ identifier }) => identifier !== args?.name);
+		return `Uninstalled ${args?.name}`;
+	}));
 	for (const [command, key] of [['uninstall_apt_package', 'selector'], ['uninstall_snap', 'name'], ['uninstall_flatpak_user', 'appId'], ['uninstall_flatpak_system', 'appId']])
 		register(command, (args) => after(1100, () => {
 			installed = installed.filter(({ identifier }) => identifier !== args?.[key]);
@@ -444,7 +483,11 @@ export function registerApp(): void {
 	registerCleaner();
 	registerApps();
 	register('system_vitals', vitals);
-	register('package_managers_available', () => ({ flatpak: true, snap: true, dnf: false, pacman: false, dpkg: true }));
+	register('package_managers_available', () =>
+		BLUEFIN
+			? { flatpak: true, snap: false, dnf: false, pacman: false, dpkg: false, system_image: true, brew: true }
+			: { flatpak: true, snap: true, dnf: false, pacman: false, dpkg: true, brew: false }
+	);
 	register('detect_distro', () => ({ family: 'Debian' }));
 	register('save_preferences', () => null);
 	register('open_link', () => true);

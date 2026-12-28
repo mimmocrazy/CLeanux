@@ -40,6 +40,10 @@ HELPER="/usr/libexec/cleanux/cleanux-helper"
 DOC_DIR="/usr/share/doc/cleanux"
 POLICY_DIR="/usr/share/polkit-1/actions"
 POLICY="${POLICY_DIR}/org.cleanux.helper.policy"
+# Silverblue, Bluefin, Bazzite and the like are one read-only image: the helper has another place.
+IMAGE_MARKER="/run/ostree-booted"
+HELPER_LOCAL="/usr/local/libexec/cleanux/cleanux-helper"
+POLICY_LOCAL="/etc/polkit-1/actions/org.cleanux.helper.local.policy"
 
 OS_RELEASE="/etc/os-release"
 
@@ -118,7 +122,7 @@ detect_method() {
 		# shellcheck disable=SC1090
 		. "$OS_RELEASE"
 	fi
-	if [[ -e /run/ostree-booted ]]; then
+	if [[ -e "$IMAGE_MARKER" ]]; then
 		echo appimage # The system folders of an image-based system are read-only.
 	elif [[ " $ID $ID_LIKE " =~ \ (debian|ubuntu)\  ]] && have apt-get; then
 		echo apt
@@ -284,9 +288,12 @@ forget_rpm_key() {
 install_appimage() {
 	[[ $EUID -ne 0 ]] || die "run this without sudo: the app is installed for your user. It asks for the password by itself when it needs it."
 	fetch_checksums
-	local name with_helper=""
+	local name with_helper="" helper="$HELPER" policy="$POLICY" policy_file=org.cleanux.helper.policy
 	name="$(asset_named 'CLeanux_[0-9][0-9A-Za-z.]*_amd64[.]AppImage')"
-	if have sudo && [[ -d "$POLICY_DIR" && ! -e /run/ostree-booted ]]; then with_helper=1; fi
+	if [[ -e "$IMAGE_MARKER" ]]; then
+		helper="$HELPER_LOCAL" policy="$POLICY_LOCAL" policy_file=org.cleanux.helper.local.policy
+	fi
+	if have sudo && [[ -e "$IMAGE_MARKER" || -d "$POLICY_DIR" ]]; then with_helper=1; fi
 
 	step "CLeanux will be installed for your user"
 	say "  From     ${RELEASE_URL}/${name}"
@@ -296,8 +303,8 @@ install_appimage() {
 	say "           ${MENU_ICON}"
 	if [[ -n "$with_helper" ]]; then
 		say "  For cleaning system files and installing updates, with your administrator password:"
-		say "           ${HELPER}"
-		say "           ${POLICY}"
+		say "           ${helper}"
+		say "           ${policy}"
 	else
 		say "  ${DIM}System cleaning and updates stay off: this system has no place for the administrator helper.${RESET}"
 	fi
@@ -308,7 +315,7 @@ install_appimage() {
 	if [[ -n "$with_helper" ]]; then
 		fetch_verified cleanux-helper
 		fetch_verified install-helper.sh
-		fetch_verified org.cleanux.helper.policy
+		fetch_verified "$policy_file"
 	fi
 
 	chmod 755 "$WORK/$name"
@@ -370,6 +377,9 @@ uninstall() {
 			[[ ! -e "$path" ]] || system+=("$path")
 		done
 	fi
+	for path in "$HELPER_LOCAL" "$POLICY_LOCAL"; do # Never part of a package.
+		[[ ! -e "$path" ]] || system+=("$path")
+	done
 	for path in "$APPIMAGE" "$MENU_ENTRY" "$MENU_ICON"; do
 		[[ ! -e "$path" ]] || user+=("$path")
 	done
@@ -403,7 +413,9 @@ uninstall() {
 	fi
 	[[ -z "$rpm_key" ]] || forget_rpm_key
 	# The RPM of 1.1.1 and older leaves its folders behind, empty.
-	if [[ $((${#packages[@]} + ${#system[@]})) -gt 0 && -d "${HELPER%/*}" ]]; then as_root rmdir --ignore-fail-on-non-empty "${HELPER%/*}"; fi
+	for path in "${HELPER%/*}" "${HELPER_LOCAL%/*}"; do
+		if [[ $((${#packages[@]} + ${#system[@]})) -gt 0 && -d "$path" ]]; then as_root rmdir --ignore-fail-on-non-empty "$path"; fi
+	done
 	if [[ ${#packages[@]} -gt 0 && -d "$DOC_DIR" ]]; then as_root rmdir --ignore-fail-on-non-empty "$DOC_DIR"; fi
 	[[ ${#user[@]} -eq 0 ]] || rm -f -- "${user[@]}"
 	step "CLeanux was removed."

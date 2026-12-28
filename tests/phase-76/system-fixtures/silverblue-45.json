@@ -1,0 +1,103 @@
+{
+  "deployments" : [
+    {
+      "unlocked" : "none",
+      "requested-local-packages" : [],
+      "base-commit-meta" : {
+        "ostree.bootable" : true,
+        "ostree.composefs.digest.v0" : [
+          235,
+          89,
+          37,
+          91,
+          89,
+          55,
+          177,
+          146,
+          51,
+          14,
+          145,
+          15,
+          151,
+          129,
+          72,
+          83,
+          10,
+          192,
+          193,
+          137,
+          67,
+          82,
+          0,
+          124,
+          231,
+          177,
+          77,
+          150,
+          185,
+          159,
+          26,
+          169
+        ],
+        "rpmostree.inputhash" : "f1995e912593377fe97b8684de30e169a32c46336e000021fd90b0fa71493d65",
+        "version" : "45.1.4",
+        "ostree.linux" : "7.2.11-300.fc45.x86_64",
+        "ostree.container-cmd" : [
+          "/usr/bin/bash"
+        ],
+        "rpmostree.rpmmd-repos" : [
+          {
+            "id" : "repo-0",
+            "timestamp" : 4848092468782039040
+          },
+          {
+            "id" : "repo-1",
+            "timestamp" : -2861788618299539456
+          }
+        ]
+      },
+      "base-removals" : [],
+      "gpg-enabled" : true,
+      "pinned" : false,
+      "osname" : "fedora",
+      "base-remote-replacements" : {      },
+      "origin" : "fedora:fedora/45/x86_64/silverblue",
+      "regenerate-initramfs" : false,
+      "checksum" : "a205a59a6a05aa4b443269d2e92cbba9eb03f62ffd78db18730062eefe10c90b",
+      "requested-base-local-replacements" : [],
+      "id" : "fedora-a205a59a6a05aa4b443269d2e92cbba9eb03f62ffd78db18730062eefe10c90b.0",
+      "version" : "45.1.4",
+      "requested-local-fileoverride-packages" : [],
+      "requested-base-removals" : [],
+      "signatures" : [
+        [
+          true,
+          false,
+          false,
+          false,
+          false,
+          "4F50A6114CD5C6976A7F1179655A4B02F577861E",
+          1793218326,
+          0,
+          "RSA",
+          "SHA256",
+          "Fedora",
+          "fedora-45-primary@fedoraproject.org",
+          "4F50A6114CD5C6976A7F1179655A4B02F577861E",
+          0,
+          0
+        ]
+      ],
+      "requested-packages" : [],
+      "serial" : 0,
+      "timestamp" : 1793216574,
+      "staged" : false,
+      "booted" : true,
+      "packages" : [],
+      "base-local-replacements" : []
+    }
+  ],
+  "transaction" : null,
+  "cached-update" : null,
+  "update-driver" : null
+}

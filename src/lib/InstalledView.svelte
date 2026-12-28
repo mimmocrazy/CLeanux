@@ -13,7 +13,7 @@
 	import StatusCallout from './StatusCallout.svelte';
 	import UninstallConfirmDialog from './UninstallConfirmDialog.svelte';
 	import { formatBytes } from './format';
-	import { filterInstalled, needsRemovalCheck, sourceLabel, type SourceFilter } from './installedApps';
+	import { brewRefusal, filterInstalled, needsRemovalCheck, sourceLabel, type SourceFilter } from './installedApps';
 	import { reducedMotion } from './spring';
 	import { ensureScanned, installedAppsScan, packageManagers, refreshFilesystems } from './stores/scans.svelte';
 	import { toasts } from './toasts.svelte';
@@ -57,7 +57,7 @@
 	);
 	const rows = gradual(() => shown.length);
 	const anyManager = $derived(
-		packageManagers.dpkg || packageManagers.dnf || packageManagers.pacman || packageManagers.snap || packageManagers.flatpak
+		packageManagers.dpkg || packageManagers.dnf || packageManagers.pacman || packageManagers.snap || packageManagers.flatpak || packageManagers.brew
 	);
 
 	onMount(async () => {
@@ -126,6 +126,7 @@
 		const plan = removal.status === 'ready' ? removal.plan : null;
 		// The button is off until the list is on screen; nothing is sent without it either way.
 		if (needsRemovalCheck(app) && (plan === null || plan.blocked !== null)) return;
+		if (brewRefusal(app) !== null) return;
 		pending = null;
 
 		try {
@@ -149,6 +150,8 @@
 				return 'uninstall_dnf_package';
 			case 'pacman':
 				return 'uninstall_pacman_package';
+			case 'brew':
+				return 'uninstall_brew_package';
 		}
 	}
 
@@ -161,6 +164,8 @@
 				return { name: app.identifier };
 			case 'flatpak':
 				return { appId: app.identifier };
+			case 'brew':
+				return { kind: app.brew?.kind, name: app.identifier, versions: app.brew?.versions ?? [] };
 			default:
 				return { selector: app.identifier };
 		}
@@ -193,7 +198,7 @@
 	{#if apps === null && installedAppsScan.error}
 		<StatusCallout tone="error" title={t('The installed applications could not be read')} message={installedAppsScan.error} onRetry={rescan} />
 	{:else if apps === null && packageManagers.probed && !anyManager}
-		<p class="empty">{t('None of apt, dnf, pacman, snap or Flatpak is on this system, so there is nothing to list.')}</p>
+		<p class="empty">{t('None of apt, dnf, pacman, snap, Flatpak or Homebrew is on this system, so there is nothing to list.')}</p>
 	{:else if apps === null}
 		<Loader label={t('Reading installed applications')} />
 	{:else}
@@ -235,7 +240,7 @@
 								<span class="name">
 									<AppIcon src={app.icon_data_uri} name={app.name} colorKey={app.id} size={24} />
 									<span class="app-name">{app.name}</span>
-									{#if app.identifier !== app.name}<span class="identifier" title={app.identifier}>{app.identifier}</span>{/if}
+									{#if app.brew?.description}<span class="about" title={app.brew.description}>{app.brew.description}</span>{:else if app.identifier !== app.name}<span class="identifier" title={app.identifier}>{app.identifier}</span>{/if}
 								</span>
 							</td>
 							<td class="source-cell"><span class="origin">{origin(app)}</span></td>
@@ -407,6 +412,16 @@
 		font-weight: var(--font-weight-medium);
 	}
 
+	/* What a command-line program is for: its name alone seldom says. */
+	.about {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: var(--text-xs);
+		color: var(--color-ink-muted);
+	}
+
 	/* What the uninstaller acts on, and what tells two rows with the same name apart. */
 	.identifier {
 		min-width: 0;
@@ -502,7 +517,8 @@
 			visibility: hidden;
 		}
 
-		.identifier {
+		.identifier,
+		.about {
 			display: none;
 		}
 

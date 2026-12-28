@@ -13,7 +13,7 @@ import type { AppSource, InstalledApp } from './types';
 export type SourceFilter = AppSource | 'all';
 
 /** The order sources are offered in: the system's own package manager first. */
-const SOURCES: AppSource[] = ['apt', 'dnf', 'pacman', 'snap', 'flatpak'];
+const SOURCES: AppSource[] = ['apt', 'dnf', 'pacman', 'snap', 'flatpak', 'brew'];
 
 /** The name a person recognises, not the tool's. */
 export function sourceLabel(source: AppSource): string {
@@ -28,6 +28,8 @@ export function sourceLabel(source: AppSource): string {
 			return 'DNF';
 		case 'pacman':
 			return 'Pacman';
+		case 'brew':
+			return 'Homebrew';
 	}
 }
 
@@ -53,13 +55,13 @@ export function sourceOptions(apps: InstalledApp[]): { value: SourceFilter; labe
 	];
 }
 
-/** Search matches the display name and what the uninstaller acts on — a package or app id. */
+/** Search matches the name, what the uninstaller acts on (a package or app id), and what Homebrew says it is for. */
 export function filterInstalled(apps: InstalledApp[], search: string, source: SourceFilter): InstalledApp[] {
 	const needle = search.trim().toLowerCase();
 	return apps.filter(
 		(app) =>
 			(source === 'all' || app.source === source) &&
-			(needle === '' || app.name.toLowerCase().includes(needle) || app.identifier.toLowerCase().includes(needle))
+			[app.name, app.identifier, app.brew?.description ?? ''].some((text) => text.toLowerCase().includes(needle))
 	);
 }
 
@@ -87,4 +89,23 @@ export function installedLineFor(apps: InstalledApp[] | null): string | null {
 /** apt and dnf also remove whatever depends on a package, so what goes has to be asked first. */
 export function needsRemovalCheck(app: InstalledApp): boolean {
 	return app.source === 'apt' || app.source === 'dnf';
+}
+
+/** Why a Homebrew package cannot be uninstalled from here, by what brew already said about it. */
+export function brewRefusal(app: InstalledApp): string | null {
+	if (!app.brew) return null;
+	if (app.brew.own) {
+		return t('Homebrew needs your password to remove CLeanux, and can ask for it only in a terminal: {command}', {
+			command: 'brew uninstall --cask cleanux'
+		});
+	}
+	if (app.brew.needed_by.length > 0) {
+		return t('Other packages need it: {names}.', { names: app.brew.needed_by.join(', ') });
+	}
+	if (app.brew.pinned) {
+		return t('You pinned it in Homebrew. To let it go, run this in a terminal: {command}', {
+			command: `brew unpin ${app.identifier}`
+		});
+	}
+	return null;
 }

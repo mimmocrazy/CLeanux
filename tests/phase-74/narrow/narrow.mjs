@@ -13,6 +13,9 @@
  *   - in Italian (`NARROW_LANG=it`), a sentence is still in English.
  *
  * The pictures go to `target/visual/narrow/`, for the eye. Run it with `make narrow`.
+ * `NARROW_SYSTEM=ready` walks a machine whose system is one image, with a new one downloaded
+ * (`offered`: to download; `current`: none), which is phase 76.
+ * `NARROW_THEME=dark` takes the pictures in the dark theme.
  * `NARROW_WIDTHS=640` and `NARROW_SCREENS=1,5` (rail positions) shorten a run while working.
  */
 import { spawn } from 'node:child_process';
@@ -26,7 +29,9 @@ import { inspect } from './inspect.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const LANG = process.env.NARROW_LANG === 'it' ? 'it' : 'en';
-const OUT = join(ROOT, LANG === 'it' ? 'target/visual/narrow-it' : 'target/visual/narrow');
+const SYSTEM = process.env.NARROW_SYSTEM ?? '';
+const DARK = process.env.NARROW_THEME === 'dark';
+const OUT = join(ROOT, `target/visual/narrow${LANG === 'it' ? '-it' : ''}${SYSTEM && `-${SYSTEM}`}${DARK ? '-dark' : ''}`);
 const GALLERY_PORT = 1430;
 const DRIVER_PORT = Number(process.env.GALLERY_DRIVER_PORT ?? 4445);
 const BROWSER = process.env.GALLERY_BROWSER ?? '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/MiniBrowser';
@@ -34,8 +39,8 @@ const BROWSER = process.env.GALLERY_BROWSER ?? '/usr/lib/x86_64-linux-gnu/webkit
 const WIDTHS = (process.env.NARROW_WIDTHS ?? '1440,800,683,640').split(',').map(Number);
 const SCREENS = process.env.NARROW_SCREENS?.split(',').map(Number) ?? null;
 /* What there is to see, the same in every language. Fewer means the walk broke, or that a screen
-   offers less in one language than in the other: a walk that saw less must not pass. */
-const LEAST = { screens: 8, views: 20, dialogs: 22 };
+   offers less in one language than in the other: a walk that saw less must not pass. A system that is one image has no apt and no snap to ask about. */
+const LEAST = { screens: 8, views: 20, dialogs: SYSTEM ? 20 : 22 };
 
 function portOpens(port, timeoutMs = 30_000) {
 	const deadline = Date.now() + timeoutMs;
@@ -89,7 +94,7 @@ async function catalogue() {
 
 function stillEnglish(shown) {
 	/* A command is quoted as it runs, and a language is listed under its own name. */
-	const text = shown.replace(/systemctl( --\w+)* \w+/g, '');
+	const text = shown.replace(/(?:systemctl|brew)( \w+)?( --\w+)* \w+/g, '');
 	if (MACHINE.includes(shown) || shown === 'English') return false;
 	return ENGLISH.has(text) || COMMON.test(text) || words(text).some((word) => ONLY_ENGLISH.has(word));
 }
@@ -199,7 +204,7 @@ async function walk(share, port) {
 	});
 	try {
 		await browser.setWindowSize(WIDTHS[0], 760);
-		await browser.url(`http://127.0.0.1:${GALLERY_PORT}/?page=live-app&scheme=paper&lang=${LANG}`);
+		await browser.url(`http://127.0.0.1:${GALLERY_PORT}/?page=live-app&scheme=${DARK ? 'night' : 'paper'}&lang=${LANG}${SYSTEM && `&system=${SYSTEM}`}`);
 		await waitUntil(() => browser.execute(() => document.querySelectorAll('.rail-item').length > 0), { timeout: 20_000 });
 		await pause(3000);
 		for (const screen of share) {

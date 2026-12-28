@@ -1,0 +1,6 @@
+==> Would upgrade 1 dependency:
+oniguruma 6.9.9 -> 6.9.10
+==> Would upgrade 1 requested outdated package
+jq 1.7.0 -> 1.8.2 (514.2KB)
+==> 1 Pinned formula
+tree 2.0.0 -> 2.3.2

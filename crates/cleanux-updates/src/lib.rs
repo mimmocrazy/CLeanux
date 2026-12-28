@@ -22,6 +22,7 @@
 
 #![forbid(unsafe_code)]
 
+use cleanux_brew::{Brew, BrewUpdate};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -31,6 +32,7 @@ use std::time::SystemTime;
 use serde::{Deserialize, Serialize};
 
 pub mod removal;
+pub mod system_image;
 
 /// Read-only commands this crate runs. Absolute paths, never resolved through `PATH`.
 const APT_GET: &str = "/usr/bin/apt-get";
@@ -224,6 +226,22 @@ pub struct UpdateReport {
     /// system is genuinely current (as of whatever sync database `pacman -Qu` last saw).
     #[serde(default)]
     pub pacman_error: Option<String>,
+    /// The system itself on Silverblue and Bluefin, where it is one image and not packages.
+    /// `None` everywhere else, and when reading it failed.
+    #[serde(default)]
+    pub system: Option<system_image::SystemImage>,
+    #[serde(default)]
+    pub system_available: bool,
+    #[serde(default)]
+    pub system_error: Option<String>,
+    /// Homebrew's packages with a newer version, by the index already on this machine.
+    #[serde(default)]
+    pub brew: Vec<BrewUpdate>,
+    #[serde(default)]
+    pub brew_available: bool,
+    /// Same distinction as [`Self::apt_error`], for `brew outdated`.
+    #[serde(default)]
+    pub brew_error: Option<String>,
     pub context: SystemContext,
 }
 
@@ -827,14 +845,11 @@ pub fn flatpak_available() -> bool {
     Path::new(FLATPAK).is_file()
 }
 
-/// Whether this machine has dnf. Distinct from `cleanux_distro::dnf_available` (same binary,
-/// same answer, but that crate's copy exists for coarse IA gating rather than this crate's
-/// own update scan) — this repeats the check rather than importing it, matching how this
-/// crate already keeps its own `apt_available`/`snap_available`/`flatpak_available` rather
-/// than depending on `cleanux-dpkg`/`cleanux-snap`/`cleanux-flatpak` for them.
+/// Whether this machine is managed with dnf: `false` on an image-based system, which has the
+/// program and cannot use it. One answer for the whole app, so it is asked where it is decided.
 #[must_use]
 pub fn dnf_available() -> bool {
-    Path::new(DNF).is_file()
+    cleanux_distro::dnf_available()
 }
 
 /// Whether this machine has pacman. Distinct from `cleanux_distro::pacman_available` and
@@ -1103,6 +1118,8 @@ pub fn scan() -> UpdateReport {
     let flatpak_available = flatpak_available();
     let dnf_available = dnf_available();
     let pacman_available = pacman_available();
+    let system_available = system_image::system_image_available();
+    let homebrew = Brew::find();
 
     let (
         (apt, apt_error),
@@ -1110,12 +1127,19 @@ pub fn scan() -> UpdateReport {
         (flatpaks, flatpak_error),
         (dnf, dnf_error),
         (pacman, pacman_error),
+        (system, system_error),
+        (brew, brew_error),
     ) = thread::scope(|scope| {
         let apt_handle = apt_available.then(|| scope.spawn(scan_apt));
         let snap_handle = snap_available.then(|| scope.spawn(scan_snaps));
         let flatpak_handle = flatpak_available.then(|| scope.spawn(scan_flatpaks));
         let dnf_handle = dnf_available.then(|| scope.spawn(scan_dnf_updates));
         let pacman_handle = pacman_available.then(|| scope.spawn(scan_pacman_updates));
+        let system_handle = system_available
+            .then(|| scope.spawn(|| system_image::scan_system_image().map(|image| vec![image])));
+        let brew_handle = homebrew
+            .as_ref()
+            .map(|homebrew| scope.spawn(|| homebrew.updates()));
 
         (
             join_scan(apt_handle),
@@ -1123,6 +1147,8 @@ pub fn scan() -> UpdateReport {
             join_scan(flatpak_handle),
             join_scan(dnf_handle),
             join_scan(pacman_handle),
+            join_scan(system_handle),
+            join_scan(brew_handle),
         )
     });
 
@@ -1147,6 +1173,12 @@ pub fn scan() -> UpdateReport {
         pacman,
         pacman_available,
         pacman_error,
+        system: system.into_iter().next(),
+        system_available,
+        system_error,
+        brew,
+        brew_available: homebrew.is_some(),
+        brew_error,
         context: system_context(&ContextPaths::default()),
     }
 }
