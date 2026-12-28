@@ -92,6 +92,7 @@ pub fn run() {
         .manage(Arc::new(cleanup::CleanupState::new()))
         .invoke_handler(tauri::generate_handler![
             apps::scan_installed_apps,
+            apps::scan_brew_apps,
             apps::preview_uninstall,
             apps::uninstall_apt_package,
             apps::uninstall_snap,

@@ -317,6 +317,15 @@ export const distro = new DistroProbe();
  */
 export const installedAppsScan = new ScanStore<InstalledApp[]>();
 
+/** Homebrew's own part of that list. Its first answer can take seconds, so the rest does not wait. */
+export const brewAppsScan = new ScanStore<InstalledApp[]>();
+
+/** Everything installed, as far as it has been read. `null` until the first list is in. */
+export function installedAppsSoFar(): InstalledApp[] | null {
+	if (installedAppsScan.result === null) return null;
+	return [...installedAppsScan.result, ...(brewAppsScan.result ?? [])];
+}
+
 /**
  * Docker: the status and the container listing, and nothing live.
  *
@@ -380,6 +389,7 @@ export function resetScanStores() {
 		flatpakScan,
 		brewCleanupScan,
 		installedAppsScan,
+		brewAppsScan,
 		dockerStatus,
 		dockerListing,
 		dockerReclaimable,

@@ -391,7 +391,8 @@ function registerApps(): void {
 			brew('cask', 'font-jetbrains-mono', '2.304', 11, 'JetBrains Mono'),
 		].sort((a, b) => a.name.localeCompare(b.name));
 	}
-	register('scan_installed_apps', () => installed);
+	register('scan_installed_apps', () => installed.filter(({ source }) => source !== 'brew'));
+	register('scan_brew_apps', () => installed.filter(({ source }) => source === 'brew'));
 	register('uninstall_brew_package', (args) => after(1100, () => {
 		installed = installed.filter(({ identifier }) => identifier !== args?.name);
 		return `Uninstalled ${args?.name}`;

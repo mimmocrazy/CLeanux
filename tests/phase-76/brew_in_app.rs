@@ -89,3 +89,10 @@ fn cleanux_is_never_uninstalled_or_upgraded_from_here() {
     let refused = block_on(preview_brew_upgrade(PackageKind::Cask, vec![name]));
     assert!(refused.unwrap_err().contains("brew upgrade in a terminal"));
 }
+
+/// "Nothing installed" and "it would not say" are different answers.
+#[test]
+fn a_brew_that_fails_is_an_error_and_not_an_empty_list() {
+    let broken = Brew::find_in(&["/bin/false".into()]).expect("every Linux has it");
+    assert!(brew_apps(&broken).is_err());
+}

@@ -1188,6 +1188,7 @@ export const it = {
 	'Homebrew leftover': 'avanzo di Homebrew',
 	'Homebrew is keeping no old versions or downloads.': 'Homebrew non tiene vecchie versioni né download.',
 	'Homebrew could not be read': 'Impossibile leggere Homebrew',
+	'Reading Homebrew…': 'Leggo Homebrew…',
 	'Asking Homebrew': 'Chiedo a Homebrew',
 	'Looking for old versions and downloads it no longer needs.': 'Cerco vecchie versioni e download che non servono più.',
 	'in Homebrew’s own folders, no authentication': 'nelle cartelle di Homebrew, senza password',

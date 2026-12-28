@@ -74,7 +74,9 @@
 		filesystemsScan,
 		flatpakScan,
 		brewCleanupScan,
+		brewAppsScan,
 		installedAppsScan,
+		installedAppsSoFar,
 		packageManagers,
 		portsScan,
 		resetScanStores,
@@ -204,7 +206,7 @@
 		if (tab === 'docker') return dockerLineFor(dockerListing.result, dockerReclaimable.result);
 		if (tab !== 'applications') return null;
 		if (applicationsTab === 'live') return runningLineFor(processRefresh.listing, preferences.current.system_overrides);
-		if (applicationsTab === 'installed') return installedLineFor(installedAppsScan.result);
+		if (applicationsTab === 'installed') return installedLineFor(installedAppsSoFar(), brewAppsScan.result === null && brewAppsScan.pending);
 		if (applicationsTab === 'startup') return startupLineFor(startupScan.result);
 		return servicesLineFor(startupScan.result);
 	});
@@ -296,7 +298,7 @@
 	const applicationsTabs = $derived(
 		withCounts(
 			APPLICATIONS_SUBTABS,
-			applicationsTabCounts(processRefresh.listing, installedAppsScan.result, startupScan.result, preferences.current.system_overrides)
+			applicationsTabCounts(processRefresh.listing, installedAppsSoFar(), startupScan.result, preferences.current.system_overrides)
 		)
 	);
 	const cleanerTabs = $derived(withCounts(CLEANER_SUBTABS, cleanerTabCounts(cleanupScan.result)));
@@ -313,7 +315,7 @@
 		if (cleanerTab === 'packages') return packagesLineFor(snapScan.result, flatpakScan.result, packageManagers, brewCleanupScan.result);
 		return configsUnsupported ? null : configsLineFor(cleanupOrchestration.residualPackages);
 	});
-	const installedApps = $derived(installedAppsScan.result ?? []);
+	const installedApps = $derived(installedAppsSoFar() ?? []);
 	const installedShown = $derived(filterInstalled(installedApps, installedSearch, installedSource).length);
 	/** "12 of 40" beside a search, counted by the same rules the lists use. */
 	const startupHint = $derived.by(() => {
@@ -340,7 +342,7 @@
 			return { run: () => processRefresh.refresh(), busy: processRefresh.loading, at: processRefresh.updatedAt };
 		}
 		if (tab === 'applications' && applicationsTab === 'installed') {
-			return { run: () => installedView?.rescan(), busy: installedAppsScan.pending, at: installedAppsScan.updatedAt };
+			return { run: () => installedView?.rescan(), busy: installedAppsScan.pending || brewAppsScan.pending, at: installedAppsScan.updatedAt };
 		}
 		if (tab === 'applications' && startupAvailability.available) {
 			return { run: () => startupView?.rescan(), busy: startupScan.pending, at: startupScan.updatedAt };

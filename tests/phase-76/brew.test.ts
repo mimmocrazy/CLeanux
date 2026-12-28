@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import InstalledView from '../../src/lib/InstalledView.svelte';
 import PackagesView from '../../src/lib/PackagesView.svelte';
 import UpdatesView from '../../src/lib/UpdatesView.svelte';
-import { brewRefusal, filterInstalled } from '../../src/lib/installedApps';
+import { brewRefusal, filterInstalled, installedLineFor } from '../../src/lib/installedApps';
 import { failedUpdateManagers, updatePartsFor } from '../../src/lib/homeMetrics';
 import { resetScanStores } from '../../src/lib/stores/scans.svelte';
 import type { BrewDetails, BrewUpdate, InstalledApp, UpdateReport, UpgradePlan } from '../../src/lib/types';
@@ -74,7 +74,7 @@ const settle = () => vi.advanceTimersByTimeAsync(0);
 beforeEach(() => {
 	vi.useFakeTimers();
 	invoke.mockReset();
-	answers = { package_managers_available: MACHINE, updates_available: true };
+	answers = { package_managers_available: MACHINE, updates_available: true, scan_installed_apps: [] };
 	invoke.mockImplementation((command: string) => {
 		const answer = answers[command];
 		return answer instanceof Error ? Promise.reject(answer.message) : Promise.resolve(answer ?? null);
@@ -159,7 +159,7 @@ describe('Updates', () => {
 
 describe('Installed', () => {
 	async function openUninstall(which: InstalledApp) {
-		answers.scan_installed_apps = [which];
+		answers.scan_brew_apps = [which];
 		render(InstalledView);
 		await settle();
 		await fireEvent.click(screen.getByRole('button', { name: new RegExp(`Uninstall.*${which.name}`) }));
@@ -192,6 +192,86 @@ describe('Installed', () => {
 			await settle();
 		}
 		expect(calls('uninstall_brew_package')).toHaveLength(0);
+	});
+
+	const flatpak = (name: string): InstalledApp => ({ ...app(name), id: `flatpak:user:${name}`, source: 'flatpak', installation: 'user', brew: null });
+	/** A Homebrew that has not answered yet, and the way to make it answer. */
+	function slowBrew() {
+		let answer!: { resolve: (apps: InstalledApp[]) => void; reject: (why: string) => void };
+		answers.scan_brew_apps = new Promise<InstalledApp[]>((resolve, reject) => (answer = { resolve, reject }));
+		return answer;
+	}
+	const names = () => screen.getAllByRole('button', { name: /^Uninstall .*…$/ }).map((button) => button.getAttribute('aria-label'));
+
+	it('shows the rest at once, however long Homebrew takes, and then puts its programs in order', async () => {
+		answers.scan_installed_apps = [flatpak('Zed'), flatpak('Boxes')];
+		const brew = slowBrew();
+		render(InstalledView);
+		await settle();
+		expect(names()).toEqual(['Uninstall Boxes…', 'Uninstall Zed…']);
+
+		brew.resolve([app('fzf')]);
+		await settle();
+		expect(names()).toEqual(['Uninstall Boxes…', 'Uninstall fzf…', 'Uninstall Zed…']);
+	});
+
+	it('does not say there is nothing while Homebrew has yet to answer', async () => {
+		const brew = slowBrew();
+		render(InstalledView);
+		await settle();
+		expect(screen.getByRole('status', { name: 'Reading installed applications' })).toBeInTheDocument();
+		expect(screen.queryByText(/No source answered/)).toBeNull();
+
+		brew.resolve([app('fzf')]);
+		await settle();
+		expect(names()).toEqual(['Uninstall fzf…']);
+	});
+
+	it('says that Homebrew could not be read, beside what could, and tries it alone again', async () => {
+		answers.scan_installed_apps = [flatpak('Boxes')];
+		answers.scan_brew_apps = new Error('Homebrew stopped with exit status: 1');
+		render(InstalledView);
+		await settle();
+		expect(names()).toEqual(['Uninstall Boxes…']);
+		expect(screen.getByText('Homebrew could not be read')).toBeInTheDocument();
+
+		answers.scan_brew_apps = [app('fzf')];
+		await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+		await settle();
+		expect(screen.queryByText('Homebrew could not be read')).toBeNull();
+		expect(names()).toEqual(['Uninstall Boxes…', 'Uninstall fzf…']);
+		expect(calls('scan_installed_apps')).toHaveLength(1);
+	});
+
+	it('reads both again on Refresh, and only Homebrew after one of its packages goes', async () => {
+		answers.scan_installed_apps = [flatpak('Boxes')];
+		answers.scan_brew_apps = [app('fzf')];
+		const { component } = render(InstalledView);
+		await settle();
+		await component.rescan();
+		expect([calls('scan_installed_apps').length, calls('scan_brew_apps').length]).toEqual([2, 2]);
+
+		answers.uninstall_brew_package = 'Uninstalled fzf';
+		await fireEvent.click(screen.getByRole('button', { name: 'Uninstall fzf…' }));
+		await settle();
+		answers.scan_brew_apps = [];
+		await fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Uninstall/ }));
+		await settle();
+		expect(names()).toEqual(['Uninstall Boxes…']);
+		expect([calls('scan_installed_apps').length, calls('scan_brew_apps').length]).toEqual([2, 3]);
+	});
+
+	it('does not ask Homebrew where there is none', async () => {
+		answers.package_managers_available = { ...MACHINE, flatpak: true, brew: false };
+		render(InstalledView);
+		await settle();
+		expect(calls('scan_brew_apps')).toHaveLength(0);
+	});
+
+	it('says in the header that the count is still growing', () => {
+		expect(installedLineFor([flatpak('Boxes')], true)).toMatch(/^1 application.*Reading Homebrew…$/);
+		expect(installedLineFor([], true)).toBe('Reading Homebrew…');
+		expect(installedLineFor([flatpak('Boxes')])).not.toContain('Reading');
 	});
 
 	it('is found by what it does, since the name seldom says', () => {

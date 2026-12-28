@@ -68,10 +68,13 @@ export function filterInstalled(apps: InstalledApp[], search: string, source: So
 /**
  * The page's own sentence: how many apps, the space they take, and where they came from. Not every
  * source reports a size (a figure the backend could not read is `null`, never zero), so the total
- * says how many apps it covers when it does not cover all of them.
+ * says how many apps it covers when it does not cover all of them, and that Homebrew is still
+ * being read while it is.
  */
-export function installedLineFor(apps: InstalledApp[] | null): string | null {
+export function installedLineFor(apps: InstalledApp[] | null, readingBrew = false): string | null {
 	if (apps === null) return null;
+	const more = readingBrew ? ` ${t('Reading Homebrew…')}` : '';
+	if (apps.length === 0 && readingBrew) return more.trim();
 	const total = plural(apps.length, 'application', 'applications');
 	if (apps.length === 0) return `${total}.`;
 	const sized = apps.filter((app) => app.size_bytes !== null);
@@ -83,7 +86,7 @@ export function installedLineFor(apps: InstalledApp[] | null): string | null {
 				? `, ${bytes}`
 				: `, ${tn(sized.length, '{size} for the {n} that report a size|one', '{size} for the {n} that report a size', { size: bytes })}`;
 	const from = sourceCounts(apps).map(({ source, count }) => `${number(count)} ${sourceLabel(source)}`);
-	return `${total}${size}: ${from.join(', ')}.`;
+	return `${total}${size}: ${from.join(', ')}.${more}`;
 }
 
 /** apt and dnf also remove whatever depends on a package, so what goes has to be asked first. */

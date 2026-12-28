@@ -15,7 +15,7 @@
 	import { formatBytes } from './format';
 	import { brewRefusal, filterInstalled, needsRemovalCheck, sourceLabel, type SourceFilter } from './installedApps';
 	import { reducedMotion } from './spring';
-	import { ensureScanned, installedAppsScan, packageManagers, refreshFilesystems } from './stores/scans.svelte';
+	import { brewAppsScan, ensureScanned, installedAppsScan, installedAppsSoFar, packageManagers, refreshFilesystems } from './stores/scans.svelte';
 	import { toasts } from './toasts.svelte';
 	import type { InstalledApp, ManagerAvailability, RemovalCheck, RemovalPlan } from './types';
 	import { gradual } from './gradual.svelte';
@@ -48,7 +48,7 @@
 	let hot = $state<string | null>(null);
 	let table = $state<HTMLTableElement | null>(null);
 
-	const apps = $derived(installedAppsScan.result);
+	const apps = $derived(installedAppsSoFar());
 	const matching = $derived(filterInstalled(apps ?? [], search, source));
 	const shown = $derived(
 		[...matching].sort((a, b) =>
@@ -71,6 +71,7 @@
 		}
 		// Gated on real availability: a machine with none of the five has nothing to ask.
 		if (anyManager) void ensureScanned(installedAppsScan, 'scan_installed_apps');
+		if (packageManagers.brew) void ensureScanned(brewAppsScan, 'scan_brew_apps');
 	});
 
 	/**
@@ -79,19 +80,26 @@
 	 * and says so in a toast, rather than swapping it for an error.
 	 */
 	export async function rescan() {
-		const token = installedAppsScan.begin();
-		installedAppsScan.pending = true;
-		try {
-			installedAppsScan.set(await invoke<InstalledApp[]>('scan_installed_apps'), token);
-		} catch (cause) {
-			if (!installedAppsScan.current(token)) return;
-			if (installedAppsScan.result === null) installedAppsScan.error = tb(cause);
-			else toasts.error(tb(cause));
-		} finally {
-			if (installedAppsScan.current(token)) installedAppsScan.pending = false;
-		}
+		await Promise.all([rescanSystem(), packageManagers.brew && rescanBrew()]);
 	}
 
+	const rescanSystem = () => readAgain(installedAppsScan, 'scan_installed_apps');
+	const rescanBrew = () => readAgain(brewAppsScan, 'scan_brew_apps');
+
+	async function readAgain(scan: typeof installedAppsScan, command: string) {
+		const token = scan.begin();
+		scan.pending = true;
+		scan.error = null;
+		try {
+			scan.set(await invoke<InstalledApp[]>(command), token);
+		} catch (cause) {
+			if (!scan.current(token)) return;
+			if (scan.result === null) scan.error = tb(cause);
+			else toasts.error(tb(cause));
+		} finally {
+			if (scan.current(token)) scan.pending = false;
+		}
+	}
 
 	/** Two sizes make a comparison; one tile filling the field says nothing. */
 	const pictured = $derived((apps ?? []).filter((app) => (app.size_bytes ?? 0) > 0).length > 1);
@@ -131,7 +139,7 @@
 
 		try {
 			toasts.success(await invoke<string>(uninstallCommand(app), uninstallArgs(app, plan?.packages ?? [])));
-			await rescan();
+			await (app.source === 'brew' ? rescanBrew() : rescanSystem());
 			void refreshFilesystems();
 		} catch (cause) {
 			toasts.error(tb(cause));
@@ -199,9 +207,12 @@
 		<StatusCallout tone="error" title={t('The installed applications could not be read')} message={installedAppsScan.error} onRetry={rescan} />
 	{:else if apps === null && packageManagers.probed && !anyManager}
 		<p class="empty">{t('None of apt, dnf, pacman, snap, Flatpak or Homebrew is on this system, so there is nothing to list.')}</p>
-	{:else if apps === null}
+	{:else if apps === null || (apps.length === 0 && brewAppsScan.pending)}
 		<Loader label={t('Reading installed applications')} />
 	{:else}
+		{#if brewAppsScan.error}
+			<StatusCallout tone="error" title={t('Homebrew could not be read')} message={brewAppsScan.error} onRetry={rescanBrew} />
+		{/if}
 		{#if pictured}
 			<div class="picture">
 				<AppMosaic apps={matching} {hot} onHot={(id) => (hot = id)} onPick={find} />

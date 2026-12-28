@@ -102,7 +102,10 @@ pub struct BrewDetails {
     pub own: bool,
 }
 
-/// Scans apt, snap and both Flatpak installations, returning one combined list.
+/// Scans apt, snap, both Flatpak installations, dnf and pacman, returning one combined list.
+///
+/// Homebrew is not among them: it can take several seconds to answer the first time, and nobody
+/// should wait for it to see the rest. [`scan_brew_apps`] asks it on its own.
 ///
 /// Async because it spawns several subprocesses (`dpkg -S`, `dpkg-query`, `apt-mark`, `flatpak
 /// list` twice) and opens snapd's socket, in sequence.
@@ -113,8 +116,6 @@ pub async fn scan_installed_apps(
     let state = Arc::clone(&state);
 
     try_blocking(move || {
-        // Homebrew takes a second or two to answer, so it does that beside the others.
-        let brew = std::thread::spawn(brew_apps);
         let mut apps = apt_apps(&state);
         apps.extend(snap_apps(&state));
 
@@ -127,12 +128,18 @@ pub async fn scan_installed_apps(
 
         apps.extend(dnf_apps(&state));
         apps.extend(pacman_apps(&state));
-        apps.extend(brew.join().unwrap_or_default());
 
         apps.sort_by_key(|app| app.name.to_lowercase());
         Ok(apps)
     })
     .await
+}
+
+/// What was installed from Homebrew, or why it would not say. A machine without it has none.
+#[tauri::command]
+pub async fn scan_brew_apps() -> Result<Vec<InstalledApp>, String> {
+    try_blocking(|| Brew::find().map_or_else(|| Ok(Vec::new()), |homebrew| brew_apps(&homebrew)))
+        .await
 }
 
 /// `{source}:{identifier}` id formats, pulled out as pure functions so `tests/phase-34/
@@ -321,17 +328,13 @@ fn pacman_apps(state: &ProcessState) -> Vec<InstalledApp> {
 
 /// What was installed from Homebrew on purpose. The packages that came along with those are left
 /// out, as the libraries of every other source are.
-fn brew_apps() -> Vec<InstalledApp> {
-    let Some(homebrew) = Brew::find() else {
-        return Vec::new();
-    };
-    homebrew
-        .installed()
-        .unwrap_or_default()
+fn brew_apps(homebrew: &Brew) -> Result<Vec<InstalledApp>, String> {
+    Ok(homebrew
+        .installed()?
         .into_iter()
         .filter(|package| package.on_request)
         .map(brew_app)
-        .collect()
+        .collect())
 }
 
 fn brew_app(package: BrewPackage) -> InstalledApp {
