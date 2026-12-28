@@ -37,8 +37,7 @@ cask "cleanux" do
   end
 
   zap trash: [
-    "~/.cache/org.cleanux.app",
-    "~/.config/org.cleanux.app",
+    "~/.config/cleanux",
     "~/.local/share/org.cleanux.app",
   ]
 end

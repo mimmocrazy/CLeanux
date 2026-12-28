@@ -43,6 +43,14 @@ grep -qx '  version "1.2.3"' <<<"$cask" || fail "the cask has another version"
 grep -qx "  sha256 \"$sum\"" <<<"$cask" || fail "the cask has another checksum"
 ! grep -q '@[A-Z0-9]*@' <<<"$cask" || fail "a placeholder was left in the cask"
 
+# --zap promises to take the settings away: the folders are the ones the app really uses.
+settings="$(sed -n 's/.*base\.join("\([a-z]*\)")\.join("preferences\.json").*/\1/p' src-tauri/src/preferences.rs)"
+identifier="$(sed -n 's/.*"identifier": "\([^"]*\)".*/\1/p' src-tauri/tauri.conf.json)"
+[[ -n "$settings" && -n "$identifier" ]] || fail "the app's own folders were not found"
+for folder in "~/.config/$settings" "~/.local/share/$identifier"; do
+	grep -qxF "    \"$folder\"," <<<"$cask" || fail "--zap leaves $folder"
+done
+
 for wrong in "v1.2.3 $sum" "1.2 $sum" "1.2.3 abc" '1.2.3"; system("x") '"$sum"; do
 	# shellcheck disable=SC2086
 	if scripts/homebrew-cask.sh $wrong >/dev/null 2>&1; then fail "accepted: $wrong"; fi
