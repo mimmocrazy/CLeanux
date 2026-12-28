@@ -206,9 +206,8 @@ describe('the expanded rail is exactly what it was', () => {
 		// The one JavaScript read is the tooltip; nothing else in the markup may depend on the
 		// breakpoint, or every test that renders this component tests a state it did not ask for.
 		const reads = SOURCE.match(/collapsed\.current/g) ?? [];
-		expect(reads).toHaveLength(2);
+		expect(reads).toHaveLength(1);
 		expect(SOURCE).toMatch(/title=\{collapsed\.current \? item\.label : undefined\}/);
-		expect(SOURCE).toMatch(/title=\{collapsed\.current \? SETTINGS\.label : undefined\}/);
 	});
 });
 
@@ -256,7 +255,8 @@ describe('the tooltip appears exactly when the label disappears', () => {
 		stubViewportMatches(false);
 		const { container } = render(NavRail, { tab: 'home', onSelect: () => {} });
 
-		for (const item of container.querySelectorAll('.rail-item')) {
+		// Settings is a gear with no visible label since Phase 75B: its tooltip repeats nothing.
+		for (const item of container.querySelectorAll('.rail-item:not(.settings)')) {
 			expect(item).not.toHaveAttribute('title');
 		}
 	});

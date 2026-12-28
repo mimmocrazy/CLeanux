@@ -447,6 +447,7 @@ export function registerApp(): void {
 	register('package_managers_available', () => ({ flatpak: true, snap: true, dnf: false, pacman: false, dpkg: true }));
 	register('detect_distro', () => ({ family: 'Debian' }));
 	register('save_preferences', () => null);
+	register('open_link', () => true);
 	register('load_preferences', () => ({
 		refresh_seconds: new URLSearchParams(location.search).get('every') === '0' ? 0 : 2, sort_column: 'memory', sort_descending: true, show_system: false, system_overrides: {}, onboarding_completed: true, ui_scale: 1,
 		vitals_poll_ms: 2000, big_files_min_size_bytes: GB, window_width: 1440, window_height: 900, window_maximized: false,

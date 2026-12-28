@@ -108,3 +108,9 @@ path = "../tests/phase-41/preferences_atomic.rs"
 [[test]]
 name = "phase42_disk_dpkg_honest_failures"
 path = "../tests/phase-42/disk_dpkg_honest_failures.rs"
+
+# Phase 75B. The two addresses Settings can open: a closed list, and the environment a browser
+# started from the AppImage gets. Opens nothing.
+[[test]]
+name = "phase75_links"
+path = "../tests/phase-75/links.rs"

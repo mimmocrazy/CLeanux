@@ -31,6 +31,8 @@ pub mod dpkg;
 mod helper;
 mod helper_version;
 mod leftovers;
+// `pub` for the same reason as `disk`: `tests/phase-75/links.rs` checks what can be opened.
+pub mod links;
 mod network;
 mod packages;
 mod paths;
@@ -102,6 +104,7 @@ pub fn run() {
             processes::terminate_process,
             preferences::load_preferences,
             preferences::save_preferences,
+            links::open_link,
             cleanup::scan_cleanup,
             cleanup::delete_cleanup_items,
             devcache::scan_dev_caches,

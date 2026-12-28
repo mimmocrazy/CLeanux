@@ -53,7 +53,7 @@ describe('decisions are taken on the state, not on its name', () => {
 		locale.set('it');
 		expect(formatContainerState('exited')).not.toBe('exited');
 		render(DockerView);
-		const all = await screen.findByRole('checkbox', { name: 'Seleziona tutti i container eliminabili' });
+		const all = await screen.findByRole('checkbox', { name: 'Seleziona i container eliminabili' });
 		expect(all).toBeEnabled();
 		await fireEvent.click(all);
 		const ticked = screen.getAllByRole<HTMLInputElement>('checkbox').filter((box) => box.checked && box !== all);

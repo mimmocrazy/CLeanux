@@ -83,22 +83,22 @@ const WHOLE: [english: string, italian: string][] = [
 	['Container 1f2e3d restarted.', 'Container 1f2e3d riavviato.'],
 	['Container 1f2e3d removed.', 'Container 1f2e3d rimosso.'],
 	['Stack shop: nothing to do — all 3 container(s) were already started.', 'Stack shop: niente da fare — tutti i 3 container erano già avviati.'],
-	['Containers outside a stack: 1 container(s) stopped.', 'Container fuori dagli stack: 1 container fermato.'],
+	['Containers outside a stack: 1 container(s) stopped.', 'Container senza stack: 1 container fermato.'],
 	['Stack shop: 2 container(s) restarted, 1 already restarted.', 'Stack shop: 2 container riavviati, 1 già riavviati.'],
 	[
 		'Stack shop: 2 container(s) started. 1 failed: shop-db: no longer exists — it was removed since the preview',
-		'Stack shop: 2 container avviati. 1 non riuscito: shop-db: non esiste più — è stato rimosso dopo l’anteprima'
+		'Stack shop: 2 container avviati. 1 non riuscito: shop-db: non esiste più — è stato rimosso nel frattempo'
 	],
 	['Removed 1 item(s), freeing 0 bytes.', '1 elemento rimosso, 0 B liberati.'],
-	['Authentication was cancelled; nothing was deleted after that', 'Autenticazione annullata; da lì in poi non è stato eliminato nulla'],
+	['Authentication was cancelled; nothing was deleted after that', 'Autenticazione annullata; dopo non è stato eliminato altro'],
 	['Enabled cups.service', 'Attivato cups.service'],
-	['Disabled cups.service. cups.service is already disabled.', 'Disattivato cups.service. cups.service è già disattivata.'],
+	['Disabled cups.service. cups.service is already disabled.', 'Disattivato cups.service. cups.service è già disattivato.'],
 	['Stopped Docker', 'Docker fermato'],
-	["dnf's repository metadata was refreshed, but 1 repository could not be reached: updates", 'I metadati dei repository di dnf sono aggiornati, ma 1 repository non era raggiungibile: updates'],
-	["dnf's repository metadata was refreshed, but 2 repositories could not be reached: a, b", 'I metadati dei repository di dnf sono aggiornati, ma 2 repository non erano raggiungibili: a, b'],
+	["dnf's repository metadata was refreshed, but 1 repository could not be reached: updates", 'L’elenco di dnf è aggiornato, tranne 1 repository non raggiungibile: updates'],
+	["dnf's repository metadata was refreshed, but 2 repositories could not be reached: a, b", 'L’elenco di dnf è aggiornato, tranne 2 repository non raggiungibili: a, b'],
 	[
 		'This uninstall is not the one you confirmed: it would now also remove curl. Nothing was removed. Open the uninstall again to review the current list.',
-		'Questa disinstallazione non è quella che hai confermato: ora rimuoverebbe anche curl. Non è stato rimosso nulla. Riapri la disinstallazione per vedere l’elenco attuale.'
+		'L’elenco è cambiato dopo la tua conferma: ora verrebbe rimosso anche curl. Non è stato rimosso nulla. Riapri la disinstallazione per rivederlo.'
 	]
 ];
 

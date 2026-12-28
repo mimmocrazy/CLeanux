@@ -158,7 +158,8 @@
 		{/each}
 	</ul>
 
-	<!-- Phase 75: Settings, a row like the seven above and apart from them.
+	<!-- Phase 75B: Settings is its gear alone, beside the other quiet control; its name is the
+	     label and the tooltip.
 	     Phase 61D.1: the appearance switch. One quiet control that cycles System → Light → Dark
 	     and says which one is on; the full name is its label, so a screen reader hears the state. -->
 	<div class="rail-foot">
@@ -168,13 +169,12 @@
 			class:active={tab === SETTINGS.id}
 			aria-current={tab === SETTINGS.id ? 'page' : undefined}
 			aria-label={SETTINGS.label}
-			title={collapsed.current ? SETTINGS.label : undefined}
+			title={SETTINGS.label}
 			onclick={() => onSelect(SETTINGS.id)}
 		>
 			<span class="rail-icon" aria-hidden="true">
 				<SETTINGS.icon size={16} strokeWidth={1.75} />
 			</span>
-			<span class="label">{SETTINGS.label}</span>
 		</button>
 		<button
 			type="button"
@@ -335,30 +335,17 @@
 	}
 
 	.rail-foot {
-		--row: var(--control-md);
 		display: flex;
 		align-items: center;
+		justify-content: space-between;
 		gap: var(--space-1);
 		margin: auto 0 0;
-		padding: var(--space-3) var(--space-2);
+		padding-block: var(--space-3);
+		/* The gear falls under the icons above it, and the switch ends where the figures end. */
+		padding-inline: calc(var(--space-2) + var(--space-3) + (var(--icon-md) - var(--control-sm)) / 2);
 	}
 
-	.settings {
-		flex: 1;
-		min-width: 0;
-		transition:
-			background-color var(--motion-fast) var(--ease-standard),
-			color var(--motion-fast) var(--ease-standard);
-	}
-
-	.settings:hover {
-		background: color-mix(in srgb, var(--color-ink) 6%, transparent);
-	}
-
-	.settings.active {
-		background: color-mix(in srgb, var(--color-ink) 11%, transparent);
-	}
-
+	.settings,
 	.appearance {
 		display: flex;
 		align-items: center;
@@ -366,6 +353,7 @@
 		flex-shrink: 0;
 		width: var(--control-sm);
 		height: var(--control-sm);
+		padding: 0;
 		border: 0;
 		border-radius: var(--radius-sm);
 		background: transparent;
@@ -376,8 +364,14 @@
 			color var(--motion-fast) var(--ease-standard);
 	}
 
+	.settings:hover,
 	.appearance:hover {
 		background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+		color: var(--color-ink);
+	}
+
+	.settings.active {
+		background: color-mix(in srgb, var(--color-ink) 11%, transparent);
 		color: var(--color-ink);
 	}
 
@@ -419,10 +413,6 @@
 		.rail-foot {
 			flex-direction: column;
 			padding-inline: var(--space-1);
-		}
-
-		.settings {
-			flex: none;
 		}
 	}
 

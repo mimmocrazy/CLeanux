@@ -1,12 +1,15 @@
 <script lang="ts">
+	import { invoke } from '@tauri-apps/api/core';
+	import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
 	import { version } from '../../package.json';
 	import { locale, number, t, type LanguageChoice } from './i18n/index.svelte';
 	import Segmented from './Segmented.svelte';
 	import { appearance, type Appearance } from './stores/appearance.svelte';
 	import { UI_SCALE_STEPS, uiScale } from './stores/uiScale.svelte';
+	import { toasts } from './toasts.svelte';
 
 	/**
-	 * Phase 75 — how CLeanux looks and speaks, and nothing else.
+	 * Phase 75 — how CLeanux looks and speaks, and where it comes from.
 	 *
 	 * Each row is one choice with all of its answers in sight, and a choice is applied where you
 	 * stand: there is nothing to save and nothing to restart. The theme is the rail's switch and
@@ -36,6 +39,23 @@
 	const sizes = $derived(
 		UI_SCALE_STEPS.map((step) => ({ value: String(step), label: `${number(Math.round(step * 100))}%` }))
 	);
+
+	/* The address is in sight before it is opened. The backend is told which of the two, never an
+	   address: it has its own list, and nothing else can be opened. */
+	const links = $derived([
+		{ link: 'website', name: t('Website'), hint: '', address: 'cleanux.pages.dev' },
+		{
+			link: 'repository',
+			name: t('Source code'),
+			hint: t('CLeanux is open source. You can report a problem there too.'),
+			address: 'github.com/mimmocrazy/CLeanux'
+		}
+	]);
+
+	async function open(link: string, address: string) {
+		const opened = await invoke<boolean>('open_link', { link }).catch(() => false);
+		if (!opened) toasts.error(t('The browser did not open. The address is {address}.', { address }));
+	}
 </script>
 
 <dl class="settings">
@@ -75,6 +95,20 @@
 		<dt><span class="name">{t('Version')}</span></dt>
 		<dd class="version">{version}</dd>
 	</div>
+	{#each links as { link, name, hint, address } (link)}
+		<div class="setting">
+			<dt>
+				<span class="name">{name}</span>
+				{#if hint}<span class="hint">{hint}</span>{/if}
+			</dt>
+			<dd>
+				<button type="button" class="btn" onclick={() => open(link, address)}>
+					{address}
+					<ArrowUpRight size={14} strokeWidth={1.75} aria-hidden="true" />
+				</button>
+			</dd>
+		</div>
+	{/each}
 </dl>
 
 <style>

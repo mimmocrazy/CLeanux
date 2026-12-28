@@ -29,6 +29,11 @@ const EXEMPT: &[(&str, &str, &str)] = &[
         "SYSTEMCTL_BINARY",
         "only the exit code is read",
     ),
+    (
+        "src-tauri/src/links.rs",
+        "XDG_OPEN_BINARY",
+        "nothing it prints is read, and the browser it starts must keep the user's language",
+    ),
 ];
 
 fn rust_files(directory: &Path, found: &mut Vec<PathBuf>) {

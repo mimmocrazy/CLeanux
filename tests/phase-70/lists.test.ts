@@ -24,6 +24,7 @@ const OURS: Record<string, string> = {
 	'ResizeHandles.svelte': 'the fixed edges of the window',
 	'RowMenu.svelte': 'verbs written in the app',
 	'Segmented.svelte': 'options written in the app',
+	'SettingsView.svelte': 'the two fixed links',
 	'Silhouette.svelte': 'by position',
 	'Skeleton.svelte': 'by position',
 	'SocketList.svelte': 'by position, and the fixed folded groups',
