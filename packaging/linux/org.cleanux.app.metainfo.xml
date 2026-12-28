@@ -114,6 +114,13 @@
   </languages>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.2.0" date="2026-12-28">
+      <url type="details">https://github.com/mimmocrazy/CLeanux/releases/tag/v1.2.0</url>
+      <description>
+        <p>CLeanux now speaks Italian. It follows the language of your desktop, and you can choose another one in the new Settings.</p>
+        <p>Settings also has the theme and the size of the interface.</p>
+      </description>
+    </release>
     <release version="1.1.5" date="2026-12-27" urgency="high">
       <url type="details">https://github.com/mimmocrazy/CLeanux/releases/tag/v1.1.5</url>
       <description>
