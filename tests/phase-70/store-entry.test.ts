@@ -3,7 +3,9 @@
  * CLeanux as "cleanux", with no logo, no images and an unknown licence, until the computer had
  * downloaded the repository's own catalogue.
  */
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { storeEntry } from '../../scripts/store-entry.mjs';
@@ -33,8 +35,35 @@ describe('the store entry in the package', () => {
 		const rest = parse(card);
 		rest.querySelector('releases')!.remove();
 		entry.querySelector('pkgname')!.remove();
-		const flat = (doc: Document) => doc.querySelector('component')!.textContent!.replace(/\s+/g, ' ').trim();
-		expect(flat(entry)).toBe(flat(rest));
+		// The languages are side by side in the card and one after the other here: same sentences.
+		const sentences = (doc: Document) =>
+			[...doc.querySelectorAll('component *')]
+				.filter((element) => element.children.length === 0)
+				.map((element) => `${element.tagName}: ${element.textContent!.trim()}`)
+				.sort();
+		expect(sentences(entry)).toEqual(sentences(rest));
+	});
+
+	it('has one whole description per language, as a catalogue wants', () => {
+		const descriptions = [...entry.querySelectorAll('component > description')];
+		expect(descriptions.map((element) => element.getAttribute('xml:lang'))).toEqual([null, 'it']);
+		expect(entry.querySelectorAll('description [*|lang]')).toHaveLength(0);
+		const shape = (element: Element) => [...element.querySelectorAll('*')].map((child) => child.tagName);
+		expect(shape(descriptions[1])).toEqual(shape(descriptions[0]));
+	});
+
+	// The clean systems of a release ask the same tool, but only after the tag is out.
+	const tool = spawnSync('appstreamcli', ['--version']).status === 0;
+	it.skipIf(!tool)('is accepted by the tool the stores read it with', () => {
+		const folder = mkdtempSync(join(tmpdir(), 'cleanux-entry-'));
+		try {
+			const file = join(folder, 'entry.xml');
+			writeFileSync(file, storeEntry(card, 'cleanux-stable-main'));
+			const { status, stdout } = spawnSync('appstreamcli', ['validate', '--no-net', file], { encoding: 'utf8' });
+			expect(status, stdout).toBe(0);
+		} finally {
+			rmSync(folder, { recursive: true });
+		}
 	});
 
 	it('has the origin of the repository, or the store would list the app twice', () => {
