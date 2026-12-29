@@ -2,8 +2,7 @@ cask "cleanux" do
   version "@VERSION@"
   sha256 "@SHA256@"
 
-  url "https://github.com/mimmocrazy/CLeanux/releases/download/v#{version}/CLeanux_#{version}_x86_64.tar.gz",
-      verified: "github.com/mimmocrazy/CLeanux/"
+  url "https://github.com/mimmocrazy/CLeanux/releases/download/v#{version}/CLeanux_#{version}_x86_64.tar.gz"
   name "CLeanux"
   desc "Shows what fills a computer, and cleans it only after a preview"
   homepage "https://cleanux.pages.dev/"

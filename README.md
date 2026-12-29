@@ -34,7 +34,7 @@ One window, seven sections. Every large coloured shape is something on your comp
 - **Applications:** running processes grouped by application, installed applications by size, login apps, and services.
 - **Disk usage:** where the space went, folder by folder, including what could not be measured.
 - **Cleaner:** caches, Trash, package downloads, settings left by removed packages, old Snap revisions, unused Flatpak runtimes, large files, and forgotten build folders such as `node_modules`, `target` and `.venv`.
-- **Updates:** APT, DNF, Pacman, Snap and Flatpak in one place, with the reason when a package is held back or still rolling out.
+- **Updates:** APT, DNF, Pacman, Snap, Flatpak, Homebrew and the system image of Silverblue and Bluefin in one place, with the reason when a package is held back or still rolling out.
 - **Ports:** which programs are listening, and which of them can be reached from outside this computer.
 - **Docker:** containers by memory or CPU, live logs, stacks, and the space that images and volumes can give back.
 
@@ -48,6 +48,7 @@ One window, seven sections. Every large coloured shape is something on your comp
 |---|---|
 | **Ubuntu, Debian** and derivatives | `sudo apt install ./CLeanux_amd64.deb` |
 | **Fedora** | `sudo dnf install ./CLeanux_x86_64.rpm` |
+| **Bluefin, Silverblue, Bazzite** | `brew install --cask mimmocrazy/tap/cleanux` |
 | **Arch and others** | `chmod +x CLeanux_amd64.AppImage`, then open it |
 
 - **Needs** an x86-64 computer with glibc 2.39 or newer: Ubuntu 24.04, Debian 13, Fedora 40 and later.
@@ -100,6 +101,17 @@ sudo dnf install cleanux
 ```
 
 DNF shows the key and asks whether to trust it. Its fingerprint is `1154 BF18 046A A3DA 5A49 1F23 88EE 70E9 C152 E4A9`. After installing from the `.rpm` file, the first `dnf upgrade` in a terminal asks the same, once; the software store does not ask.
+
+</details>
+
+<details>
+<summary>Use Homebrew, for Bluefin, Silverblue and Bazzite</summary>
+
+```sh
+brew install --cask mimmocrazy/tap/cleanux
+```
+
+Homebrew asks for your password once, to put the part that runs as administrator in `/usr/local`. Update with `brew upgrade --cask cleanux`, remove with `brew uninstall --cask cleanux`. Without Homebrew, the installer below works there too.
 
 </details>
 

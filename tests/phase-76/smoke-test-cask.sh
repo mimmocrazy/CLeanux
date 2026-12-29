@@ -39,8 +39,9 @@ git -C "$tap" add .
 git -C "$tap" -c user.name=qa -c user.email=qa@localhost commit -qm qa
 
 check "brew's own style rules" 'brew style --cask "$cask"'
+check "nothing brew is about to stop accepting" '! brew info --cask "$cask" 2>&1 | grep -i deprecated'
 # The release is not published yet: the same file, from this computer.
-sed -i -e "s|^  url .*|  url \"file:///rel/CLeanux_${version}_x86_64.tar.gz\"|" -e '/verified:/d' "$tap/Casks/cleanux.rb"
+sed -i -e "s|^  url .*|  url \"file:///rel/CLeanux_${version}_x86_64.tar.gz\"|" "$tap/Casks/cleanux.rb"
 
 installed() {
 	check "$1: the app is where brew keeps AppImages" '[[ -x ~/Applications/CLeanux.AppImage ]]'
