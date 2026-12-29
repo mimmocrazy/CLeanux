@@ -49,7 +49,7 @@ One window, seven sections. Every large coloured shape is something on your comp
 | **Ubuntu, Debian** and derivatives | `sudo apt install ./CLeanux_amd64.deb` |
 | **Fedora** | `sudo dnf install ./CLeanux_x86_64.rpm` |
 | **Bluefin, Silverblue, Bazzite** | `brew install --cask mimmocrazy/tap/cleanux` |
-| **Arch and others** | `chmod +x CLeanux_amd64.AppImage`, then open it |
+| **Arch** and derivatives | `chmod +x CLeanux_amd64.AppImage`, then open it |
 
 - **Needs** an x86-64 computer with glibc 2.39 or newer: Ubuntu 24.04, Debian 13, Fedora 40 and later.
 - **Updates:** the DEB and the RPM add CLeanux's signed repository, so new versions arrive with the system's. Removing CLeanux removes the repository too.
