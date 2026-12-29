@@ -4,8 +4,8 @@
 //! This asks each package manager for the full list so it can be shown before anything is
 //! confirmed. The helper works the plan out again on its own and refuses if the two differ.
 
+use cleanux_command::system_command;
 use std::path::Path;
-use std::process::Command;
 
 use serde::Serialize;
 
@@ -183,7 +183,7 @@ pub fn dnf_protected_names(directory: &Path) -> Vec<String> {
 
 /// What rpm objects to about erasing exactly `packages`; empty when it would go through.
 fn rpm_erase_test(packages: &[String]) -> Result<String, String> {
-    let output = Command::new(RPM)
+    let output = system_command(RPM)
         .args(["-e", "--test", "--"])
         .args(packages)
         .env("LC_ALL", "C")

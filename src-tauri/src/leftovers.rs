@@ -8,30 +8,20 @@
 //!
 //! # Graceful degradation
 //!
-//! Neither snapd's socket nor the `flatpak` binary is guaranteed to be reachable. Matching
-//! `packages.rs`'s own posture, a source that cannot be queried is reported as an empty group
-//! rather than guessed in either direction — never "so everything under `~/snap` is a
-//! leftover," and never "so nothing is."
+//! Neither snapd's socket nor the `flatpak` binary is guaranteed to answer. A source that is
+//! installed and does not answer is named in the report with none of its folders: see
+//! [`cleanux_leftovers::scan`]. One that is not installed has no apps, which is an answer.
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use cleanux_flatpak::{flatpak_available, list_installed_app_ids, Installation};
-use cleanux_leftovers::{scan_flatpak_leftovers, scan_snap_leftovers, LeftoverItem};
+use cleanux_leftovers::{scan, LeftoverReport, LeftoverSource, Unread};
 use cleanux_snap::{parse_snapd_snaps, query_snapd, snap_available, SNAPD_SOCKET_PATH};
-use serde::Serialize;
 
 use crate::blocking::try_blocking;
 use crate::cleanup::{CleanupCategory, CleanupState};
-
-/// Every leftover this phase can find, grouped by source — the shape the "Residui App
-/// Disinstallate" section renders directly, one card per field.
-#[derive(Debug, Serialize)]
-pub struct LeftoverReport {
-    pub snap: Vec<LeftoverItem>,
-    pub flatpak: Vec<LeftoverItem>,
-}
 
 fn home_directory() -> PathBuf {
     std::env::var("HOME").map_or_else(|_| PathBuf::from("/root"), PathBuf::from)
@@ -39,41 +29,50 @@ fn home_directory() -> PathBuf {
 
 /// Every snap name snapd currently reports, active or disabled. Any revision at all means the
 /// snap is still installed — filtering to "active only" would misreport a snap merely mid-
-/// refresh as fully removed. Empty (never an error) if snapd is unreachable, since that source
-/// simply cannot be scanned this time.
-fn installed_snap_names() -> HashSet<String> {
+/// refresh as fully removed.
+fn installed_snap_names() -> Result<HashSet<String>, String> {
     if !snap_available() {
-        return HashSet::new();
+        return Ok(HashSet::new());
     }
-
-    let Ok(body) = query_snapd(Path::new(SNAPD_SOCKET_PATH)) else {
-        return HashSet::new();
-    };
-    let Ok(revisions) = parse_snapd_snaps(&body) else {
-        return HashSet::new();
-    };
-
-    revisions
+    let body = query_snapd(Path::new(SNAPD_SOCKET_PATH))?;
+    let revisions = parse_snapd_snaps(&body)?;
+    Ok(revisions
         .into_iter()
         .map(|revision| revision.name)
-        .collect()
+        .collect())
 }
 
 /// Every flatpak app ID currently installed, across both the `--user` and `--system`
 /// installations: `~/.var/app` holds per-user data regardless of which scope the app itself
-/// was installed into, so a leftover check must union both.
-fn installed_flatpak_app_ids() -> HashSet<String> {
+/// was installed into, so a leftover check needs an answer from both.
+fn installed_flatpak_app_ids() -> Result<HashSet<String>, String> {
     if !flatpak_available() {
-        return HashSet::new();
+        return Ok(HashSet::new());
     }
-
     let mut ids = HashSet::new();
     for installation in [Installation::User, Installation::System] {
-        if let Ok(found) = list_installed_app_ids(installation) {
-            ids.extend(found);
-        }
+        ids.extend(list_installed_app_ids(installation)?);
     }
-    ids
+    Ok(ids)
+}
+
+/// The sources that cannot say what is installed right now. `scan_installed_apps` lists nothing
+/// from these, and the list has to say so.
+#[tauri::command]
+pub async fn unread_app_sources() -> Result<Vec<Unread>, String> {
+    try_blocking(|| {
+        let failed = |source, names: Result<HashSet<String>, String>| {
+            names.err().map(|reason| Unread { source, reason })
+        };
+        Ok([
+            failed(LeftoverSource::Snap, installed_snap_names()),
+            failed(LeftoverSource::Flatpak, installed_flatpak_app_ids()),
+        ]
+        .into_iter()
+        .flatten()
+        .collect())
+    })
+    .await
 }
 
 /// Checks `~/snap/` and `~/.var/app/` against what Snap/Flatpak currently report as installed,
@@ -94,10 +93,7 @@ pub async fn scan_leftover_app_data(
 
     try_blocking(move || {
         let home = home_directory();
-        let report = LeftoverReport {
-            snap: scan_snap_leftovers(&home, &installed_snap_names()),
-            flatpak: scan_flatpak_leftovers(&home, &installed_flatpak_app_ids()),
-        };
+        let report = scan(&home, installed_snap_names(), installed_flatpak_app_ids());
 
         state.record(
             CleanupCategory::LeftoverAppData,
@@ -114,11 +110,6 @@ pub async fn scan_leftover_app_data(
     .await
 }
 
-// No unit tests in this file: `LeftoverReport` has no shaping logic of its own (unlike
-// `DevCacheReport::from_items`, it is a direct two-field passthrough), and the rest of this
-// module is thin, environment-dependent wiring — real `$HOME`, snapd's real socket, the real
-// `flatpak` binary — the same reason `devcache.rs`'s own `scan_dev_caches` carries no unit
-// test either. The logic underneath is already covered: `cleanux-leftovers`'s fixture tests
-// for the scan itself, `cleanux-flatpak`'s and `cleanux-snap`'s own tests for parsing each
-// source's installed set. The wiring is exercised by
-// `tests/phase-25b/smoke-test-leftovers.md`.
+// No unit tests in this file: it is thin wiring over the real `$HOME`, snapd's real socket and the
+// real `flatpak`. What is decided from their answers is `cleanux_leftovers::scan`, covered by
+// `tests/phase-25b/` and `tests/phase-76/leftovers_unread.rs`.

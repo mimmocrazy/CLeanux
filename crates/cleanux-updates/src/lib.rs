@@ -23,9 +23,9 @@
 #![forbid(unsafe_code)]
 
 use cleanux_brew::{Brew, BrewUpdate};
+use cleanux_command::system_command;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::thread;
 use std::time::SystemTime;
 
@@ -808,7 +808,7 @@ pub fn unattended_upgrades_enabled(config_dir: &Path) -> bool {
 
 /// Runs a read-only command with a predictable locale, so parsing is not locale-dependent.
 fn run(binary: &str, args: &[&str]) -> Result<String, String> {
-    let output = Command::new(binary)
+    let output = system_command(binary)
         .args(args)
         .env("LC_ALL", "C")
         .env("DEBIAN_FRONTEND", "noninteractive")
@@ -1031,7 +1031,7 @@ pub fn dnf_check_update_arguments(system_index: &Path) -> Vec<String> {
 ///
 /// Returns an error if `dnf` cannot be run, or exits with any code other than `0` or `100`.
 pub fn scan_dnf_updates() -> Result<Vec<Upgrade>, String> {
-    let output = Command::new(DNF)
+    let output = system_command(DNF)
         .args(dnf_check_update_arguments(Path::new(DNF_SYSTEM_INDEX)))
         .env("LC_ALL", "C")
         .output()
@@ -1081,7 +1081,7 @@ pub fn scan_dnf_updates() -> Result<Vec<Upgrade>, String> {
 ///
 /// Returns an error if `pacman` cannot be run, or exits non-zero with a non-empty stderr.
 pub fn scan_pacman_updates() -> Result<Vec<Upgrade>, String> {
-    let output = Command::new(PACMAN)
+    let output = system_command(PACMAN)
         .arg("-Qu")
         .env("LC_ALL", "C")
         .output()

@@ -1152,7 +1152,6 @@ export const it = {
 	'Download…': 'Scarica…',
 	'The system check failed': 'Controllo del sistema non riuscito',
 	'Asking the system…': 'Controllo il sistema…',
-	'No newer version of the system is waiting.': 'Non c’è una versione del sistema più recente.',
 	'Download the new version of the system?': 'Scaricare la nuova versione del sistema?',
 	'If there is a newer version, it is downloaded and made ready beside the one in use, which is not touched.': 'Se c’è una versione più recente, viene scaricata e preparata accanto a quella in uso, che non viene toccata.',
 	'It starts when you restart, and nothing will be restarted for you. The version in use now stays in the start-up menu, so you can go back to it.': 'Parte quando riavvii tu. La versione in uso adesso resta nel menu di avvio, così puoi tornare indietro.',
@@ -1166,7 +1165,6 @@ export const it = {
 	'Look for an update…': 'Cerca aggiornamenti…',
 	'A new version starts at the next restart.': 'Una nuova versione parte al prossimo riavvio.',
 	'A new version can be downloaded.': 'C’è una nuova versione da scaricare.',
-	'The system is up to date.': 'Il sistema è aggiornato.',
 	'How this system updates': 'Come si aggiorna il sistema',
 	'What your package managers keep after an update. Nothing is removed without your confirmation.': 'Quello che resta dopo gli aggiornamenti. Niente viene rimosso senza la tua conferma.',
 	'None of apt, dnf, pacman, snap, Flatpak or Homebrew is on this system, so there is nothing to list.': 'Qui non c’è apt, dnf, pacman, snap, Flatpak né Homebrew: non c’è niente da elencare.',
@@ -1212,5 +1210,10 @@ export const it = {
 	'Homebrew has nothing newer in its index.': 'Per Homebrew è tutto aggiornato.',
 	'CLeanux {version} is out. Homebrew needs your password for it, so upgrade it in a terminal: {command}': 'È uscito CLeanux {version}. Homebrew vuole la password, quindi aggiornalo dal terminale: {command}',
 	'Kept at the version you pinned: {names}.': 'Fermi alla versione che hai bloccato: {names}.',
-	Other: 'Altro'
+	Other: 'Altro',
+	'{source} could not be read': 'Impossibile leggere {source}',
+	'None of its folders is listed: some may belong to apps you still have.': 'Le sue cartelle non sono elencate: alcune potrebbero essere di app che usi ancora.',
+	'No new version known': 'Nessuna nuova versione nota',
+	'This is what the system found the last time it looked.': 'È quanto risultava all’ultimo controllo del sistema.',
+	'No new version of the system is known.': 'Non risultano nuove versioni del sistema.'
 } as const;

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from './i18n/index.svelte';
+	import { tb } from './i18n/backend';
 	import type {
 		CleanupCategory,
 		CleanupItem,
@@ -26,6 +27,7 @@
 	import { cleanerStage } from './stores/cleanerStage.svelte';
 	import { toneOfGroup } from './viz/diskModel';
 	import { afterDeleting, type CleanupGroup } from './cleanerItems';
+	import { sourceLabel } from './installedApps';
 	import { keyed } from './keyed';
 
 	/**
@@ -426,7 +428,8 @@
 	);
 
 	const shown = $derived(view.groups.filter((group) => group.items.length > 0));
-	const empty = $derived(view.groups.filter((group) => group.items.length === 0 && (group.key !== 'pacman_cache' || report?.pacman_cache !== undefined)));
+	const unread = $derived(section === 'leftovers' ? (leftoversReport?.unread ?? []) : []);
+	const empty = $derived(view.groups.filter((group) => group.items.length === 0 && !unread.some(({ source }) => source === group.key) && (group.key !== 'pacman_cache' || report?.pacman_cache !== undefined)));
 	const notes = $derived<Footnote[]>(view.scanned ? [{ mark: '1', text: view.note }] : []);
 
 	onMount(() => {
@@ -516,6 +519,15 @@
 				</ul>
 				</FoldGroup>
 			</div>
+		{/each}
+
+		{#each keyed(unread, ({ source }) => source) as { key, item: { source, reason } } (key)}
+			<StatusCallout
+				tone="error"
+				title={t('{source} could not be read', { source: sourceLabel(source) })}
+				message={`${t('None of its folders is listed: some may belong to apps you still have.')} ${tb(reason)}`}
+				onRetry={onScanLeftovers}
+			/>
 		{/each}
 
 		{#if empty.length > 0}

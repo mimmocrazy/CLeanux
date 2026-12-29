@@ -132,7 +132,7 @@ export function updatesLineFor(report: UpdateReport | null, manager: UpdatesMana
 		const image = report.system_error ? null : report.system;
 		if (!image) return null;
 		if (image.ready !== null) return t('A new version starts at the next restart.');
-		return image.offered !== null ? t('A new version can be downloaded.') : t('The system is up to date.');
+		return image.offered !== null ? t('A new version can be downloaded.') : t('No new version of the system is known.');
 	}
 	if (manager === 'apt') {
 		if (!report.apt_available || report.apt_error) return null;

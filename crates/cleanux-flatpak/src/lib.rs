@@ -25,8 +25,8 @@
 //! `--system` lives in `/var/lib/flatpak` and is root-owned, so it goes through the
 //! helper's [`CleanSystemFlatpak`](../cleanux_protocol/enum.Action.html) action.
 
+use cleanux_command::system_command;
 use std::path::Path;
-use std::process::Command;
 
 use cleanux_concurrency::fan_out;
 
@@ -426,11 +426,11 @@ pub fn uninstall_app(installation: Installation, app_id: &str) -> Result<(), Str
 ///
 /// # Errors
 ///
-/// Returns an error only if the `flatpak` binary itself cannot be spawned. Its exit status
-/// is not checked — the EOF-declined prompt makes a non-zero status the expected outcome —
-/// and a failure to look up sizes afterward is absorbed rather than propagated.
+/// Returns an error if the `flatpak` binary cannot be spawned, or fails without printing
+/// anything on stdout. A non-zero status alone is not an error — the EOF-declined prompt makes it
+/// the expected outcome — and a failure to look up sizes afterward is absorbed rather than propagated.
 pub fn preview_unused(installation: Installation) -> Result<Vec<UnusedRef>, String> {
-    let output = Command::new(FLATPAK_BINARY)
+    let output = system_command(FLATPAK_BINARY)
         .args(["uninstall", "--unused", installation.flag()])
         .stdin(std::process::Stdio::null())
         .env("LC_ALL", "C")
@@ -440,6 +440,10 @@ pub fn preview_unused(installation: Installation) -> Result<Vec<UnusedRef>, Stri
     // A non-zero status is the *expected* outcome here — the prompt was declined by EOF.
     // What matters is the table printed before it.
     let text = String::from_utf8_lossy(&output.stdout);
+    if !output.status.success() && text.trim().is_empty() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("flatpak failed: {}", stderr.trim()));
+    }
     let mut refs = parse_unused_refs(&text, installation);
 
     // Sizes are a display aid and their absence must not fail the scan.
@@ -455,17 +459,24 @@ pub fn preview_unused(installation: Installation) -> Result<Vec<UnusedRef>, Stri
 /// A failure in one is not allowed to hide the other: a machine may well have a system
 /// installation and no user one, and reporting nothing at all because of that would tell
 /// the user their disk is clean when it is not.
-#[must_use]
-pub fn scan_unused() -> FlatpakReport {
+///
+/// # Errors
+///
+/// Returns the reason when neither installation could be read.
+pub fn scan_unused() -> Result<FlatpakReport, String> {
     let installations = [Installation::User, Installation::System];
     let mut results = fan_out(&installations, 2, |installation| {
-        preview_unused(*installation).unwrap_or_default()
+        preview_unused(*installation)
     })
     .into_iter();
+    let mut next = || results.next().unwrap_or_else(|| Ok(Vec::new()));
 
-    FlatpakReport {
-        user: results.next().unwrap_or_default(),
-        system: results.next().unwrap_or_default(),
+    match (next(), next()) {
+        (Err(reason), Err(_)) => Err(reason),
+        (user, system) => Ok(FlatpakReport {
+            user: user.unwrap_or_default(),
+            system: system.unwrap_or_default(),
+        }),
     }
 }
 
@@ -497,7 +508,7 @@ pub fn uninstall_unused_user() -> Result<String, String> {
 
 /// Runs flatpak with a fixed argument list and returns stdout.
 fn run_flatpak(args: &[&str]) -> Result<String, String> {
-    let output = Command::new(FLATPAK_BINARY)
+    let output = system_command(FLATPAK_BINARY)
         .args(args)
         .env("LC_ALL", "C")
         .output()

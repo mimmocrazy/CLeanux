@@ -33,9 +33,9 @@
 //! functions that run `systemctl` or touch the filesystem are grouped at the end of the file
 //! and are the only ones that do.
 
+use cleanux_command::system_command;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use serde::Serialize;
 
@@ -855,7 +855,7 @@ fn attach_timings(units: &mut [Unit], scope: Scope) {
     args.push("blame");
     args.push("--no-pager");
 
-    let Ok(output) = Command::new(SYSTEMD_ANALYZE_BINARY)
+    let Ok(output) = system_command(SYSTEMD_ANALYZE_BINARY)
         .args(&args)
         .env("LC_ALL", "C")
         .output()
@@ -884,7 +884,7 @@ pub fn set_user_unit_enabled(id: &str, enabled: bool) -> Result<(), String> {
     cleanux_protocol::validate_unit_name(id)?;
 
     let verb = if enabled { "enable" } else { "disable" };
-    let output = Command::new(SYSTEMCTL_BINARY)
+    let output = system_command(SYSTEMCTL_BINARY)
         .arg("--user")
         .arg(verb)
         .arg(id)
@@ -902,7 +902,7 @@ pub fn set_user_unit_enabled(id: &str, enabled: bool) -> Result<(), String> {
 
 /// Runs `systemctl` with a fixed binary path and an argv array. Never a shell.
 fn run_systemctl(args: &[&str]) -> Result<String, String> {
-    let output = Command::new(SYSTEMCTL_BINARY)
+    let output = system_command(SYSTEMCTL_BINARY)
         .args(args)
         .env("LC_ALL", "C")
         .output()

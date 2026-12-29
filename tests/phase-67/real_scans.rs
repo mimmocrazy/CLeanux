@@ -108,7 +108,7 @@ fn flatpak() {
             Err(reason) => error("flatpak", Some(&reason)),
         }
     }
-    let unused = cleanux_flatpak::scan_unused();
+    let unused = cleanux_flatpak::scan_unused().expect("flatpak answers");
     for runtime in unused.system.iter().chain(&unused.user) {
         line(
             "flatpak-unused",

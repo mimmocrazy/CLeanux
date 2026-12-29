@@ -1,0 +1,18 @@
+[package]
+name = "cleanux-command"
+description = "Starts the system's own programs without the variables an AppImage sets for itself"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dependencies]
+
+# Tests live in /tests/phase-N/ as the project process requires.
+[[test]]
+name = "phase76_system_command"
+path = "../../tests/phase-76/system_command.rs"

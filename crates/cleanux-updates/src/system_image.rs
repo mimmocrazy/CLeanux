@@ -123,7 +123,7 @@ pub fn downloads_by_itself(conf: &str) -> bool {
 fn automatic() -> bool {
     // `is-enabled` exits non-zero when any unit is off or missing: only its lines matter.
     let enabled = |units: &[&str]| {
-        std::process::Command::new(SYSTEMCTL)
+        cleanux_command::system_command(SYSTEMCTL)
             .arg("is-enabled")
             .args(units)
             .env("LC_ALL", "C")

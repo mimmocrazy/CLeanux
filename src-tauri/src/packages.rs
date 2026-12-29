@@ -133,7 +133,7 @@ pub async fn scan_flatpak_unused() -> Result<FlatpakReport, String> {
             return Err("flatpak is not installed on this system".to_string());
         }
 
-        Ok(scan_unused())
+        scan_unused()
     })
     .await
 }

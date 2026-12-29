@@ -246,6 +246,7 @@ function registerCleaner(): void {
 		flatpak: [left('flatpak', 'org.gimp.GIMP', '.var/app/org.gimp.GIMP', 0.21)],
 	};
 	register('scan_leftover_app_data', () => leftovers);
+	register('unread_app_sources', () => []);
 	const large = (folder: string, name: string, gb: number, days: number) => ({
 		folder, name, path: `${HOME}/${folder[0].toUpperCase()}${folder.slice(1)}/${name}`, size_bytes: gb * GB, modified_unix: Date.now() / 1000 - 86_400 * days,
 	});

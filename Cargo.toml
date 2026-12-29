@@ -4,6 +4,7 @@ members = [
     "crates/cleanux-protocol",
     "crates/cleanux-procs",
     "crates/cleanux-concurrency",
+    "crates/cleanux-command",
     "crates/cleanux-cleanup",
     "crates/cleanux-dpkg",
     "crates/cleanux-dnf",
@@ -34,6 +35,7 @@ rust-version = "1.92"
 [workspace.dependencies]
 cleanux-protocol = { path = "crates/cleanux-protocol" }
 cleanux-procs = { path = "crates/cleanux-procs" }
+cleanux-command = { path = "crates/cleanux-command" }
 cleanux-concurrency = { path = "crates/cleanux-concurrency" }
 cleanux-cleanup = { path = "crates/cleanux-cleanup" }
 cleanux-dpkg = { path = "crates/cleanux-dpkg" }

@@ -167,7 +167,7 @@ fn client() -> Result<DockerClient, DockerError> {
 /// `None` on any failure — no `systemctl` on this machine, or anything else that could not be
 /// read — and the caller falls back to the pre-Phase-37 behaviour: [`Availability::NotInstalled`].
 fn docker_service_load_state() -> Option<String> {
-    let output = std::process::Command::new(cleanux_protocol::SYSTEMCTL_BINARY)
+    let output = cleanux_command::system_command(cleanux_protocol::SYSTEMCTL_BINARY)
         .args([
             "show",
             "-p",

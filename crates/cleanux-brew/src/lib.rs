@@ -21,9 +21,10 @@ mod cleanup;
 mod packages;
 mod upgrade;
 
+use cleanux_command::system_command;
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
@@ -159,7 +160,7 @@ fn run_brew(binary: &Path, arguments: &[&str], budget: Duration) -> Result<Strin
         return Err("Homebrew is never run as root".to_string());
     }
 
-    let mut command = Command::new(binary);
+    let mut command = system_command(binary);
     command
         .args(arguments)
         // Brew loads a package file from the current folder if one has the right name.

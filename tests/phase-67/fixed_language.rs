@@ -6,6 +6,9 @@
 
 use std::path::{Path, PathBuf};
 
+/// The two ways a program is started: the helper's, and everyone else's since phase 76.
+const STARTS: [&str; 2] = ["Command::new(", "system_command("];
+
 /// Calls that need no language: (end of the file's path, what is started, why).
 const EXEMPT: &[(&str, &str, &str)] = &[
     ("src-tauri/src/helper.rs", "pkexec", "it answers in JSON"),
@@ -34,6 +37,11 @@ const EXEMPT: &[(&str, &str, &str)] = &[
         "XDG_OPEN_BINARY",
         "nothing it prints is read, and the browser it starts must keep the user's language",
     ),
+    (
+        "cleanux-command/src/lib.rs",
+        "program",
+        "its callers say the language",
+    ),
 ];
 
 fn rust_files(directory: &Path, found: &mut Vec<PathBuf>) {
@@ -61,7 +69,11 @@ fn every_program_is_started_with_a_fixed_language() {
     let mut wrong = Vec::new();
     for file in files {
         let text = std::fs::read_to_string(&file).expect("a readable file");
-        for (at, _) in text.match_indices("Command::new(") {
+        let starts = STARTS
+            .iter()
+            .flat_map(|call| text.match_indices(call))
+            .filter(|(at, _)| !text[..*at].ends_with("fn "));
+        for (at, call) in starts {
             let line = text[..at].rfind('\n').map_or(0, |end| end + 1);
             if text[line..at].trim_start().starts_with("//") {
                 continue;
@@ -70,7 +82,7 @@ fn every_program_is_started_with_a_fixed_language() {
             // To the end of the function: some set it on a later line than the call.
             let rest = &text[at..];
             let function = &rest[..rest.find("\n}").unwrap_or(rest.len())];
-            let started = &rest["Command::new(".len()..rest.find(')').expect("closed")];
+            let started = &rest[call.len()..rest.find(')').expect("closed")];
             let exempt = EXEMPT
                 .iter()
                 .any(|(path, program, _)| file.ends_with(path) && started == *program);

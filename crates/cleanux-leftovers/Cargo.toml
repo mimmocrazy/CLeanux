@@ -19,3 +19,7 @@ path = "../../tests/phase-25b/leftovers_scan.rs"
 [[test]]
 name = "phase34_leftovers_dir_size_depth"
 path = "../../tests/phase-34/leftovers_dir_size_depth.rs"
+
+[[test]]
+name = "phase76_leftovers_unread"
+path = "../../tests/phase-76/leftovers_unread.rs"

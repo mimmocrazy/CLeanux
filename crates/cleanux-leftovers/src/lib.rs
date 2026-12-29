@@ -57,6 +57,47 @@ pub struct LeftoverItem {
     pub modified_unix: Option<i64>,
 }
 
+/// A source that could not say what is installed, and why.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Unread {
+    pub source: LeftoverSource,
+    pub reason: String,
+}
+
+/// Every leftover found, grouped by source, and the sources that could not be checked.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct LeftoverReport {
+    pub snap: Vec<LeftoverItem>,
+    pub flatpak: Vec<LeftoverItem>,
+    pub unread: Vec<Unread>,
+}
+
+/// Compares both folders with what each source says is installed.
+///
+/// A folder is a leftover only when its source **answered** and did not name it. A source that
+/// failed is reported in `unread` with none of its folders: an unanswered question read as
+/// "nothing is installed" would offer the data of every installed app for deletion.
+#[must_use]
+pub fn scan(
+    home: &Path,
+    snaps: Result<HashSet<String>, String>,
+    flatpaks: Result<HashSet<String>, String>,
+) -> LeftoverReport {
+    let mut unread = Vec::new();
+    let mut answered = |source, names: Result<HashSet<String>, String>| {
+        names
+            .map_err(|reason| unread.push(Unread { source, reason }))
+            .ok()
+    };
+    let snaps = answered(LeftoverSource::Snap, snaps);
+    let flatpaks = answered(LeftoverSource::Flatpak, flatpaks);
+    LeftoverReport {
+        snap: snaps.map_or_else(Vec::new, |names| scan_snap_leftovers(home, &names)),
+        flatpak: flatpaks.map_or_else(Vec::new, |ids| scan_flatpak_leftovers(home, &ids)),
+        unread,
+    }
+}
+
 /// Leftover `~/snap/<name>/` directories: every immediate child of `home/snap` whose name is
 /// absent from `installed_names`.
 ///

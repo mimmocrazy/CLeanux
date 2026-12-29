@@ -15,7 +15,7 @@
 	import { formatBytes } from './format';
 	import { brewRefusal, filterInstalled, needsRemovalCheck, sourceLabel, type SourceFilter } from './installedApps';
 	import { reducedMotion } from './spring';
-	import { brewAppsScan, ensureScanned, installedAppsScan, installedAppsSoFar, packageManagers, refreshFilesystems } from './stores/scans.svelte';
+	import { brewAppsScan, ensureScanned, installedAppsScan, installedAppsSoFar, packageManagers, refreshFilesystems, unreadAppsScan, type ScanStore } from './stores/scans.svelte';
 	import { toasts } from './toasts.svelte';
 	import type { InstalledApp, ManagerAvailability, RemovalCheck, RemovalPlan } from './types';
 	import { gradual } from './gradual.svelte';
@@ -60,6 +60,9 @@
 		packageManagers.dpkg || packageManagers.dnf || packageManagers.pacman || packageManagers.snap || packageManagers.flatpak || packageManagers.brew
 	);
 
+	/** These two answer through a service or a program that can fail; the rest are read from files. */
+	const canBeUnread = $derived(packageManagers.snap || packageManagers.flatpak);
+
 	onMount(async () => {
 		if (!packageManagers.probed) {
 			try {
@@ -72,6 +75,7 @@
 		// Gated on real availability: a machine with none of the five has nothing to ask.
 		if (anyManager) void ensureScanned(installedAppsScan, 'scan_installed_apps');
 		if (packageManagers.brew) void ensureScanned(brewAppsScan, 'scan_brew_apps');
+		if (canBeUnread) void ensureScanned(unreadAppsScan, 'unread_app_sources');
 	});
 
 	/**
@@ -80,18 +84,19 @@
 	 * and says so in a toast, rather than swapping it for an error.
 	 */
 	export async function rescan() {
-		await Promise.all([rescanSystem(), packageManagers.brew && rescanBrew()]);
+		await Promise.all([rescanSystem(), packageManagers.brew && rescanBrew(), canBeUnread && rescanUnread()]);
 	}
 
 	const rescanSystem = () => readAgain(installedAppsScan, 'scan_installed_apps');
 	const rescanBrew = () => readAgain(brewAppsScan, 'scan_brew_apps');
+	const rescanUnread = () => readAgain(unreadAppsScan, 'unread_app_sources');
 
-	async function readAgain(scan: typeof installedAppsScan, command: string) {
+	async function readAgain<T>(scan: ScanStore<T>, command: string) {
 		const token = scan.begin();
 		scan.pending = true;
 		scan.error = null;
 		try {
-			scan.set(await invoke<InstalledApp[]>(command), token);
+			scan.set(await invoke<T>(command), token);
 		} catch (cause) {
 			if (!scan.current(token)) return;
 			if (scan.result === null) scan.error = tb(cause);
@@ -213,6 +218,9 @@
 		{#if brewAppsScan.error}
 			<StatusCallout tone="error" title={t('Homebrew could not be read')} message={brewAppsScan.error} onRetry={rescanBrew} />
 		{/if}
+		{#each keyed(unreadAppsScan.result ?? [], ({ source }) => source) as { key, item: { source, reason } } (key)}
+			<StatusCallout tone="error" title={t('{source} could not be read', { source: sourceLabel(source) })} message={tb(reason)} onRetry={rescan} />
+		{/each}
 		{#if pictured}
 			<div class="picture">
 				<AppMosaic apps={matching} {hot} onHot={(id) => (hot = id)} onPick={find} />

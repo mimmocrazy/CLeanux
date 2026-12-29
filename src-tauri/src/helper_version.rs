@@ -10,8 +10,9 @@
 //! The helper answers [`Action::Ping`] without privileges and `Ping` exists in every version,
 //! so the question can be asked first by running the helper as the current user.
 
+use cleanux_command::system_command;
 use std::io::{Read, Write};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::time::{Duration, Instant};
 
 use cleanux_protocol::{Action, Request, Response};
@@ -70,7 +71,7 @@ fn ping(helper_path: &str) -> Option<Response> {
     });
     let payload = serde_json::to_string(&request).ok()?;
 
-    let mut child = Command::new(helper_path)
+    let mut child = system_command(helper_path)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())

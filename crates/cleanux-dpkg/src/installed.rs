@@ -28,9 +28,9 @@
 //! subprocess wrappers already treat an expected non-zero exit as informative rather than
 //! fatal.
 
+use cleanux_command::system_command;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use cleanux_procs::{DesktopEntry, DesktopIndex};
 use serde::Serialize;
@@ -162,7 +162,7 @@ fn run_dpkg_search(paths: &[PathBuf]) -> String {
     if paths.is_empty() {
         return String::new();
     }
-    Command::new(DPKG_BINARY)
+    system_command(DPKG_BINARY)
         .arg("-S")
         .args(paths)
         .env("LC_ALL", "C")
@@ -177,7 +177,7 @@ fn run_dpkg_query(names: &[String]) -> String {
     if names.is_empty() {
         return String::new();
     }
-    Command::new(DPKG_QUERY_BINARY)
+    system_command(DPKG_QUERY_BINARY)
         .arg("-W")
         .arg(format!("-f{DPKG_QUERY_FORMAT}"))
         .args(names)
@@ -189,7 +189,7 @@ fn run_dpkg_query(names: &[String]) -> String {
 
 /// Runs `apt-mark showmanual`, returning stdout. Read once per scan; purely informational.
 fn run_apt_mark_showmanual() -> String {
-    Command::new(APT_MARK_BINARY)
+    system_command(APT_MARK_BINARY)
         .arg("showmanual")
         .env("LC_ALL", "C")
         .output()

@@ -248,7 +248,7 @@ const GSETTINGS_BINARY: &str = "/usr/bin/gsettings";
 /// by `.ok()?`, leaving the icon theme absent rather than blocking on it.
 fn current_icon_theme() -> Option<String> {
     let output = with_timeout(GSETTINGS_TIMEOUT, || {
-        std::process::Command::new(GSETTINGS_BINARY)
+        cleanux_command::system_command(GSETTINGS_BINARY)
             .args(["get", "org.gnome.desktop.interface", "icon-theme"])
             .env("LC_ALL", "C")
             .output()

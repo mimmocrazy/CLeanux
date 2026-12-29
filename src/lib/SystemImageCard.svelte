@@ -71,8 +71,8 @@
 		<EmptyState
 			compact
 			icon={MonitorCheck}
-			title={t('Up to date')}
-			description={t('No newer version of the system is waiting.')}
+			title={t('No new version known')}
+			description={t('This is what the system found the last time it looked.')}
 		/>
 	{:else}
 		<UpgradeList scope="system" {groups} nameLabel={t('System')} installed />

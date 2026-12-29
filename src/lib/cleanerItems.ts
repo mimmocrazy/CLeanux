@@ -113,7 +113,10 @@ export function devLineFor(report: DevCacheReport | null): string | null {
 export function leftoversLineFor(report: LeftoverReport | null): string | null {
 	if (report === null) return null;
 	const all = [...report.snap, ...report.flatpak];
-	if (all.length === 0) return t('No leftovers from uninstalled apps.');
+	if (all.length === 0) {
+		// With a source left unread, "no leftovers" is more than is known.
+		return report.unread?.length ? null : t('No leftovers from uninstalled apps.');
+	}
 	const from = report.snap.length === 0 ? 'Flatpak' : report.flatpak.length === 0 ? 'Snap' : t('Snap and Flatpak');
 	return t('{size} left behind by {apps} from {from}.', {
 		size: formatBytes(sum(all)),

@@ -24,6 +24,7 @@ const answers: Record<string, unknown> = {
 	list_applications: { groups: [], current_uid: 1000, has_inexact_memory: false, system: VITALS.summary },
 	process_metrics: { io: {}, fds: {}, processes_total: 0, processes_measured: 0 },
 	scan_installed_apps: [],
+	unread_app_sources: [],
 	startup_available: true,
 	scan_startup: { autostart: [], user_units: [], system_units: [], desktop: 'GNOME' },
 	scan_cleanup: EMPTY_CLEANUP,

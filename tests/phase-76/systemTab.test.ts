@@ -148,7 +148,9 @@ describe('the tab', () => {
 
 	it('looks for one when none is known, and waits while the system is working', async () => {
 		await open(report(image()));
-		expect(screen.getByText('Up to date')).toBeInTheDocument();
+		// Reading what it knows is not looking: a month-old Bluefin said "up to date" here.
+		expect(screen.getByText('No new version known')).toBeInTheDocument();
+		expect(screen.queryByText('Up to date')).toBeNull();
 		expect(screen.getByRole('button', { name: 'Look for an update…' })).toBeEnabled();
 	});
 
@@ -180,7 +182,7 @@ describe('the figures elsewhere', () => {
 	it('say in the header what is waiting', () => {
 		expect(updatesLineFor(report(image({ ready: 'b' })), 'system')).toBe('A new version starts at the next restart.');
 		expect(updatesLineFor(report(image({ offered: 'b' })), 'system')).toBe('A new version can be downloaded.');
-		expect(updatesLineFor(report(image()), 'system')).toBe('The system is up to date.');
+		expect(updatesLineFor(report(image()), 'system')).toBe('No new version of the system is known.');
 		expect(updatesLineFor(report(null, 'no'), 'system')).toBeNull();
 	});
 

@@ -10,10 +10,11 @@
 //! should differ: the pkexec round trip is the part that must be identical everywhere, and
 //! having one copy of it is what makes that true rather than merely intended.
 
+use cleanux_command::system_command;
 use std::fmt::Write as _;
 use std::io::Write;
 use std::path::PathBuf;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 
 use cleanux_protocol::{Action, ActionResult, Request, Response, Signal, MAX_DELETE_PATHS};
 
@@ -61,7 +62,7 @@ fn choose_path(exists: impl Fn(&str) -> bool) -> &'static str {
 /// journal. Capturing it here would be the end of that trail: `pkexec` records who ran the helper,
 /// and only the helper records what for.
 fn start(pkexec: &str, helper_path: &str) -> std::io::Result<Child> {
-    Command::new(pkexec)
+    system_command(pkexec)
         .arg(helper_path)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

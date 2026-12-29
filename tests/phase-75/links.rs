@@ -3,7 +3,8 @@
 
 use std::ffi::{OsStr, OsString};
 
-use cleanux_lib::links::{outside_bundle, Link};
+use cleanux_command::outside_bundle;
+use cleanux_lib::links::Link;
 
 #[test]
 fn only_the_two_addresses_can_be_asked_for() {

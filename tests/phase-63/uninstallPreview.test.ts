@@ -37,6 +37,7 @@ function answer(apps: InstalledApp[], preview: (selector: string) => Promise<Rem
 		if (command === 'package_managers_available')
 			return Promise.resolve({ flatpak: true, snap: true, dnf: true, pacman: true, dpkg: true });
 		if (command === 'scan_installed_apps') return Promise.resolve(apps);
+		if (command === 'unread_app_sources') return Promise.resolve([]);
 		if (command === 'preview_uninstall') return preview(args!.selector);
 		return Promise.resolve('Uninstalled');
 	});

@@ -16,7 +16,8 @@ import type {
 	SnapReport,
 	SocketScan,
 	StartupReport,
-	UpdateReport
+	UpdateReport,
+	UnreadSource
 } from '../types';
 
 /**
@@ -44,7 +45,7 @@ import type {
  * would duplicate memory to save nothing. `DiskView` calls `last_disk_scan` instead, which is
  * the same idea one process further down.
  */
-class ScanStore<T> {
+export class ScanStore<T> {
 	/** What the last successful scan returned. `null` means it has not run this session. */
 	result = $state<T | null>(null);
 	/** When `result` was written — Phase 61C, for "updated 14:02" and "From the scan at 14:02".
@@ -320,6 +321,9 @@ export const installedAppsScan = new ScanStore<InstalledApp[]>();
 /** Homebrew's own part of that list. Its first answer can take seconds, so the rest does not wait. */
 export const brewAppsScan = new ScanStore<InstalledApp[]>();
 
+/** The sources that could not say what is installed: `scan_installed_apps` lists nothing from them. */
+export const unreadAppsScan = new ScanStore<UnreadSource[]>();
+
 /** Everything installed, as far as it has been read. `null` until the first list is in. */
 export function installedAppsSoFar(): InstalledApp[] | null {
 	if (installedAppsScan.result === null) return null;
@@ -390,6 +394,7 @@ export function resetScanStores() {
 		brewCleanupScan,
 		installedAppsScan,
 		brewAppsScan,
+		unreadAppsScan,
 		dockerStatus,
 		dockerListing,
 		dockerReclaimable,

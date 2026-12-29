@@ -40,9 +40,9 @@
 //! produces is an empty string. `src-tauri/src/apps.rs::dnf_apps` reports that as `None`
 //! rather than showing a blank value where an architecture belongs.
 
+use cleanux_command::system_command;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use cleanux_concurrency::fan_out;
 use cleanux_dpkg::{assemble_installed_apps, InstalledApp, PackageFacts};
@@ -146,7 +146,7 @@ fn list_system_desktop_entries(dir: &Path) -> Vec<DesktopEntry> {
 /// status — matching `cleanux_dpkg`'s own runners, on the same reasoning: a real answer on
 /// stdout is never invalidated by an unrelated stderr diagnostic.
 fn run_rpm_qa() -> String {
-    Command::new(RPM_BINARY)
+    system_command(RPM_BINARY)
         .arg("-qa")
         .arg("--queryformat")
         .arg(RPM_QUERYFORMAT)
@@ -197,7 +197,7 @@ pub fn parse_rpm_qa_output(output: &str) -> HashMap<String, PackageFacts> {
 /// prints rpm's diagnostic to stderr and nothing to stdout, exactly like `dpkg -S`'s own miss
 /// behaviour.
 fn run_rpm_query_file(path: &Path) -> String {
-    Command::new(RPM_BINARY)
+    system_command(RPM_BINARY)
         .arg("-qf")
         .arg(path)
         .arg("--queryformat")

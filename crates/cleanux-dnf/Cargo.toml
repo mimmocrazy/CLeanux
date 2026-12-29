@@ -13,6 +13,7 @@ rust-version.workspace = true
 unsafe_code = "forbid"
 
 [dependencies]
+cleanux-command.workspace = true
 cleanux-concurrency.workspace = true
 cleanux-dpkg.workspace = true
 cleanux-procs.workspace = true

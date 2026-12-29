@@ -211,6 +211,14 @@ export interface LeftoverItem {
 export interface LeftoverReport {
 	snap: LeftoverItem[];
 	flatpak: LeftoverItem[];
+	/** Sources that could not say what is installed. None of their folders is listed. */
+	unread?: UnreadSource[];
+}
+
+/** A source that is on this system and did not answer, and why. */
+export interface UnreadSource {
+	source: LeftoverSource;
+	reason: string;
 }
 
 /** Which of the six user-content folders a {@link LargeFileItem} was found under. */

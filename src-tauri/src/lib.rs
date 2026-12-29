@@ -111,6 +111,7 @@ pub fn run() {
             cleanup::delete_cleanup_items,
             devcache::scan_dev_caches,
             leftovers::scan_leftover_app_data,
+            leftovers::unread_app_sources,
             bigfiles::scan_large_files,
             dpkg::scan_residual_configs,
             dpkg::purge_residual_configs,
