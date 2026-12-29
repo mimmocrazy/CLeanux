@@ -111,7 +111,7 @@ DNF shows the key and asks whether to trust it. Its fingerprint is `1154 BF18 04
 brew install --cask mimmocrazy/tap/cleanux
 ```
 
-Homebrew asks for your password once, to put the part that runs as administrator in `/usr/local`. Update with `brew upgrade --cask cleanux`, remove with `brew uninstall --cask cleanux`. Without Homebrew, the installer below works there too.
+Homebrew asks for your password when it installs, updates or removes CLeanux, because the part that runs as administrator goes in `/usr/local`. Update with `brew upgrade --cask cleanux`, remove with `brew uninstall --cask cleanux`. Without Homebrew, the installer below works there too.
 
 </details>
 
